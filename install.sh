@@ -47,7 +47,9 @@ if [ -z "$MODE" ]; then
 fi
 
 if [ "$MODE" = project ]; then
-  PROJECT=$(cd "$PROJECT" && git rev-parse --show-toplevel 2>/dev/null) || { echo "$PROJECT is not in a git repo" >&2; exit 2; }
+  [ -d "$PROJECT" ] || { echo "$PROJECT: no such directory (from $(pwd))" >&2; exit 2; }
+  WANTED=$PROJECT
+  PROJECT=$(cd "$WANTED" && git rev-parse --show-toplevel 2>/dev/null) || { echo "$WANTED is not in a git repo: run git -C $WANTED init" >&2; exit 2; }
   [ "$PROJECT" != "$KIT" ] || { echo "this is the kit itself; install into another repo, or use --user" >&2; exit 2; }
   SKILL_HOME="$PROJECT/.agents/skills"           # Copilot reads this folder in a repo
   LINK_HOSTS="$PROJECT/.claude/skills"            # Claude Code finds each skill through a relative link
