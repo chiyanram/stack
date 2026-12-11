@@ -14,7 +14,7 @@ HOME/.factory/
     05-spec.md               orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
     06-design.md             orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
     07-gate.md               spec-reviewer: its advice, written once
-    08-go.md                 the human's answers
+    08-go.md                 the human's answers at Go (none on a short path with nothing to ask)
     tickets/<t>/             one folder per ticket: t1, t2 …
       09-build.md            builder: one section per slice and per round
       checks-N.md            full gate before round N (scripts/run-checks.sh)
