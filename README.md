@@ -8,14 +8,18 @@ yes to each push, and merge. How it works: [docs/architecture.md](docs/architect
 ## Install
 
 ```
-./install.sh                       install or update, once per user
+./install.sh                       ask: into the git repo you are in (the default) or for you
+./install.sh --project <dir>       into that repo, to commit with it: the whole team runs one version
+./install.sh --user                for you, in every repo: one copy in ~/.agents/skills
 ./install.sh --add-commit-rule     also let the builder commit in its worktrees without asking (Claude Code)
 ./install.sh --clean <dir>         also remove an older install that lived inside <dir>
 ```
 
-The install puts each skill in `~/.agents/skills/<name>`, links it into `~/.claude/skills` and `~/.copilot/skills`,
-and copies the agents into `~/.claude/agents` and `~/.copilot/agents`. It never overwrites a skill or agent it did
-not write. Run it again after you pull a new kit, between jobs, not during one.
+A project install writes `.agents/skills/<name>` (Copilot reads it), links in `.claude/skills/`, and the agents in
+`.claude/agents/` and `.github/agents/`; review them with `git status` and commit them yourself. A user install puts
+each skill in `~/.agents/skills/<name>`, links it into `~/.claude/skills` and `~/.copilot/skills`, and copies the agents
+into `~/.claude/agents` and `~/.copilot/agents`. Either way it never overwrites a skill or agent it did not write, and
+never commits. Run it again after you pull a new kit, between jobs, not during one.
 
 ## Run a job
 
