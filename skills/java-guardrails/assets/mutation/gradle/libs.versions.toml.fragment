@@ -1,0 +1,7 @@
+[versions]
+pitest-plugin = "1.19.0"
+pitest = "1.30.2"
+pitest-junit5-plugin = "1.2.3"
+
+[plugins]
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest-plugin" }

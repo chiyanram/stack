@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root {
+  --bg: #fbfbfa; --panel: #ffffff; --fg: #1d232b; --muted: #5d6673; --line: #e3e6ea; --accent: #2b5fb4; --accent-bg: #e8effb;
+  --code-bg: #f6f7f9; --gutter: #9aa2ad; --add: #1f7a45; --add-bg: #e6f4ec; --del: #a8323c; --del-bg: #fbe8ea;
+  --high: #a8323c; --high-bg: #fbe8ea; --med: #8f5a00; --med-bg: #fcefd8; --low: #1f7a45; --low-bg: #e6f4ec;
+  --tag: #4a5462; --tag-bg: #eceff3;
+  --k: #a626a4; --s: #2f7d32; --n: #b35900; --c: #8a929c; --t: #2b5fb4; --f: #6a3fb4;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --panel: #181c22; --fg: #e3e7ec; --muted: #9aa4b1; --line: #2a3038; --accent: #7fa7ec; --accent-bg: #1c2a42;
+  --code-bg: #151a20; --gutter: #5c6673; --add: #6fd39a; --add-bg: #15301f; --del: #f08a93; --del-bg: #371b1f;
+  --high: #f08a93; --high-bg: #371b1f; --med: #f0b45c; --med-bg: #362812; --low: #6fd39a; --low-bg: #15301f;
+  --tag: #b5bfcc; --tag-bg: #252b33;
+  --k: #d38ae0; --s: #8fd18f; --n: #f0b45c; --c: #6f7985; --t: #7fa7ec; --f: #b9a1f0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1180px; margin: 0 auto; padding: 24px 16px 80px; gap: 40px; }
+@media (min-width: 1040px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } }
+nav.toc { display: none; }
+@media (min-width: 1040px) {
+  nav.toc { display: block; position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 14px; }
+}
+nav.toc .label { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+nav.toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
+nav.toc a.sub { padding-left: 22px; font-size: 13px; }
+nav.toc a:hover, nav.toc a.on { color: var(--fg); border-left-color: var(--accent); }
+main { min-width: 0; max-width: 820px; }
+.bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.bar button { font: 500 13px var(--sans); color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+article h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
+article h2 { font-size: 1.3rem; margin: 52px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+article h3 { font-size: 1.08rem; margin: 36px 0 8px; }
+article h4 { font-size: 1rem; margin: 24px 0 6px; color: var(--muted); }
+article p, article li { max-width: 72ch; }
+article a { color: var(--accent); }
+article code { font: .88em var(--mono); background: var(--tag-bg); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+article pre { margin: 0; overflow-x: auto; line-height: 1.5; }
+article pre code { background: none; padding: 0; font-size: 13px; overflow-wrap: normal; }
+.block { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; overflow: hidden; }
+.block pre { padding: 12px 14px; }
+.code-card pre { padding: 0; }
+.card-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--panel); font: 500 12.5px var(--mono); color: var(--muted); }
+.card-head .path { color: var(--fg); overflow-wrap: anywhere; }
+.card-head a { color: var(--accent); text-decoration: none; white-space: nowrap; font-family: var(--sans); }
+table.lines { border-collapse: collapse; width: 100%; font: 13px/1.55 var(--mono); }
+table.lines td { padding: 0 14px 0 0; border: 0; vertical-align: top; white-space: pre; }
+table.lines td.n { color: var(--gutter); text-align: right; padding: 0 12px; user-select: none; width: 1%; border-right: 1px solid var(--line); }
+table.lines tr:first-child td { padding-top: 10px; } table.lines tr:last-child td { padding-bottom: 10px; }
+table.lines td.src { padding-left: 14px; }
+.l { display: block; padding: 0 14px; margin: 0 -14px; }
+.l.add { color: var(--add); background: var(--add-bg); } .l.del { color: var(--del); background: var(--del-bg); } .l.hunk { color: var(--muted); }
+.hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--k); } .hljs-string, .hljs-regexp { color: var(--s); }
+.hljs-number { color: var(--n); } .hljs-comment, .hljs-meta { color: var(--c); font-style: italic; }
+.hljs-type, .hljs-title.class_, .hljs-attr { color: var(--t); } .hljs-title.function_ { color: var(--f); }
+.mermaid { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 16px 0; overflow-x: auto; text-align: center; }
+article > table, article li > table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14.5px; display: block; overflow-x: auto; }
+article th, article td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+article th { font-weight: 600; color: var(--muted); border-bottom-width: 2px; }
+article table.lines td { border: 0; }
+blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--accent); color: var(--muted); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 500; }
+details[open] summary { margin-bottom: 6px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0 0 8px; }
+.fact { background: var(--panel); padding: 12px 14px; }
+.fact .k { font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.fact .v { font-size: 17px; font-weight: 600; margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.fact .v a { color: var(--accent); text-decoration: none; font: 600 15px var(--mono); }
+.yes { color: var(--high); } .no { color: var(--low); }
+.pill { display: inline-block; font: 600 12px/1.6 var(--sans); border-radius: 999px; padding: 0 9px; white-space: nowrap; vertical-align: 1px; }
+.p-high { color: var(--high); background: var(--high-bg); } .p-medium { color: var(--med); background: var(--med-bg); }
+.p-low { color: var(--low); background: var(--low-bg); } .p-tag { color: var(--tag); background: var(--tag-bg); font-weight: 500; }
+.p-oneway { color: var(--high); background: transparent; border: 1px solid currentColor; }
+.p-twoway { color: var(--muted); background: transparent; border: 1px solid currentColor; }
+.quiz { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; max-width: 60ch; }
+.quiz button { width: 100%; text-align: left; font: 15px var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.quiz button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); }
+.quiz button:disabled { cursor: default; }
+.quiz button.right { border-color: var(--low); background: var(--low-bg); color: var(--low); font-weight: 600; }
+.quiz button.wrong { border-color: var(--high); background: var(--high-bg); color: var(--high); }
+.quiz-why { display: none; } .quiz-why.shown { display: block; }
+.foot { margin-top: 64px; color: var(--muted); font-size: 13px; }
+@media print { nav.toc, .bar { display: none; } .layout { display: block; } .quiz-why { display: block; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="Sections"><p class="label">On this page</p><div id="toc"></div></nav>
+  <main>
+    <div class="bar"><button id="theme" type="button">Dark</button></div>
+    <article id="page"><p>Loading the explanation. It needs a network connection once, to load the renderer.</p></article>
+    <p class="foot">Built from explain.md by explain-pr. Edit explain.md, then render again; this page is replaced each time.</p>
+  </main>
+</div>
+<script type="text/markdown" id="source">
+{{source}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@18.1.2/lib/marked.umd.js" integrity="sha384-nCN5FOaVTXXYilftBH/VQuC9ypBYOxrctAZn2x7ggYClXaporWSzM0y+ODhb8MTi" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.17/dist/purify.min.js" integrity="sha384-P0JNneQf81HOl9VwNXK76cQ9VMD6Nfsnepxb0cCOg8+UzEdzgPHAPV4wVQrvYQSx" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js" integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.min.js" integrity="sha384-8xUhuLNMjW/cI2Dacg3DR4WliYznvIg0LVG1stctThKD/YVrJFI9TNCFxft5NYgp" crossorigin="anonymous"></script>
+<script>
+(function () {
+  const root = document.documentElement;
+  const page = document.getElementById("page");
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const stored = (() => { try { return localStorage.getItem("explain-pr-theme"); } catch (e) { return null; } })();
+  root.dataset.theme = (stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+
+  if (!window.marked || !window.DOMPurify) {
+    page.innerHTML = "<p>The renderer did not load. Read explain.md, which holds the same text.</p>";
+    return;
+  }
+  const source = document.getElementById("source").textContent.replace(/<\\\/script/gi, "</script");
+
+  // The link and head commit under the title give each code card its link to the lines at the head.
+  const prUrl = (source.match(/^\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/m) || [])[1] || "";
+  const head = (source.match(/Head:\s*`?([0-9a-f]{7,40})`?/) || [])[1] || "";
+  const gh = prUrl.match(/^(https?:\/\/[^/]+\/[^/]+\/[^/]+)\/pull\/\d+/);
+  const gl = prUrl.match(/^(https?:\/\/.+?)\/-\/merge_requests\/\d+/);
+  function linesUrl(path, a, b) {
+    if (!head) return "";
+    if (gh) return `${gh[1]}/blob/${head}/${path}#L${a}${b ? "-L" + b : ""}`;
+    if (gl) return `${gl[1]}/-/blob/${head}/${path}#L${a}${b ? "-" + b : ""}`;
+    return "";
+  }
+  const commitUrl = head ? (gh ? `${gh[1]}/commit/${head}` : gl ? `${gl[1]}/-/commit/${head}` : "") : "";
+
+  function highlight(text, lang) {
+    if (window.hljs && lang && hljs.getLanguage(lang)) return hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
+    return esc(text);
+  }
+
+  marked.use({ gfm: true, renderer: {
+    code(token) {
+      const text = token.text.replace(/\n$/, "");
+      const [lang = "", where = ""] = (token.lang || "").trim().split(/\s+/);
+      if (lang === "mermaid") return `<div class="mermaid">${esc(text)}</div>`;
+      if (lang === "diff") {
+        const rows = text.split("\n").map((line) => {
+          const kind = /^\+/.test(line) ? "add" : /^-/.test(line) ? "del" : /^@@/.test(line) ? "hunk" : "";
+          return `<span class="l ${kind}">${esc(line) || " "}</span>`;
+        }).join("");
+        return `<div class="block"><pre><code>${rows}</code></pre></div>`;
+      }
+      const at = where.match(/^(.+?):(\d+)(?:-(\d+))?$/);
+      if (at) {
+        const first = Number(at[2]);
+        const body = highlight(text, lang).split("\n");
+        const rows = body.map((html, i) => `<tr><td class="n">${first + i}</td><td class="src">${html || " "}</td></tr>`).join("");
+        const url = linesUrl(at[1], at[2], at[3]);
+        const link = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">open at head ↗</a>` : "";
+        return `<div class="block code-card"><div class="card-head"><span class="path">${esc(at[1])}:${at[2]}${at[3] ? "–" + at[3] : ""}</span>${link}</div><pre><table class="lines">${rows}</table></pre></div>`;
+      }
+      return `<div class="block"><pre><code>${highlight(text, lang)}</code></pre></div>`;
+    },
+  } });
+
+  // A PR's own text is quoted into explain.md, so the HTML is sanitized before it reaches the page.
+  page.innerHTML = DOMPurify.sanitize(marked.parse(source), { ADD_TAGS: ["details", "summary"], ADD_ATTR: ["target"] });
+
+  const sectionOf = (name) => {
+    const h = [...page.querySelectorAll("h2")].find((x) => x.textContent.trim().toLowerCase() === name);
+    const nodes = [];
+    for (let n = h && h.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) nodes.push(n);
+    return nodes;
+  };
+  function pillify(nodes, labels) {
+    nodes.forEach((top) => {
+      const walker = document.createTreeWalker(top, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => n.parentElement.closest("pre, code, a, h1, h2, h3, .pill") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      });
+      const texts = []; while (walker.nextNode()) texts.push(walker.currentNode);
+      texts.forEach((node) => {
+        let html = esc(node.textContent); let hit = false;
+        labels.forEach(([re, cls]) => { html = html.replace(re, (m, word) => { hit = true; return `<span class="pill ${cls}">${word}</span>`; }); });
+        if (hit) { const span = document.createElement("span"); span.innerHTML = html; node.replaceWith(span); }
+      });
+    });
+  }
+
+  // Levels and doors become labels under Watch for; reason tags become labels everywhere.
+  const watch = sectionOf("watch for");
+  pillify(watch, [[/\b(High)\b/g, "p-high"], [/\b(Medium)\b/g, "p-medium"], [/\b(Low)\b/g, "p-low"],
+    [/\b(one-way door)\b/gi, "p-oneway"], [/\b(two-way door)\b/gi, "p-twoway"]]);
+  page.querySelectorAll("code").forEach((code) => {
+    if (!code.closest("pre") && /^(stated|inferred)$/.test(code.textContent)) code.outerHTML = `<span class="pill p-tag">${code.textContent}</span>`;
+  });
+
+  // The header card: breaking or not, how many changes, the levels to watch, and the head commit.
+  const meta = page.querySelector("h1 + p");
+  if (meta && /Head:/.test(meta.textContent)) {
+    meta.classList.add("meta");
+    const summary = sectionOf("summary").map((n) => n.textContent).join(" ");
+    const breaking = (summary.match(/Breaking for callers:\s*(yes|no)/i) || [])[1];
+    const changes = sectionOf("what changes").find((n) => n.tagName === "OL");
+    const count = (cls) => watch.reduce((s, n) => s + n.querySelectorAll("." + cls).length, 0);
+    const levels = ["p-high", "p-medium", "p-low"].map((cls) => [cls, count(cls)]).filter(([, n]) => n)
+      .map(([cls, n]) => `<span class="pill ${cls}">${n} ${cls.slice(2)}</span>`).join("") || "none listed";
+    const facts = [
+      breaking ? ["Breaking for callers", `<span class="${breaking.toLowerCase()}">${breaking.toLowerCase()}</span>`] : null,
+      changes ? ["Changes in behaviour", String(changes.children.length)] : null,
+      ["Watch for", levels],
+      head ? ["Head", commitUrl ? `<a href="${esc(commitUrl)}" target="_blank" rel="noopener">${esc(head.slice(0, 7))} ↗</a>` : esc(head.slice(0, 7))] : null,
+    ].filter(Boolean);
+    const card = document.createElement("div");
+    card.className = "facts";
+    card.innerHTML = facts.map(([k, v]) => `<div class="fact"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    meta.after(card);
+  }
+
+  // Quiz: a list of task-list options becomes buttons; a click marks right or wrong and shows the reason.
+  page.querySelectorAll("ul").forEach((ul) => {
+    const items = [...ul.children];
+    if (items.length < 2 || !items.every((li) => li.querySelector(":scope > input[type=checkbox]"))) return;
+    const why = ul.parentElement.querySelector(":scope > details");
+    const quiz = document.createElement("ul");
+    quiz.className = "quiz";
+    const buttons = items.map((li) => {
+      const box = li.querySelector(":scope > input");
+      const right = box.checked;
+      box.remove();
+      const b = document.createElement("button");
+      b.type = "button"; b.innerHTML = li.innerHTML.trim(); b.dataset.right = right ? "1" : "";
+      const item = document.createElement("li"); item.appendChild(b); quiz.appendChild(item);
+      return b;
+    });
+    buttons.forEach((b) => { b.onclick = () => {
+      buttons.forEach((x) => { x.disabled = true; if (x.dataset.right) x.classList.add("right"); });
+      if (!b.dataset.right) b.classList.add("wrong");
+      if (why) { why.classList.add("shown"); why.open = true; }
+    }; });
+    if (why) why.classList.add("quiz-why");
+    ul.replaceWith(quiz);
+  });
+
+  // Table of contents from the h2 and h3 headings, with the section in view marked.
+  const toc = document.getElementById("toc");
+  const heads = [...page.querySelectorAll("h2, h3")];
+  heads.forEach((h, i) => {
+    h.id = "s" + i + "-" + h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const a = document.createElement("a");
+    a.href = "#" + h.id; a.textContent = h.textContent; if (h.tagName === "H3") a.className = "sub";
+    toc.appendChild(a);
+  });
+  const links = [...toc.querySelectorAll("a")];
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.hash === "#" + e.target.id)); });
+  }, { rootMargin: "0px 0px -70% 0px" });
+  heads.forEach((h) => spy.observe(h));
+
+  // Mermaid: draw in the page's theme; a node marked :::now gets the accent colour.
+  const diagrams = [...page.querySelectorAll(".mermaid")];
+  diagrams.forEach((d) => { d.dataset.src = d.textContent; });
+  function draw() {
+    if (!window.mermaid) return;
+    const style = getComputedStyle(root);
+    const accent = style.getPropertyValue("--accent").trim();
+    const fill = style.getPropertyValue("--accent-bg").trim();
+    diagrams.forEach((d) => {
+      d.removeAttribute("data-processed");
+      const src = d.dataset.src;
+      d.textContent = /:::now\b/.test(src) && /^\s*(flowchart|graph)\b/.test(src)
+        ? `${src}\nclassDef now stroke:${accent},stroke-width:3px,fill:${fill},font-weight:bold` : src;
+    });
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: root.dataset.theme === "dark" ? "dark" : "neutral" });
+    mermaid.run({ nodes: diagrams }).catch(() => {});
+  }
+  draw();
+
+  const themeBtn = document.getElementById("theme");
+  const label = () => { themeBtn.textContent = root.dataset.theme === "dark" ? "Light" : "Dark"; };
+  label();
+  themeBtn.onclick = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("explain-pr-theme", root.dataset.theme); } catch (e) {}
+    label(); draw();
+  };
+})();
+</script>
+</body>
+</html>

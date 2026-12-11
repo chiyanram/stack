@@ -1,0 +1,63 @@
+# Job files
+
+Every job file lives in `HOME/.factory/`, which `JOB init` keeps out of git (`.git/info/exclude`), so no job file is ever committed. Another repo in a multi-repo job gets only a worktree and a PR.
+
+```
+HOME/.factory/
+  board.json                 {"jobs": ["003-retry-queue", …]}   ids only, gitignored
+  backlog.md                 - [ ] text · - [~] <id> text · - [x] <id> text · optional "after: <id>"
+  repos/<repo>.md            repo profile, written by the orchestrator (references/profile.md)
+  jobs/<id>/
+    job.json                 state, written only by scripts/job.py
+    01-feature.md            the input, verbatim, + ## Sources
+    02-questions.md          research questions (normal path only)
+    03-research.md           researcher
+    04-interview.md          the interview's answers + ## Path
+    05-spec.md               orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
+    06-design.md             orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
+    07-gate.md               spec-reviewer (rewritten on each gate run)
+    08-go.md                 the human's answers
+    tickets/<t>/             one folder per ticket: t1, t2 …
+      09-build.md            builder: one section per slice and per round
+      checks-N.md            full gate before round N (scripts/run-checks.sh)
+      rules.md               stack rules for the builder (scripts/packs.py)
+      round-N/review-<lens>.md (reviewer, one per lens) · fixes.md (orchestrator: the CHANGES items to fix, merged by root cause) · rules-<lens>.md (scripts/packs.py)
+      rework.md              human notes (/factory rework)
+      pr.md                  the PR body
+      ci-N.md                a red pipeline's failed jobs and log tail
+      10-decision.md         scripts/ready.py: READY or ESCALATE
+    11-retro.md              orchestrator: what to change in the kit, the repo or the human's gotchas, after the job
+```
+
+A job with one ticket still uses `tickets/t1/`.
+
+## job.json
+
+```json
+{ "id": "003-retry-queue", "title": "Retry failed exports", "stage": "build",
+  "stop": {"kind": "awaiting-push", "text": "t1 built in 3 slices; push factory/003-retry-queue-t1?"},
+  "path": {"from": "ticket", "short": false, "bug": true, "prototype": false, "split": true},
+  "choices": [{"id": "spec-1", "text": "Retry limit", "options": {"a": "3", "b": "5"}, "recommended": "a", "answer": "a"}],
+  "gate": ["CHANGES", "PASS"],
+  "repos": ["export-func", "export-infra"],
+  "tickets": [ { "id": "t1", "repo": "export-infra", "after": [], "title": "Dead-letter queue",
+      "branch": "factory/003-retry-queue-t1", "worktree": "/abs/export-infra.factory/003-retry-queue-t1",
+      "stage": "build", "slice": 1, "slices": 2,
+      "round": 0, "roundLimit": 2, "checks": ["GREEN"],
+      "rounds": [{"n": 1, "reviews": {"code": "PASS", "security": "PASS", "observability": "pending"}}],
+      "ci": [{"n": 1, "sha": "abc123", "result": "red"}],
+      "pr": {"number": 412, "url": "https://…", "state": "open"},
+      "decision": null } ],
+  "files": ["01-feature.md", "02-questions.md", "tickets/t1/09-build.md"],
+  "updated": "2026-12-07T09:00:00Z" }
+```
+
+`files` lists every file in the job folder, relative to it, oldest first; `job.py` refreshes it on every write and the dashboard opens them.
+
+## Stages
+
+Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (sent to /wayfinder) or `needs-human`.
+
+Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `push` → `ci` → `approve` → `ready` → `merged`, or `needs-human`.
+
+`stop` is set whenever the factory waits for the human, and cleared when it moves on. Kinds: `awaiting-answers`, `awaiting-go`, `awaiting-slice`, `awaiting-push`, `needs-human`. Its `text` says in one line what the human does next.

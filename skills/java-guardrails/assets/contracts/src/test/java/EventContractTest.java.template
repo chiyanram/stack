@@ -1,0 +1,42 @@
+package __PACKAGE__;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.micronaut.core.type.Argument;
+import io.micronaut.json.JsonMapper;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+@MicronautTest(startApplication = false)
+class __EVENT__ContractTest {
+
+    private static final Path CONTRACT = Path.of("src/test/resources/contracts/__EVENT_FILE__-v1.json");
+
+    private static final Argument<Map<String, Object>> JSON_OBJECT = Argument.mapOf(String.class, Object.class);
+
+    @Inject
+    __MESSAGE_BUILDER__ messages;
+
+    @Inject
+    JsonMapper jsonMapper;
+
+    @Test
+    void shouldMatchCommittedContractWhen__EVENT__IsPublished() throws IOException {
+        final var event = __FIXED_EVENT__;
+        final var expected = jsonMapper.readValue(Files.readAllBytes(CONTRACT), JSON_OBJECT);
+
+        final var message = messages.__BUILD_METHOD__(event);
+        final var actual = Map.of(
+                "subject", message.getSubject(),
+                "contentType", message.getContentType(),
+                "applicationProperties", message.getApplicationProperties(),
+                "body", jsonMapper.readValue(message.getBody().toBytes(), JSON_OBJECT));
+
+        assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
+    }
+}

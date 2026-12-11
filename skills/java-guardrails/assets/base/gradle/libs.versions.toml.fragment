@@ -1,0 +1,22 @@
+[versions]
+spotless = "8.12.0"
+errorprone-plugin = "5.2.0"
+errorprone = "2.53.0"
+archunit = "1.5.1"
+javaparser = "3.28.2"
+nullaway = "0.14.4"
+jspecify = "1.0.0"
+palantir-java-format = "2.102.0"
+checkstyle = "14.5.0"
+pmd = "7.30.0"
+
+[libraries]
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+javaparser-core = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }

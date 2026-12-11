@@ -1,0 +1,5 @@
+[versions]
+dependency-analysis = "3.21.0"
+
+[plugins]
+dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependency-analysis" }

@@ -1,0 +1,27 @@
+// 9. Mutation testing (PIT). Its own task, never part of `check`. Unit tests only: an integrationTest source set
+//    (Testcontainers) is not in testSourceSets, so PIT never starts a container. Replace __BASE_PACKAGE__.
+//    Changed classes: `./gradlew pitest -PpitTargets=$(scripts/changed-classes.py --repo . --base origin/main)`.
+//    Each target also covers its nested classes (`Name$*`). No property: every class (the nightly run).
+//    maxSurviving = 0: one SURVIVED or NO_COVERAGE mutant in a targeted class fails the task. No score target.
+plugins {
+    alias(libs.plugins.pitest)
+}
+
+pitest {
+    pitestVersion = libs.versions.pitest.asProvider().get()
+    junit5PluginVersion = libs.versions.pitest.junit5.plugin.get() // also runs JUnit 6
+    mutators = setOf("STRONGER")
+    threads = Runtime.getRuntime().availableProcessors()
+    outputFormats = setOf("XML", "HTML")
+    timestampedReports = false
+    testSourceSets = setOf(sourceSets.test.get())
+    mainSourceSets = setOf(sourceSets.main.get())
+    targetClasses = providers
+        .gradleProperty("pitTargets")
+        .map { targets ->
+            targets.split(",").map { it.trim() }.filter { it.isNotEmpty() }.flatMap { listOf(it, "$it\$*") }.toSet()
+        }
+        .orElse(setOf("__BASE_PACKAGE__.*"))
+    targetTests = setOf("__BASE_PACKAGE__.*")
+    maxSurviving = 0
+}

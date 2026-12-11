@@ -1,0 +1,108 @@
+"""Tests for packs.py: run with `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'`."""
+import os
+import tempfile
+import unittest
+
+import packs
+
+
+def write(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def read(path):
+    with open(path) as f:
+        return f.read()
+
+PACK = """# Demo pack
+
+Load when: `**/host.json`, `**/src/main/java/**/*.java`.
+
+## Rules
+
+- Always rule. [lens: code] [source: x]
+- Micronaut 5 only. [lens: code] [applies: micronaut>=5] [source: x]
+- Before Java 24. [lens: code] [applies: java<24] [source: x]
+- Flex or premium. [lens: observability] [applies: plan=flex|premium] [source: x]
+- JUnit 5 line. [lens: code] [applies: junit=5] [source: x]
+- Security rule. [lens: security] [source: x]
+- Built rule. [lens: code] [enforced: archunit:someRule] [source: x]
+
+## Taste
+
+- A taste rule. [lens: code] [source: x]
+"""
+
+
+class PacksTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        write(os.path.join(self.dir, "demo.md"), PACK)
+        write(os.path.join(self.dir, "index.md"), "# index\n")
+        self.packs = packs.load_packs(self.dir)
+
+    def run_select(self, files, stack, lens="all", every=False):
+        chosen, rules, notes, unknown, _ = packs.select(self.packs, files, stack, lens, every)
+        return chosen, [r["text"].split(".")[0][2:] for _, r in rules], [r["text"].split(".")[0][2:] for _, r in notes], unknown
+
+    def test_globs_select_the_pack_only_for_matching_paths(self):
+        self.assertEqual(self.run_select(["host.json"], {})[0], ["demo"])
+        self.assertEqual(self.run_select(["a/b/src/main/java/x/Y.java"], {})[0], ["demo"])
+        self.assertEqual(self.run_select(["README.md", "src/test/java/Y.java"], {})[0], [])
+
+    def test_versions_lens_and_notes_filter_the_rules(self):
+        stack = {"micronaut": "4.10.2", "java": "21", "plan": "premium", "junit": "5.14.5"}
+        _, rules, notes, unknown = self.run_select(["host.json"], stack)
+        self.assertEqual(rules, ["Always rule", "Before Java 24", "Flex or premium", "JUnit 5 line", "Security rule", "Built rule"])
+        self.assertEqual(notes, ["A taste rule"])
+        self.assertEqual(unknown, {})
+        _, rules, _, _ = self.run_select(["host.json"], stack, lens="security")
+        self.assertEqual(rules, ["Security rule"])
+
+    def test_unknown_version_skips_and_counts(self):
+        _, rules, _, unknown = self.run_select(["host.json"], {"micronaut": "unknown", "java": "25"})
+        self.assertNotIn("Micronaut 5 only", rules)
+        self.assertNotIn("Before Java 24", rules)
+        self.assertEqual(unknown, {"micronaut": 1})
+
+    def test_a_tool_the_repo_does_not_use_drops_its_rules(self):
+        _, rules, _, unknown = self.run_select(["host.json"], {"java": "25"})
+        self.assertEqual(rules, ["Always rule", "Security rule", "Built rule"])
+        self.assertEqual(unknown, {})
+
+    def test_stack_flag_overrides_unknown_profile_values(self):
+        other = tempfile.mkdtemp()
+        profile = os.path.join(other, "profile.md")
+        write(profile, "## Factory\n\n- stack: java=unknown, micronaut=unknown\n")
+        out = os.path.join(other, "out.md")
+        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--stack-dir", self.dir, "--out", out]))
+        text = read(out)
+        self.assertIn("Micronaut 5 only", text)
+        self.assertNotIn("Before Java 24", text)
+        self.assertNotIn("version unknown", text)
+
+    def test_rule_enforced_by_a_repo_guardrail_is_left_out(self):
+        _, rules, _, _, built = packs.select(self.packs, ["host.json"], {}, "all", False, {"archunit"})
+        self.assertEqual(built, 1)
+        self.assertNotIn("Built rule", [r["text"].split(".")[0][2:] for _, r in rules])
+
+    def test_unknown_guardrail_tool_is_a_parse_error(self):
+        write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\n- R. [lens: code] [enforced: sonar:x] [source: x]\n")
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
+    def test_all_ignores_files(self):
+        self.assertEqual(self.run_select([], {}, every=True)[0], ["demo"])
+
+    def test_bad_applies_tag_is_a_parse_error(self):
+        write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\n- R. [lens: code] [applies: spring>=3] [source: x]\n")
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
+    def test_the_kit_packs_parse(self):
+        self.assertGreater(len(packs.load_packs()), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

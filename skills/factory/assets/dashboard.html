@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #fff; --ink: #1d1d1b; --mute: #77776f; --line: #e4e4de;
+    --pass: #2f7d4f; --pass-bg: #e3f2e8; --chg: #b4541a; --chg-bg: #fbeadf;
+    --pend: #9a9a92; --pend-bg: #efefea; --human: #c2261d; --human-bg: #fdeceb; --ready: #1f5fbf;
+    --wait: #9a6700; --wait-bg: #fff4d6; --add: #2f7d4f; --del: #c2261d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecece6; --mute: #9a9a92; --line: #33332f;
+      --pass-bg: #1d3326; --chg-bg: #3a2516; --pend-bg: #2a2a27; --human-bg: #3a1a18;
+      --pass: #6fcf97; --chg: #f2a065; --human: #ff7b72; --ready: #79a8ff;
+      --wait: #e3b341; --wait-bg: #3a3016; --add: #6fcf97; --del: #ff7b72; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 20px 8px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  #status { color: var(--mute); font-size: 12px; }
+  #alert { margin-left: auto; color: var(--human); font-weight: 600; font-size: 13px; }
+  #board { display: flex; gap: 10px; padding: 8px 20px 24px; overflow-x: auto; min-height: calc(100vh - 60px); }
+  .col { flex: 0 0 210px; display: flex; flex-direction: column; gap: 8px; }
+  .col h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute);
+    margin: 0; padding: 6px 2px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .col.empty { flex-basis: 110px; opacity: .55; }
+  .col.human h2 { color: var(--human); border-color: var(--human); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; cursor: pointer; }
+  .card:hover { border-color: var(--mute); }
+  .card:focus-visible { outline: 2px solid var(--ready); outline-offset: 2px; }
+  .card.human { border: 2px solid var(--human); background: var(--human-bg); }
+  .card.ready { border-color: var(--ready); }
+  .card.wait { border: 2px solid var(--wait); background: var(--wait-bg); }
+  .stop { color: var(--wait); font-size: 12px; margin-top: 4px; }
+  .tk { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 4px; font-size: 12px; }
+  .tk a { color: var(--ready); }
+  .chip.choice { background: var(--wait-bg); color: var(--wait); font-weight: 600; }
+  .chip.READY, .chip.GREEN, .chip.green, .chip.MERGED { background: var(--pass-bg); color: var(--pass); }
+  .chip.RED, .chip.red { background: var(--human-bg); color: var(--human); }
+  #doc pre .add { color: var(--add); } #doc pre .del { color: var(--del); }
+  .id { font: 600 12px ui-monospace, monospace; }
+  .feat { margin: 4px 0 6px; }
+  .meta { color: var(--mute); font-size: 12px; }
+  .reason { color: var(--human); font-size: 12px; margin-top: 4px; }
+  .round { display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .round .n { font: 11px ui-monospace, monospace; color: var(--mute); width: 20px; }
+  .chip { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--pend-bg); color: var(--pend); }
+  .chip.PASS, .chip.APPROVE { background: var(--pass-bg); color: var(--pass); }
+  .chip.CHANGES { background: var(--chg-bg); color: var(--chg); }
+  .chip.ESCALATE { background: var(--human-bg); color: var(--human); }
+  .chip.path { background: transparent; border: 1px solid var(--line); color: var(--mute); }
+  #drawer { position: fixed; inset: 0 0 0 auto; width: min(720px, 100vw); background: var(--panel);
+    border-left: 1px solid var(--line); transform: translateX(100%); transition: transform .15s; display: flex; flex-direction: column; }
+  #drawer.open { transform: none; }
+  #drawer header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  #close { margin-left: auto; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+  #tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
+  #tabs button { font: 12px ui-monospace, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  #tabs button.on { border-color: var(--ink); }
+  #doc { padding: 4px 20px 40px; overflow: auto; }
+  #doc pre { background: var(--bg); padding: 10px; border-radius: 6px; overflow: auto; font-size: 12px; }
+  #doc code { font-family: ui-monospace, monospace; font-size: 12px; }
+  #doc h1, #doc h2, #doc h3 { font-size: 15px; margin: 18px 0 6px; }
+  #doc .verdict { display: inline-block; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header><h1>Factory</h1><span id="status">loading…</span><span id="alert"></span></header>
+<main id="board"></main>
+<aside id="drawer" aria-hidden="true">
+  <header><span class="id" id="d-id"></span><span id="d-feat"></span><button id="close">close</button></header>
+  <nav id="tabs"></nav>
+  <article id="doc"></article>
+</aside>
+<script>
+// Columns follow the job; a job in its tickets stage sits in the column of its current ticket.
+const COLS = ["queued","research","interview","spec","gate","go","waiting","build","checks","review","push","ci","approve","ready","needs-human","done","stopped"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let jobs = [], openId = null, openFile = null, lastJson = "";
+
+async function poll() {
+  try {
+    const ids = (await (await fetch("board.json?t=" + Date.now())).json()).jobs || [];
+    const texts = await Promise.all(ids.map(id => fetch(`jobs/${encodeURIComponent(id)}/job.json?t=${Date.now()}`).then(r => r.ok ? r.text() : "null")));
+    const all = texts.join("\n");
+    if (all !== lastJson) { lastJson = all; jobs = texts.map(t => JSON.parse(t)).filter(Boolean); render(); if (openId) renderDrawer(false); }
+    $("#status").textContent = "live · " + new Date().toLocaleTimeString();
+  } catch (e) { $("#status").textContent = "board not readable: " + e.message; }
+}
+
+const current = j => (j.tickets || []).find(t => !["merged"].includes(t.stage)) || (j.tickets || []).slice(-1)[0];
+function column(j) {
+  if (j.stop && j.stop.kind === "needs-human" || j.stage === "needs-human") return "needs-human";
+  if (j.stage === "tickets") { const t = current(j); if (!t) return "build"; return t.stage === "merged" ? "done" : (t.stage === "needs-human" ? "needs-human" : t.stage); }
+  return COLS.includes(j.stage) ? j.stage : "queued";
+}
+
+function chips(map) {
+  return Object.entries(map || {}).map(([k, v]) => `<span class="chip ${esc(v)}" title="${esc(k)}: ${esc(v)}">${esc(k)}</span>`).join("");
+}
+
+function ticket(t) {
+  const rounds = (t.rounds || []).map(r => `<div class="round"><span class="n">R${r.n}</span>${chips(r.reviews)}</div>`).join("");
+  const checks = (t.checks || []).map((c, i) => `<span class="chip ${esc(c)}">chk ${i + 1}</span>`).join("");
+  const ci = (t.ci || []).map(c => `<span class="chip ${esc(c.result)}">ci ${c.n}</span>`).join("");
+  const pr = t.pr && t.pr.url ? ` · <a href="${esc(t.pr.url)}" target="_blank" rel="noopener">PR #${esc(t.pr.number)}</a>` : "";
+  const slice = t.slices ? ` · slice ${t.slice || 0}/${t.slices}` : "";
+  return `<div class="tk"><b>${esc(t.id)}</b> ${esc(t.repo)} · ${esc(t.stage)}${slice}${pr}
+    ${checks || ci ? `<div class="round"><span class="n"></span>${checks}${ci}</div>` : ""}${rounds}
+    ${t.decision ? `<div class="round"><span class="n"></span><span class="chip ${esc(t.decision)}">${esc(t.decision)}</span></div>` : ""}</div>`;
+}
+
+function card(j) {
+  const col = column(j), human = col === "needs-human", wait = !human && j.stop;
+  const open = (j.choices || []).filter(c => !c.answer).length;
+  const path = Object.entries(j.path || {}).filter(([k, v]) => v === true).map(([k]) => `<span class="chip path">${esc(k)}</span>`).join(" ");
+  const gate = (j.gate || []).map((v, i) => `<span class="chip ${esc(v)}">gate ${i + 1}</span>`).join("");
+  return `<div class="card ${human ? "human" : ""} ${wait ? "wait" : ""} ${col === "ready" ? "ready" : ""}" tabindex="0" data-id="${esc(j.id)}">
+    <div class="id">${esc(j.id)} ${open ? `<span class="chip choice" title="open Choices">${open} choice${open > 1 ? "s" : ""}</span>` : ""}</div>
+    <div class="feat">${esc(j.title)}</div>
+    <div class="meta">${path}</div>
+    ${gate ? `<div class="round"><span class="n">G</span>${gate}</div>` : ""}
+    ${(j.tickets || []).map(ticket).join("")}
+    ${j.stop ? `<div class="${human ? "reason" : "stop"}">${esc(j.stop.text || j.stop.kind)}</div>` : ""}
+  </div>`;
+}
+
+function render() {
+  $("#board").innerHTML = COLS.map(c => {
+    const here = jobs.filter(j => column(j) === c);
+    return `<section class="col ${here.length ? "" : "empty"} ${c === "needs-human" ? "human" : ""}">
+      <h2><span>${c}</span><span>${here.length || ""}</span></h2>${here.map(card).join("")}</section>`;
+  }).join("");
+  const h = jobs.filter(j => column(j) === "needs-human").length, w = jobs.filter(j => j.stop && column(j) !== "needs-human").length;
+  $("#alert").textContent = [h ? `${h} need a human` : "", w ? `${w} waiting for you` : ""].filter(Boolean).join(" · ");
+}
+
+function md(src) {
+  const out = []; let inCode = false, lang = "", inList = false;
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  for (const line of src.split("\n")) {
+    if (line.startsWith("```")) { if (inList) { out.push("</ul>"); inList = false; } if (!inCode) lang = line.slice(3).trim(); out.push(inCode ? "</pre>" : "<pre>"); inCode = !inCode; continue; }
+    if (inCode) { const cls = lang === "diff" && /^\s*\+/.test(line) ? "add" : lang === "diff" && /^\s*-/.test(line) ? "del" : ""; out.push(cls ? `<span class="${cls}">${esc(line)}</span>` : esc(line)); continue; }
+    const li = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
+    if (li) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${inline(li[1])}</li>`); continue; }
+    if (inList) { out.push("</ul>"); inList = false; }
+    const h = line.match(/^(#{1,3})\s+(.*)/);
+    if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+    else if (/^(VERDICT: |RESULT: )?(PASS|CHANGES|READY|ESCALATE|GREEN|RED)\s*$/.test(line.trim())) out.push(`<span class="chip verdict ${line.trim().split(" ").pop()}">${esc(line.trim())}</span>`);
+    else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (inList) out.push("</ul>"); if (inCode) out.push("</pre>");
+  return out.join("\n");
+}
+
+async function show(file) {
+  openFile = file;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.f === file));
+  try {
+    const r = await fetch(`jobs/${encodeURIComponent(openId)}/${file.split("/").map(encodeURIComponent).join("/")}?t=${Date.now()}`);
+    $("#doc").innerHTML = r.ok ? md(await r.text()) : `<p>${esc(file)} is not written yet.</p>`;
+  } catch (e) { $("#doc").textContent = e.message; }
+}
+
+function renderDrawer(reset) {
+  const j = jobs.find(x => x.id === openId); if (!j) return;
+  $("#d-id").textContent = j.id; $("#d-feat").textContent = j.title;
+  const files = j.files || [];
+  $("#tabs").innerHTML = files.map(f => `<button data-f="${esc(f)}">${esc(f)}</button>`).join("");
+  if (reset || !files.includes(openFile)) show(files[files.length - 1] || "01-feature.md"); else show(openFile);
+}
+
+$("#board").addEventListener("click", e => { if (e.target.closest("a")) return; const c = e.target.closest(".card"); if (!c) return; openId = c.dataset.id; openFile = null; $("#drawer").classList.add("open"); $("#drawer").setAttribute("aria-hidden", "false"); renderDrawer(true); });
+$("#board").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest(".card")?.click(); });
+$("#tabs").addEventListener("click", e => { if (e.target.dataset.f) show(e.target.dataset.f); });
+$("#close").addEventListener("click", () => { openId = null; $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden", "true"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#close").click(); });
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>

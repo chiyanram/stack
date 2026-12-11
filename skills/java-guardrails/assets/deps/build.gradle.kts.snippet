@@ -1,0 +1,68 @@
+// 11. Strict dependency locking: the resolved graph, plugins included, is committed. A version that drifts, a new
+//     dependency, or a catalog bump without new locks fails resolution. Lock files: gradle.lockfile,
+//     buildscript-gradle.lockfile, settings-gradle.lockfile; commit all three.
+//     Write or rewrite them with `./gradlew resolveAndLockAll --write-locks`; after one bump,
+//     `./gradlew resolveAndLockAll --update-locks group:module`. `dependencies --write-locks` is not enough: it misses
+//     configurations a plugin creates only when its task is realized (PMD's <sourceSet>PmdAuxClasspath).
+//     The buildscript block goes at the very top of build.gradle.kts, before plugins { }.
+buildscript {
+    dependencyLocking { lockMode = LockMode.STRICT }
+    configurations.classpath { resolutionStrategy.activateDependencyLocking() }
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+tasks.register("resolveAndLockAll") {
+    notCompatibleWithConfigurationCache("Filters configurations at execution time")
+    doFirst {
+        require(gradle.startParameter.isWriteDependencyLocks) { "$path must be run with --write-locks or --update-locks" }
+    }
+    doLast {
+        tasks.toList() // realize every task, so the configurations a task creates exist before they are resolved
+        configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+    }
+}
+
+// 12. Dependency analysis. buildHealth fails on an unused dependency, a used transitive one, a dependency on the wrong
+//     configuration and an unused annotation processor, and prints its advice. It joins `check`.
+//     It analyses only a project with `application` or `java-library` (Micronaut's application and library plugins
+//     apply them). On a plain `java` project buildHealth passes without analysing anything: add `application`.
+//     Multi-project repo: apply `id("com.autonomousapps.build-health") version "<dependency-analysis>"` in
+//     settings.gradle.kts instead of this alias (settings cannot read the catalog); keep this block in the root build.
+plugins {
+    alias(libs.plugins.dependency.analysis)
+}
+
+dependencyAnalysis {
+    issues {
+        all {
+            onAny {
+                severity("fail")
+            }
+            // Micronaut's processor writes the bean definitions, but the analysis reports it unused.
+            onUnusedAnnotationProcessors {
+                exclude("io.micronaut:micronaut-inject-java")
+            }
+        }
+    }
+    reporting {
+        printBuildHealth(true)
+    }
+    // A bundle counts as one dependency: tests use the -api modules, but the declared module brings the test engine.
+    structure {
+        bundle("junit-jupiter") {
+            primary("org.junit.jupiter:junit-jupiter")
+            includeGroup("org.junit.jupiter")
+            includeGroup("org.junit.platform")
+        }
+        bundle("archunit") {
+            primary(libs.archunit.junit5)
+            includeGroup("com.tngtech.archunit")
+        }
+    }
+}
+
+tasks.check { dependsOn(tasks.named("buildHealth")) }

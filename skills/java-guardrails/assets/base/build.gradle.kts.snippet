@@ -1,0 +1,93 @@
+// Paste each block into the repo's build.gradle.kts. Merge with blocks that already exist.
+// Merge gradle/libs.versions.toml.fragment into the repo's gradle/libs.versions.toml first: every version lives there.
+// Add `import net.ltgt.gradle.errorprone.errorprone` at the top of the file (block 7 needs it).
+
+// 1. plugins { } — add these lines
+plugins {
+    checkstyle
+    pmd
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.errorprone)
+}
+
+// 2. dependencies { } — add these lines (JUnit 5 platform; tests run with useJUnitPlatform())
+dependencies {
+    errorprone(libs.errorprone.core)
+    testImplementation(libs.archunit.junit5)
+    testImplementation(libs.javaparser.core)
+}
+
+// 3. Formatter. spotlessCheck joins `check` by default.
+spotless {
+    java {
+        palantirJavaFormat(libs.versions.palantir.java.format.get())
+        ratchetFrom("origin/main") // legacy repo only: checks files changed since the ref; remove once the repo is formatted
+    }
+}
+
+// 4. Checkstyle reads config/checkstyle/checkstyle.xml (and the optional suppressions.xml beside it).
+checkstyle {
+    toolVersion = libs.versions.checkstyle.get()
+    maxWarnings = 0
+}
+
+// 5. PMD runs only the rules in config/pmd/ruleset.xml.
+pmd {
+    toolVersion = libs.versions.pmd.get()
+    ruleSets = emptyList()
+    ruleSetFiles = files("config/pmd/ruleset.xml")
+    isConsoleOutput = true
+}
+
+// 6. ArchUnit freeze store: record with `./gradlew test -PfreezeArchRules=true`, never in CI.
+//    inputs.dir: TestLayoutTest reads test sources, so a blank-line-only edit must rerun `test`.
+tasks.test {
+    inputs.dir("src/test/java")
+    val freeze = providers.gradleProperty("freezeArchRules").getOrElse("false")
+    systemProperty("archunit.freeze.store.default.allowStoreCreation", freeze)
+    systemProperty("archunit.freeze.refreeze", freeze)
+}
+
+// 7. Error Prone on main and test code. Needs javac 22+ (JDK 25 toolchain) even when options.release = 21.
+//    Each check below fails the build. FieldCanBeFinal is experimental (off by default) and checks private fields
+//    only. Var and MissingDefault stay off: they demand the opposite of the house rules.
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone {
+        disableWarningsInGeneratedCode = true
+        excludedPaths = ".*/build/generated/.*" // Micronaut serde writes source for non-public @Serdeable types
+        error(
+            "UnusedVariable",
+            "UnusedMethod",
+            "MissingCasesInEnumSwitch",
+            "DirectInvocationOnMock",
+            "FieldCanBeFinal",
+            "MissingOverride",
+            "InterruptedExceptionSwallowed",
+            "MixedMutabilityReturnType",
+            "PatternMatchingInstanceof",
+            "StatementSwitchToExpressionSwitch",
+            "UnnecessarilyFullyQualified",
+            "CatchingUnchecked",
+            "ImmutableEnumChecker",
+            "UnnecessaryLambda",
+        )
+        disable("Var", "MissingDefault")
+    }
+}
+
+// 8. OPTIONAL — Micronaut 5 / JSpecify repos only: NullAway in JSpecify mode, on top of block 7.
+//    Add `@NullMarked` in every package-info.java of main code (packages are not hierarchical).
+dependencies {
+    errorprone(libs.nullaway)
+    implementation(libs.jspecify)
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone {
+        error("NullAway")
+        option("NullAway:OnlyNullMarked", "true")
+        option("NullAway:JSpecifyMode", "true")
+    }
+}
+
+tasks.named<JavaCompile>("compileTestJava") { options.errorprone.disable("NullAway") }

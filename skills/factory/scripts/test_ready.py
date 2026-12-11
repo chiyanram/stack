@@ -1,0 +1,145 @@
+"""Tests for ready.py: run with `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'`."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ready.py")
+
+
+class ReadyTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.wt = os.path.join(self.root, "wt")
+        self.job = os.path.join(self.root, "job")
+        self.ticket = os.path.join(self.job, "tickets", "t1")
+        os.makedirs(self.wt)
+        os.makedirs(os.path.join(self.ticket, "round-1"))
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "test@example.com")
+        self.git("config", "user.name", "test")
+        self.git("config", "commit.gpgsign", "false")
+        self.commit_file("a.txt", "base\n")
+        self.git("tag", "base")
+        self.reviewed = self.commit_file("a.txt", "base\nchange\n")
+        self.write(self.job, "05-spec.md", "# Spec\n\n## Choice spec-1\n\nRetry limit\n")
+        self.write(self.job, "08-go.md", "- Go 1 — spec-1 retry limit. Answer: a\n")
+        self.write(self.ticket, "09-build.md", "## Slice 1\n\nDone.\n")
+        self.write(self.ticket, "checks-1.md", "RESULT: GREEN\n")
+        self.review("code", "PASS", self.reviewed)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", self.wt, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit_file(self, name, text):
+        self.write(self.wt, name, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "change")
+        return self.git("rev-parse", "HEAD")
+
+    def write(self, folder, name, text):
+        with open(os.path.join(folder, name), "w") as file:
+            file.write(text)
+
+    def review(self, lens, verdict, sha, round_n=1):
+        folder = os.path.join(self.ticket, f"round-{round_n}")
+        os.makedirs(folder, exist_ok=True)
+        self.write(folder, f"review-{lens}.md", f"VERDICT: {verdict}\nReviewed: {sha}\n")
+
+    def run_ready(self, base="base"):
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "--job-dir", self.job, "--ticket-dir", self.ticket, "--wt", self.wt, "--base", base],
+            capture_output=True,
+            text=True,
+        )
+        return result.returncode, result.stdout, result.stderr
+
+    def test_should_be_ready_when_every_check_holds(self):
+        code, out, _ = self.run_ready()
+
+        self.assertEqual((code, out), (0, "READY\n"))
+        with open(os.path.join(self.ticket, "10-decision.md")) as file:
+            self.assertEqual(file.read(), "READY\n")
+
+    def test_should_escalate_when_a_choice_has_no_answer(self):
+        self.write(self.ticket, "09-build.md", "## Slice 1\n\n## Choice build-1\n\nTurn on Rosetta?\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Choice build-1 (09-build.md) has no answer in 08-go.md", out)
+
+    def test_should_escalate_when_a_review_is_not_pass(self):
+        self.review("security", "CHANGES", self.reviewed)
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("review-security.md is not PASS", out)
+
+    def test_should_escalate_when_the_patch_changed_after_review(self):
+        self.commit_file("a.txt", "base\nchange\nlater\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn(f"the patch changed after review-code.md reviewed {self.reviewed[:7]}", out)
+
+    def test_should_be_ready_when_only_the_base_moved(self):
+        self.git("checkout", "-q", "-b", "other", "base")
+        self.commit_file("b.txt", "unrelated\n")
+        self.git("checkout", "-q", "main")
+        self.git("tag", "-f", "base", "other")
+        self.git("rebase", "-q", "base")
+        self.review("code", "PASS", self.reviewed)
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual((code, out), (0, "READY\n"))
+
+    def test_should_use_only_the_last_round(self):
+        self.review("code", "CHANGES", self.reviewed, round_n=1)
+        self.review("code", "PASS", self.reviewed, round_n=2)
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual((code, out), (0, "READY\n"))
+
+    def test_should_escalate_when_the_last_checks_are_not_green(self):
+        self.write(self.ticket, "checks-2.md", "RESULT: RED\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("checks-2.md is RESULT: RED", out)
+
+    def test_should_escalate_when_a_finding_was_declined(self):
+        self.write(self.ticket, "09-build.md", "## Round 1\n\nDeclined code-2: the retry is intended.\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("a finding was declined: Declined code-2", out)
+
+    def test_should_exit_two_when_git_fails(self):
+        code, _, err = self.run_ready(base="no-such-ref")
+
+        self.assertEqual(code, 2)
+        self.assertIn("ready: git diff", err)
+
+    def test_should_exit_two_when_the_go_file_is_missing(self):
+        os.remove(os.path.join(self.job, "08-go.md"))
+
+        code, _, err = self.run_ready()
+
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

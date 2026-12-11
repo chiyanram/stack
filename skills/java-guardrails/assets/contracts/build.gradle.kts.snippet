@@ -1,0 +1,51 @@
+// 10. OPTIONAL — a Micronaut service with HTTP endpoints: the OpenAPI spec is committed and must match the code.
+//     micronaut-openapi writes the spec at compile time; checkOpenApiSnapshot (part of `check`) fails when it differs
+//     from src/main/openapi/__SERVICE__.yml. After an intended API change: `./gradlew updateOpenApiSnapshot`, commit.
+//     Needs `micronaut.openapi.filename=__SERVICE__` (no extension) in openapi.properties at the repo root, and
+//     @OpenAPIDefinition(info = @Info(title = …, version = …)) on the application class. Versions come from the
+//     repo's Micronaut platform BOM. Replace __SERVICE__.
+dependencies {
+    annotationProcessor("io.micronaut.openapi:micronaut-openapi")
+    compileOnly("io.micronaut.openapi:micronaut-openapi-annotations")
+}
+
+tasks.compileJava {
+    inputs.file("openapi.properties").withPropertyName("openApiProperties")
+    options.compilerArgs.add("-parameters")
+}
+
+val openApiGenerated = layout.buildDirectory.file("classes/java/main/META-INF/swagger/__SERVICE__.yml")
+val openApiSnapshot = layout.projectDirectory.file("src/main/openapi/__SERVICE__.yml")
+
+val checkOpenApiSnapshot by tasks.registering {
+    group = "verification"
+    description = "Fails when the generated OpenAPI spec differs from the committed snapshot."
+    dependsOn(tasks.compileJava)
+    val generated = openApiGenerated.map { it.asFile }
+    val snapshot = openApiSnapshot.asFile
+    inputs.files(generated, snapshot)
+    doLast {
+        val committed = if (snapshot.exists()) snapshot.readLines() else emptyList()
+        val current = generated.get().readLines()
+        if (committed != current) {
+            val index = committed.indices.firstOrNull { it >= current.size || committed[it] != current[it] }
+                ?: committed.size
+            throw GradleException(
+                "OpenAPI spec changed: src/main/openapi/${snapshot.name} differs from the generated spec at line " +
+                    "${index + 1} (committed: '${committed.getOrElse(index) { "<none>" }.trim()}', " +
+                    "generated: '${current.getOrElse(index) { "<none>" }.trim()}'). If the API change is intended, " +
+                    "run `./gradlew updateOpenApiSnapshot` and commit the file.",
+            )
+        }
+    }
+}
+
+tasks.register<Copy>("updateOpenApiSnapshot") {
+    group = "build"
+    description = "Copies the generated OpenAPI spec over the committed snapshot."
+    dependsOn(tasks.compileJava)
+    from(openApiGenerated)
+    into(layout.projectDirectory.dir("src/main/openapi"))
+}
+
+tasks.check { dependsOn(checkOpenApiSnapshot) }
