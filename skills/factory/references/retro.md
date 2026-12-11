@@ -38,7 +38,7 @@ Deleting a rule is better than adding one. A rule whose mistake can no longer ha
 ## Route each finding
 
 - **The kit** (a step, an agent, a reference, a pack, a script): the human takes it to the kit repo.
-- **This repo's code** (a repeated mistake class, a workaround to clean up): a `- [ ]` line for `FACTORY/backlog.md`. Search the backlog and the open jobs first; a finding that already has a line gets its evidence added there instead.
+- **This repo's code** (a repeated mistake class, a workaround to clean up): a ticket for the human's tracker, in one line with its evidence. Check the open jobs first; a finding one of them already covers gets its evidence added there instead.
 - **The human's standing preference**: a line for `~/.factory/gotchas.md`.
 
 ## Write
@@ -48,5 +48,5 @@ Deleting a rule is better than adding one. A rule whose mistake can no longer ha
 - `## Rejected`: each candidate you dropped, and why.
 - `## Prune`: each rule that should go, and why.
 
-"No change needed" is a complete retro. Show it to the human; add a backlog line or a gotchas line only after their
-yes.
+"No change needed" is a complete retro. Show it to the human; hand over a ticket line or add a gotchas line only after
+their yes.

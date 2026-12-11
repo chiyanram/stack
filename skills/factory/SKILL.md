@@ -1,6 +1,6 @@
 ---
 name: factory
-description: Use only when the human types /factory <input>, next, go, rework, profile or status. Runs the software factory in the current repo, moving a ticket or idea through research, interview, spec, design, gate, Go, a slice-by-slice build, checks, review rounds, push, CI and approval, with the factory's role agents. Not for a one-off code change in the current repo.
+description: Use only when the human types /factory <input>, go, rework, profile or status. Runs the software factory in the current repo, moving a ticket or idea through research, interview, spec, design, gate, Go, a slice-by-slice build, checks, review rounds, push, CI and approval, with the factory's role agents. Not for a one-off code change in the current repo.
 compatibility: Needs an agent host that can start named subagents, plus git, python3 and gh. Install once per user with the kit's install.sh; runs in any git repo.
 ---
 
@@ -31,14 +31,13 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
 5. No commit yet (`git -C HOME rev-parse --verify HEAD` fails) → ask "This repo has no commit yet, and the factory branches from one. Make an empty first commit on `<branch>`?" On yes: `git -C HOME commit --allow-empty -m "Initial commit"`.
 6. Say in one line which kit runs: `git -C SKILL_DIR rev-parse --short HEAD` when the skill folder is a git checkout, else the first line of `SKILL_DIR/.kit-version` when it exists, else "kit version unknown".
 7. Read [job-files.md](job-files.md) once per session: the job folder, `job.json` and the stages.
-8. Write job state only through `JOB` (`python3 JOB set <job_dir> stage='"spec"'`). Never edit `job.json` or `board.json` by hand.
+8. Write job state only through `JOB` (`python3 JOB set <job_dir> stage='"spec"'`). Never edit `job.json` by hand.
 
 ## Commands
 
 | Command | Does |
 |---|---|
 | `/factory <input>` | start a job: text, `@file`, a Jira key, a cleared wayfinder map, or a finished spec |
-| `/factory next` | start the first `- [ ]` line of `FACTORY/backlog.md` |
 | `/factory go <job>` | resume a job at its stop in a new session; inside a session you just answer the question |
 | `/factory rework <job> <ticket> <note>` | send a ticket back to its builder with your note |
 | `/factory profile <repo>` | profile a work repo again |
@@ -49,7 +48,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
 
 1. **Input.** Read the input in full. A Jira key: fetch the issue and its comments with the Atlassian MCP. A link: fetch it and list it under `## Sources`. Write `01-feature.md`: the input verbatim, then `## Sources`.
 2. **Repos.** The work repo is `HOME`, unless the input touches another repo: then use `FACTORY/repo-list.md` (see [multi-repo.md](multi-repo.md)), and ask to add a repo that is not on it. For each repo with no `FACTORY/repos/<repo>.md`, write its profile yourself ([references/profile.md](references/profile.md)).
-3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts. From `next`, the backlog line becomes `- [~] <id> <text>` first.
+3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts.
 4. **Sort.** Decide one, and tell the human which and why in one line:
    - **foggy or too big** (the goal or the route is unclear, or it needs several sessions to decide) → set stage `stopped`, recommend `/wayfinder`, stop.
    - **a cleared map or a finished spec** → set `path.from="spec"`, go to step 7.
@@ -57,7 +56,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
    - **normal** → step 5.
 5. **Research.** Write `02-questions.md`: 3 to 8 questions about how the named repos work **today**: where, how, what calls what. Name no change and hint at none. Set stage `research` and spawn **researcher**.
 6. **Interview.** Set stage `interview`, read [interview.md](interview.md) and run it. It ends when `04-interview.md` holds every answer and the `## Path` section. If the human leaves mid-way, set the stop `awaiting-answers`.
-7. **Spec and design.** When the profile's `stack:` line says `unknown` for a tool the interview settled (a new repo has no build file yet), record the settled values: `JOB set JOB_DIR stack='"java=25, micronaut=5.2.9"'`. `STACK` = `--stack "<job.json stack>"` when it is set, else nothing. For each repo, select its stack rules from the files it has: `git -C <repo> ls-files | python3 SKILL_DIR/scripts/packs.py --profile FACTORY/repos/<repo>.md --files-from - STACK --out JOB_DIR/rules-<repo>.md` (a new repo with no files: add the paths the design will create). Set stage `spec`, read [references/spec-contract.md](references/spec-contract.md), and write `05-spec.md` and `06-design.md` yourself: you hold the interview's context. On the short path write only `05-spec.md`, with its ACs, Seams and Slices (each slice's files, command and `Manual:`), and skip step 8.
+7. **Spec and design.** When the profile's `stack:` line says `unknown` for a tool the interview settled (a new repo has no build file yet), record the settled values: `JOB set JOB_DIR stack='"java=25, micronaut=5.2.9"'`. `STACK` = `--stack "<job.json stack>"` when it is set, else nothing. For each repo, select its stack rules from the files it has: `git -C <repo> ls-files | python3 SKILL_DIR/scripts/packs.py --profile FACTORY/repos/<repo>.md --files-from - STACK --out JOB_DIR/rules-<repo>.md` (a new repo with no files: pipe in the paths the design will create, with `printf`; write no file for them). Set stage `spec`, read [references/spec-contract.md](references/spec-contract.md), and write `05-spec.md` and `06-design.md` yourself: you hold the interview's context. On the short path write only `05-spec.md`, with its ACs, Seams and Slices (each slice's files, command and `Manual:`), and skip step 8.
 8. **Gate**, only when the design has a `ONE-WAY` mark or touches anything on `REFS/one-way.md` (a public API, a message schema, a queue or topic, a runtime dependency, data), where a wrong design costs most; otherwise go to step 9, and you review the design at Go. Set stage `gate` and spawn **spec-reviewer** once, as an advisor: its findings are advice, not a verdict. Push the first line of `07-gate.md` to `gate`. Fix in `05-spec.md` and `06-design.md` each finding you agree with, and put each one you reject on the Go page with its reason in one line. A finding that changes behaviour or scope is a Choice on the Go page. Never run the gate a second time and never stop for it: go to step 9.
 9. **Go.** Short path with no Choice and no `ONE-WAY` mark → write `08-go.md` ("short path, no Go") and start the tickets. Otherwise set the stop `awaiting-go` and show the **Go page**:
    - the path in one plain line ("one PR, built in 4 slices; one-way: API, message schema, queue name"), and the tickets with their repos and `after:` edges, each with its split reason
@@ -105,15 +104,14 @@ Run the tickets one at a time, in `after:` order. A ticket starts only when ever
 
 ## Other commands
 
-- **`/factory next`**: the first `- [ ]` line in `FACTORY/backlog.md`. None → say so. Lines with `after: <id>` wait until that job is done.
 - **`/factory rework <job> <ticket> <note>`**: append the note verbatim to `TICKET_DIR/rework.md` under `## Rework after round N`, set `roundLimit` to `round + 2`, resume the builder pointed at it, then Checks and the next round.
 - **`/factory profile <repo>`**: write that repo's profile again ([references/profile.md](references/profile.md)), keeping `## Overrides (human)` as it is.
-- **`/factory status`**: one line per job not `merged` or `stopped`: id, stage, stop, the command that moves it.
+- **`/factory status`**: one line per job in `FACTORY/jobs/` whose `job.json` is not `merged` or `stopped`: id, stage, stop, the command that moves it.
 - **`/factory retro <job>`**, and on its own when a job's last ticket merges or the human stops the job: follow [references/retro.md](references/retro.md) and write `JOB_DIR/11-retro.md`.
 
 ## Rules
 
-- **One writer per file.** You write job state (through `JOB`), `01-feature.md`, `02-questions.md`, `04-interview.md`, `05-spec.md`, `06-design.md`, `08-go.md`, `rework.md`, `fixes.md`, the `rules-*.md` files (through `scripts/packs.py`), checks files, `pr.md`, the repo profiles and the backlog; `scripts/ready.py` writes `10-decision.md`. Each agent writes only its own file; the builder also changes code in its worktree.
+- **One writer per file.** You write job state (through `JOB`), `01-feature.md`, `02-questions.md`, `04-interview.md`, `05-spec.md`, `06-design.md`, `08-go.md`, `rework.md`, `fixes.md`, the `rules-*.md` files (through `scripts/packs.py`), checks files, `pr.md` and the repo profiles; `scripts/ready.py` writes `10-decision.md`. Each agent writes only its own file; the builder also changes code in its worktree.
 - **Verdicts are first lines.** Read only the first line of a review, gate or decision to pick the next step. A malformed first line: spawn that agent again. Never guess a verdict.
 - **Precedence.** `08-go.md` > `04-interview.md` > `05-spec.md` and `06-design.md` > `03-research.md`. The later artifact wins; live code beats any summary.
 - **Choices are the human's.** A Choice is added scope, changed behaviour, an accepted risk, a one-way step, or a pick between real options. Its id names its source: `spec-1`, `build-1`, `code-1`. Write it with options and your recommendation; never settle it yourself.
@@ -130,7 +128,7 @@ When the human corrects how the factory works (not one job's content), append th
 ## Files
 
 - [job-files.md](job-files.md): read once per session, before the first `JOB` call.
-- `assets/`: `GLOSSARY.md` (the terms; read when a word is unclear), and `backlog.md` and `dashboard.html`, which `JOB init` copies into `FACTORY`.
+- `assets/`: `GLOSSARY.md` (the terms; read when a word is unclear).
 - [interview.md](interview.md): read at step 6, when the interview starts.
 - [multi-repo.md](multi-repo.md): read when a job touches more than one repo, or a ticket has an `after:` list.
 - [ship.md](ship.md): read when a ticket's last review round passes, and at each push, CI or merge stop.

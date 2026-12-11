@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """The only writer of job state.
 
-  job.py init  <repo>                                   create <repo>/.factory (jobs, repos, backlog, dashboard)
+  job.py init  <repo>                                   create <repo>/.factory (jobs, repos)
                                                         and keep it out of git through .git/info/exclude
-  job.py new   <factory_dir> <job-id> <title>          create jobs/<id>/job.json, add id to board.json
+  job.py new   <factory_dir> <job-id> <title>          create jobs/<id>/job.json
   job.py set   <job_dir> <path>=<json> [<path>=<json> ...]
   job.py push  <job_dir> <path>=<json>                  append to a list
   job.py show  <job_dir>                                print job.json
 
 <path> is dotted; a ticket is addressed by id: tickets.t1.stage=\"review\".
-A value that is not valid JSON is stored as a string. Every write sets "updated" and refreshes "files":
-every file in the job folder, relative to it, oldest first.
+A value that is not valid JSON is stored as a string. Every write sets "updated".
 """
 import json, os, subprocess, sys, datetime
 
@@ -21,19 +20,8 @@ def load(job_dir):
     with open(os.path.join(job_dir, "job.json")) as f:
         return json.load(f)
 
-def job_files(job_dir):
-    found = []
-    for root, _, names in os.walk(job_dir):
-        for name in names:
-            if name in ("job.json", "job.json.tmp") or name.startswith("."):
-                continue
-            path = os.path.join(root, name)
-            found.append((os.path.getmtime(path), os.path.relpath(path, job_dir)))
-    return [rel for _, rel in sorted(found)]
-
 def save(job_dir, job):
     job["updated"] = now()
-    job["files"] = job_files(job_dir)
     path = os.path.join(job_dir, "job.json")
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
@@ -76,20 +64,13 @@ def assign(job, expr, append=False):
     else:
         target[last] = parse(value)
 
-ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 
 
 def init(repo):
-    """Create the repo's .factory folder once; never overwrite jobs, profiles or the backlog."""
+    """Create the repo's .factory folder once; never overwrite jobs or profiles."""
     factory = os.path.join(repo, ".factory")
     for sub in ("jobs", "repos"):
         os.makedirs(os.path.join(factory, sub), exist_ok=True)
-    backlog = os.path.join(factory, "backlog.md")
-    if not os.path.exists(backlog):
-        with open(os.path.join(ASSETS, "backlog.md")) as src, open(backlog, "w") as dst:
-            dst.write(src.read())
-    with open(os.path.join(ASSETS, "dashboard.html")) as src, open(os.path.join(factory, "dashboard.html"), "w") as dst:
-        dst.write(src.read())
     found = subprocess.run(["git", "-C", repo, "rev-parse", "--git-common-dir"], capture_output=True, text=True)
     git_dir = found.stdout.strip() if found.returncode == 0 else ""
     if git_dir:
@@ -116,14 +97,7 @@ def main(argv):
             raise SystemExit(f"job exists: {job_id}")
         os.makedirs(job_dir, exist_ok=True)
         save(job_dir, {"id": job_id, "title": title, "stage": "queued", "stop": None,
-                       "path": {}, "choices": [], "gate": [], "repos": [], "tickets": [], "files": []})
-        board_path = os.path.join(factory_dir, "board.json")
-        board = json.load(open(board_path)) if os.path.exists(board_path) else {"jobs": []}
-        if job_id not in board["jobs"]:
-            board["jobs"].append(job_id)
-        with open(board_path, "w") as f:
-            json.dump(board, f, indent=2)
-            f.write("\n")
+                       "path": {}, "choices": [], "gate": [], "repos": [], "tickets": []})
         print(job_dir)
         return
     job = load(where)

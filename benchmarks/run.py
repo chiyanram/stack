@@ -33,7 +33,9 @@ def sh(args, cwd=None, **kw):
 
 GIT = ["status", "log", "diff", "show", "rev-parse", "ls-files", "ls-tree", "branch", "remote", "add", "commit",
        "checkout", "switch", "restore", "stash", "tag", "merge", "rm", "mv", "blame", "grep", "describe", "cat-file",
-       "symbolic-ref", "reset", "check-ignore", "config --get", "config user.name", "config user.email"]
+       "symbolic-ref", "reset", "check-ignore", "config --get", "config user.name", "config user.email",
+       # the factory makes a worktree per ticket; fetch writes only into this repo's .git
+       "worktree", "fetch", "merge-base", "rev-list"]
 
 
 def tools(repo):
@@ -46,9 +48,12 @@ def tools(repo):
     kit += ["Bash(python3 .claude/skills/*)", "Bash(bash .claude/skills/*)", "Bash(.claude/skills/*)"]
     toolchain = ["Bash(java *)", "Bash(javac *)", "Bash(/usr/libexec/java_home *)", "Bash(docker *)",
                  "Bash(docker-compose *)", "Bash(curl *)", "Bash(gradle *)", "Bash(./gradlew *)",
-                 "Bash(which *)"]
+                 "Bash(which *)", "Bash(tail *)", "Bash(head *)", "Bash(wc *)"]
     # Never `Bash(git *)`: `git -C <any dir> init` writes outside the repo (proved). Plain git runs in the repo.
-    git = [*(f"Bash(git -C {root} *)" for root in roots), *(f"Bash(git {c})" for c in GIT), *(f"Bash(git {c} *)" for c in GIT)]
+    # The builder works in worktrees next to the repo: <repo>.factory/<job>-<ticket> (SKILL.md, Tickets).
+    wts = [root + ".factory" for root in roots]
+    worktree = [r for wt in wts for r in (f"Bash(git -C {wt}/* *)", f"Bash({wt}/*/gradlew *)", f"Bash(cd {wt}/*)")]
+    git = [*(f"Bash(git -C {root} *)" for root in roots), *worktree, *(f"Bash(git {c})" for c in GIT), *(f"Bash(git {c} *)" for c in GIT)]
     # Reads stay in the scratch repo (allowed by default as the working dir) and the toolchain caches. A bare
     # Read/Glob/Grep rule reads anywhere: run E3-a grepped ~/workspace and copied another repo's versions.
     reads = [f"{tool}(/{os.path.expanduser(d)}/**)" for tool in ("Read", "Glob", "Grep")
@@ -100,6 +105,7 @@ def make_repo(task, task_dir, kit_repo, ref, dest, patch=None):
         # Kit-repo paths a/skills/<x> (or a/.agents/skills/<x> before this layout) land on <dest>/.claude/skills/<x>.
         old_layout = "/.agents/skills/" in open(patch).read()
         sh(["git", "apply", "-p3" if old_layout else "-p2", "--directory=.claude/skills", patch], dest)
+    os.makedirs(dest + ".factory", exist_ok=True)  # the builder's worktrees go here; claude gets it as --add-dir
     with open(os.path.join(dest, ".git", "info", "exclude"), "a") as f:
         f.write(".claude/\n")
     return sha
@@ -120,7 +126,7 @@ def job_state(repo):
 
 def claude(repo, prompt, session, timeout, model="opus"):
     args = ["claude", "-p", "--setting-sources", "project", "--model", model, "--output-format", "json",
-            "--permission-mode", "acceptEdits", "--allowedTools", *tools(repo),
+            "--permission-mode", "acceptEdits", "--add-dir", repo + ".factory", "--allowedTools", *tools(repo),
             "--disallowedTools", *denied()]
     if session:
         args += ["--resume", session]

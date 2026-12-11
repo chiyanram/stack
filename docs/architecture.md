@@ -56,7 +56,6 @@ All job state lives in the repo's `.factory/` folder, which `job.py init` keeps 
 
 ```
 <repo>/.factory/
-  backlog.md · board.json · dashboard.html
   repos/<repo>.md          one profile per repo
   repo-list.md             other repos a job may touch
   jobs/<id>/               one folder per job: 01-feature.md … 11-retro.md, job.json, tickets/<t>/
@@ -111,5 +110,5 @@ The skill and agent text name no host tool; files carry every hand-off, so eithe
 ## How it grows
 
 The retro step proposes changes after each job: a finding with evidence in the job, fixed at the highest level that
-works, and routed to the kit, the repo's backlog or the human's gotchas file. The human applies them. A rule is
+works, and routed to the kit, a ticket for the human's tracker or the human's gotchas file. The human applies them. A rule is
 added only when a job showed it was needed, and deleted when no job needs it.

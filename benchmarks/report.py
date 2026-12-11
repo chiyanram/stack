@@ -19,8 +19,13 @@ def main():
         grade = json.load(open(g)) if os.path.isfile(g) else {}
         oracle = grade.get("rows", {})
         # One letter per oracle row, M rows then S rows, in the task's order: A asked, D defaulted, M missed.
-        letters = "".join((v or "-")[0] for k, v in oracle.items() if k.startswith("M")) + " " + \
-                  "".join((v or "-")[0] for k, v in oracle.items() if k.startswith("S")) if oracle and "error" not in oracle else "-"
+        if not oracle or "error" in oracle:
+            letters = "-"
+        elif any(k.startswith(("M", "S")) for k in oracle):
+            letters = "".join((v or "-")[0] for k, v in oracle.items() if k.startswith("M")) + " " + \
+                      "".join((v or "-")[0] for k, v in oracle.items() if k.startswith("S"))
+        else:  # a task graded by checks: one letter per row, P pass or F fail
+            letters = "".join((v or "-")[0] for v in oracle.values())
         sp = grade.get("split")
         split = f"{sp['tickets']}t {','.join(sp['edges']) or 'no edges'}" if sp else "-"
         rows.append([run["task"], run["kit_sha"], (run.get("patch") or "baseline").split("-")[0],
@@ -32,7 +37,7 @@ def main():
                      {True: "yes", False: "no"}.get(run.get("reached_go", run["reason"] == "until")),
                      str(len(run["permission_denials"])), letters, split, run["reason"] or "-"])
     head = ["task", "kit", "arm", "run", "pass", "cost $", "wall", "questions", "extra", "go", "denials",
-            "M rows S rows", "split", "stopped"]
+            "rows", "split", "stopped"]
     rows.sort()
     widths = [max(len(r[i]) for r in rows + [head]) for i in range(len(head))]
     for r in [head] + rows:

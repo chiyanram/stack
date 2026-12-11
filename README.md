@@ -19,8 +19,8 @@ not write. Run it again after you pull a new kit, between jobs, not during one.
 
 ## Run a job
 
-1. `cd` into the repo, start Claude Code or Copilot agent mode, and type `/factory <what you want>`, a Jira key, or
-   `/factory next` for the first backlog line. The first run creates `.factory/` (kept out of git) and, in a repo
+1. `cd` into the repo, start Claude Code or Copilot agent mode, and type `/factory <what you want>` or a Jira key.
+   The first run creates `.factory/` (kept out of git) and, in a repo
    with no commit, offers an empty first commit.
 2. Answer the interview: one question at a time, each with a recommendation. "yes" takes it. The factory never asks
    what the repo or your machine can answer.
@@ -30,13 +30,12 @@ not write. Run it again after you pull a new kit, between jobs, not during one.
 5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check.
 6. Merge on the forge. The factory never merges. It then writes a retro with what to change; you decide.
 
-Watch progress: `cd .factory && python3 -m http.server 8765`, then open `http://localhost:8765/dashboard.html`.
+Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
 
 ## Commands
 
 ```
 /factory <input>                         start a job (text, @file, Jira key, wayfinder map, spec)
-/factory next                            start the first unchecked backlog line
 /factory go <job>                        resume a job in a new session (inside a session, just answer)
 /factory rework <job> <ticket> <note>    send a ticket back to its builder with your note
 /factory profile <repo>                  profile a repo again
@@ -63,7 +62,7 @@ skills/factory/                the skill (source)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
   scripts/                     job.py (job state) · packs.py (rule selection) · run-checks.sh (the gate)
-  assets/                      GLOSSARY.md · backlog and dashboard templates
+  assets/                      GLOSSARY.md
   THIRD_PARTY_NOTICES.md       the projects the references adapt material from, and their licences
 skills/java-guardrails/        the Java build checks a job adds to a repo: base, mutation, contracts, deps
 skills/code/ · skills/testing/ the standards the builder and the code reviewer read; notes open only when a change

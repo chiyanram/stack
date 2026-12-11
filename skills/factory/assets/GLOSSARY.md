@@ -105,10 +105,10 @@ Whether a Job's build meets its spec's acceptance criteria. The code Reviewer ch
 ### Places
 
 **Kit**:
-The factory itself (skill, agents, dashboard), installed once per user.
+The factory itself (skills and agents), installed once per user.
 
 **Home repo**:
-The repo the session runs in. Its `.factory/` folder, kept out of git, holds the backlog, the Repo profiles, the list of other repos and every Job's files.
+The repo the session runs in. Its `.factory/` folder, kept out of git, holds the Repo profiles, the list of other repos and every Job's files.
 
 **Work repo**:
 A repo in which the factory builds a Ticket: the Home repo itself, or another repo a Job touches. Each Ticket gets a worktree and a pull request.

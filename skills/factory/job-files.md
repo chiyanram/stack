@@ -4,8 +4,6 @@ Every job file lives in `HOME/.factory/`, which `JOB init` keeps out of git (`.g
 
 ```
 HOME/.factory/
-  board.json                 {"jobs": ["003-retry-queue", …]}   ids only, gitignored
-  backlog.md                 - [ ] text · - [~] <id> text · - [x] <id> text · optional "after: <id>"
   repos/<repo>.md            repo profile, written by the orchestrator (references/profile.md)
   jobs/<id>/
     job.json                 state, written only by scripts/job.py
@@ -15,7 +13,7 @@ HOME/.factory/
     04-interview.md          the interview's answers + ## Path
     05-spec.md               orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
     06-design.md             orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
-    07-gate.md               spec-reviewer (rewritten on each gate run)
+    07-gate.md               spec-reviewer: its advice, written once
     08-go.md                 the human's answers
     tickets/<t>/             one folder per ticket: t1, t2 …
       09-build.md            builder: one section per slice and per round
@@ -38,7 +36,7 @@ A job with one ticket still uses `tickets/t1/`.
   "stop": {"kind": "awaiting-push", "text": "t1 built in 3 slices; push factory/003-retry-queue-t1?"},
   "path": {"from": "ticket", "short": false, "bug": true, "prototype": false, "split": true},
   "choices": [{"id": "spec-1", "text": "Retry limit", "options": {"a": "3", "b": "5"}, "recommended": "a", "answer": "a"}],
-  "gate": ["CHANGES", "PASS"],
+  "gate": ["CHANGES"],
   "repos": ["export-func", "export-infra"],
   "tickets": [ { "id": "t1", "repo": "export-infra", "after": [], "title": "Dead-letter queue",
       "branch": "factory/003-retry-queue-t1", "worktree": "/abs/export-infra.factory/003-retry-queue-t1",
@@ -48,11 +46,8 @@ A job with one ticket still uses `tickets/t1/`.
       "ci": [{"n": 1, "sha": "abc123", "result": "red"}],
       "pr": {"number": 412, "url": "https://…", "state": "open"},
       "decision": null } ],
-  "files": ["01-feature.md", "02-questions.md", "tickets/t1/09-build.md"],
   "updated": "2026-12-07T09:00:00Z" }
 ```
-
-`files` lists every file in the job folder, relative to it, oldest first; `job.py` refreshes it on every write and the dashboard opens them.
 
 ## Stages
 
