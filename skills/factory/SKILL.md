@@ -52,7 +52,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
 4. **Sort.** Decide one, and tell the human which and why in one line:
    - **foggy or too big** (the goal or the route is unclear, or it needs several sessions to decide) → set stage `stopped`, recommend `/wayfinder`, stop.
    - **a cleared map or a finished spec** → set `path.from="spec"`, go to step 7.
-   - **small and clear** (one repo, one ticket, a few lines, behaviour plain from the text, nothing on `REFS/one-way.md`) → offer the short path. On yes: `path.short=true`, go to step 7.
+   - **small and clear** (one repo, one ticket, a few lines, behaviour plain from the text, nothing on `REFS/one-way.md`, and the profile's `stack:` known) → offer the short path. A new repo is never small: its stack is an interview question, and its first endpoint and framework are on `REFS/one-way.md`. On yes: `path.short=true`, go to step 7.
    - **normal** → step 5.
 5. **Research.** Write `02-questions.md`: 3 to 8 questions about how the named repos work **today**: where, how, what calls what. Name no change and hint at none. Set stage `research` and spawn **researcher**.
 6. **Interview.** Set stage `interview`, read [interview.md](interview.md) and run it. It ends when `04-interview.md` holds every answer and the `## Path` section. If the human leaves mid-way, set the stop `awaiting-answers`.
