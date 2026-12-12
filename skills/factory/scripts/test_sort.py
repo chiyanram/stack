@@ -1,0 +1,62 @@
+"""Tests for sort.py: run with `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'`."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sort.py")
+
+
+class SortTest(unittest.TestCase):
+    def setUp(self):
+        self.factory = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.factory, "repos"))
+        self.addCleanup(shutil.rmtree, self.factory)
+
+    def profile(self, repo, stack_line):
+        with open(os.path.join(self.factory, "repos", f"{repo}.md"), "w") as f:
+            f.write(f"# {repo}\n\n## Factory\n\nforge: no remote\n{stack_line}\nguardrails: none\n")
+
+    def sort(self, *repos):
+        return subprocess.run([sys.executable, SCRIPT, self.factory, *repos], capture_output=True, text=True)
+
+    def test_known_stack_one_repo_is_allowed(self):
+        self.profile("svc", "stack: java=25, micronaut=5.2.9")
+        result = self.sort("svc")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "short: allowed\n")
+
+    def test_new_repo_with_unknown_stack_is_refused(self):
+        self.profile("factory-verify", "stack: unknown")
+        result = self.sort("factory-verify")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("short: no", result.stdout)
+        self.assertIn("factory-verify: profile stack: unknown", result.stdout)
+
+    def test_one_unknown_tool_is_refused(self):
+        self.profile("svc", "stack: java=25, micronaut=unknown")
+        result = self.sort("svc")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("svc: profile stack: micronaut unknown", result.stdout)
+
+    def test_missing_stack_line_is_refused(self):
+        self.profile("svc", "")
+        self.assertEqual(self.sort("svc").returncode, 1)
+
+    def test_two_repos_are_refused(self):
+        self.profile("a", "stack: java=25")
+        self.profile("b", "stack: java=25")
+        result = self.sort("a", "b")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("the job touches 2 repos", result.stdout)
+
+    def test_missing_profile_is_an_error(self):
+        result = self.sort("ghost")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no profile", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

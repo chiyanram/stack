@@ -49,10 +49,10 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
 1. **Input.** Read the input in full. A Jira key: fetch the issue and its comments with the Atlassian MCP. A link: fetch it and list it under `## Sources`. Write `01-feature.md`: the input verbatim, then `## Sources`.
 2. **Repos.** The work repo is `HOME`, unless the input touches another repo: then use `FACTORY/repo-list.md` (see [multi-repo.md](multi-repo.md)), and ask to add a repo that is not on it. For each repo with no `FACTORY/repos/<repo>.md`, write its profile yourself ([references/profile.md](references/profile.md)).
 3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts.
-4. **Sort.** Decide one, and tell the human which and why in one line:
+4. **Sort.** Run `python3 SKILL_DIR/scripts/sort.py FACTORY <repo> ...` with the job's repos. Then decide one, and tell the human which and why in one line:
    - **foggy or too big** (the goal or the route is unclear, or it needs several sessions to decide) → set stage `stopped`, recommend `/wayfinder`, stop.
    - **a cleared map or a finished spec** → set `path.from="spec"`, go to step 7.
-   - **small and clear** (one repo, one ticket, a few lines, behaviour plain from the text, nothing on `REFS/one-way.md`, and the profile's `stack:` known) → offer the short path. A new repo is never small: its stack is an interview question, and its first endpoint and framework are on `REFS/one-way.md`. On yes: `path.short=true`, go to step 7.
+   - **small and clear** (`sort.py` printed `short: allowed`, and: one ticket, a few lines, behaviour plain from the text, nothing on `REFS/one-way.md`) → offer the short path. When it printed `short: no`, never offer it: name its reasons in your one line. On yes: `path.short=true`, go to step 7.
    - **normal** → step 5.
 5. **Research.** Write `02-questions.md`: 3 to 8 questions about how the named repos work **today**: where, how, what calls what. Name no change and hint at none. Set stage `research` and spawn **researcher**.
 6. **Interview.** Set stage `interview`, read [interview.md](interview.md) and run it. It ends when `04-interview.md` holds every answer and the `## Path` section. If the human leaves mid-way, set the stop `awaiting-answers`.
@@ -133,6 +133,7 @@ When the human corrects how the factory works (not one job's content), append th
 - [multi-repo.md](multi-repo.md): read when a job touches more than one repo, or a ticket has an `after:` list.
 - [ship.md](ship.md): read when a ticket's last review round passes, and at each push, CI or merge stop.
 - `scripts/job.py`: run for every job-state write (`JOB`). Run it with no arguments to see its commands.
+- `scripts/sort.py`: run at step 4. `scripts/git-safe.py`: the builder and reviewers run git in a worktree through it, so one permission rule can allow it.
 - `scripts/run-checks.sh`, `gate-diff.py`, `changed-classes.py`, `api-diff.sh`: run at Checks, as `ship.md` shows. `scripts/ready.py`: run after green CI, as `ship.md` shows.
 - `scripts/packs.py`: run before the spec, before slice 1, and before each review round, as the steps show. Exit 2 is a pack or profile error: stop with `needs-human` and its message.
 - `references/`: pass as `REFS` to the agents. You read `grilling.md` and `domain-modeling.md` (the interview), `spec-contract.md` and `to-spec.md` (step 7), `profile.md` (when you write a profile), and `one-way.md`.
