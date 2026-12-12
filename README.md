@@ -78,7 +78,6 @@ skills/deslop/ · correct/ · explain-pr/ · worktree-audit/   typed-only tools:
 workers/                       the role agents, one source file each
 scripts/sync.py                renders the host agent files and links, and checks the kit's structure
 scripts/check-versions.py      compares the guardrails' proven versions with the newest releases (maintainer only)
-benchmarks/                    the eval: runs the factory headless on fixed tasks and grades each run (maintainer only)
 .claude/, .github/, .agents/   generated host adapters (never edit)
 docs/architecture.md           how the factory works
 AGENTS.md                      rules for changing the kit

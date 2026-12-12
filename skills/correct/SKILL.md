@@ -50,8 +50,6 @@ Last, keep a table in the agent instruction file that pairs each rule with what 
 
 ## Gotchas
 
-- In a factory repo, a fix to the kit itself (a skill, an agent, a script) is measured on a benchmark before it ships.
-
 ## Files
 
 - `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.
