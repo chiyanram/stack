@@ -61,7 +61,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md). To change the factory, edit thi
 9. **Go.** Short path with no Choice and no `ONE-WAY` mark → start the tickets; write no `08-go.md`, since nothing was asked. Otherwise set the stop `awaiting-go` and show the **Go page**:
    - the path in one plain line ("one PR, built in 4 slices; one-way: API, message schema, queue name"), and the tickets with their repos and `after:` edges, each with its split reason
    - each Choice: id, question, options, your recommendation
-   - the Defaults, in one line each
+   - the Defaults, one line each with its `from <source>` or `assumed` mark, `assumed` first
    - the design: the file tree and call tree from `06-design.md`, and every `ONE-WAY` mark
    Then ask the Go questions in this chat, one per message (see **Stops are questions**): first each Choice, one-way Choices each on their own, then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `08-go.md`.
 
