@@ -45,6 +45,6 @@ compatibility: (only when needed)              tools: <Claude tool names>
 
 - Add a rule, a reference section or a pack rule only when a real job showed an agent needed it, and only for what the kit uses today. Never add what a strong agent already does. Delete what no job has needed.
 - To change the factory loop, edit `skills/factory/SKILL.md` and its steps together.
-- `install.sh` writes into a repo only with `--project` or a "project" answer, and then only its skill and agent files; it never touches a repo's code or job files, never commits, never overwrites a skill or agent file the factory did not write, edits `~/.claude/settings.json` only with `--add-commit-rule`, and never pushes.
+- `install.sh` writes into a repo only with `--project` or a "project" answer, and then only its skill and agent files; it never touches a repo's code or job files, never commits, never overwrites a skill or agent file the factory did not write, edits `~/.claude/settings.json` only to add rules with `--add-safe-rules` or to remove the old wildcard commit rules it once wrote, and never pushes.
 - `README.md` and `docs/architecture.md` hold only what stays true from job to job: no job ids, ticket details, run results, counts, dates or tool versions.
 - Commit messages are Conventional Commits with a full body: `<type>(<scope>): <subject>`, then what changed and why.
