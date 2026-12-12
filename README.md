@@ -8,9 +8,9 @@ yes to each push, and merge. How it works: [docs/architecture.md](docs/architect
 ## Install
 
 ```
-./install.sh                       ask: into the git repo you are in (the default) or for you
-./install.sh --project <dir>       into that repo, to commit with it: the whole team runs one version
-./install.sh --user                for you, in every repo: one copy in ~/.agents/skills
+./install.sh                       ask: for you (the default) or into the git repo you are in
+./install.sh --user                for you, in every repo: one copy in ~/.agents/skills, nothing in the repo
+./install.sh --project <dir>       into that repo, to commit with it: only when the team wants the kit in the repo
 ./install.sh --add-commit-rule     also let the builder commit in its worktrees without asking (Claude Code)
 ./install.sh --clean <dir>         also remove an older install that lived inside <dir>
 ```

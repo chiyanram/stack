@@ -1,6 +1,6 @@
 #!/bin/sh
-# Install the factory for Claude Code and GitHub Copilot, into a project (committed with it) or for you (all repos).
-#   install.sh                      ask: project (the git repo you are in, the default) or user
+# Install the factory for Claude Code and GitHub Copilot, for you (all repos, the default) or into a project (committed with it).
+#   install.sh                      ask: user (the default) or project (the git repo you are in)
 #   install.sh --project <dir>      into the git repo at <dir>: .agents/skills, .claude/skills (links),
 #                                   .claude/agents, .github/agents. You review and commit the new files.
 #   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills
@@ -25,14 +25,14 @@ while [ $# -gt 0 ]; do
 done
 python3 "$KIT/scripts/sync.py" check >/dev/null || { echo "kit is stale: run $KIT/scripts/sync.py" >&2; exit 1; }
 
-# No flag: ask, with the git repo you are in as the default.
+# No flag: ask, with the user install as the default. A project install adds files the team must commit.
 if [ -z "$MODE" ]; then
   HERE=$(git rev-parse --show-toplevel 2>/dev/null || true)
   if [ ! -t 0 ]; then
     echo "say where to install: --project <dir> or --user" >&2; exit 2
   fi
   if [ -n "$HERE" ]; then
-    printf 'Install for this project (%s, committed with it) or for you (all repos)? [project/user] (project) ' "$HERE"
+    printf 'Install for you (all repos, nothing in the repo) or into this project (%s, you commit the files)? [user/project] (user) ' "$HERE"
   else
     printf 'This folder is not in a git repo. Install for you (all repos)? [user/no] (user) '
   fi
@@ -40,7 +40,7 @@ if [ -z "$MODE" ]; then
   case ${answer:-default} in
     project) MODE=project; PROJECT=$HERE ;;
     user) MODE=user ;;
-    default) if [ -n "$HERE" ]; then MODE=project; PROJECT=$HERE; else MODE=user; fi ;;
+    default) MODE=user ;;
     *) echo "nothing installed" >&2; exit 2 ;;
   esac
   [ "$MODE" = user ] || [ -n "$PROJECT" ] || { echo "not in a git repo: use --project <dir> or --user" >&2; exit 2; }

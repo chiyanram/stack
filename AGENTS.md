@@ -1,6 +1,6 @@
 # Factory kit
 
-This repo is the factory kit. `install.sh` installs it into a project (committed with it) or once per user. Read `README.md` for use and layout, `docs/architecture.md` for how it works, and `GLOSSARY.md` for the terms.
+This repo is the factory kit. `install.sh` installs it once per user (the default) or into a project (committed with it). Read `README.md` for use and layout, `docs/architecture.md` for how it works, and `GLOSSARY.md` for the terms.
 
 ## Sources and generated files
 

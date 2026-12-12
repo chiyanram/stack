@@ -95,8 +95,8 @@ violation fails with its message, and the clean repo passes. Once a repo's profi
 
 ## Hosts
 
-The kit's source is `skills/` and `workers/`. `install.sh` installs it into a project (the default, committed with
-it, so a team runs one version) or once per user:
+The kit's source is `skills/` and `workers/`. `install.sh` installs it once per user (the default, nothing in the
+repo) or into a project (committed with it, so a team runs one version):
 
 ```
 project (<repo>/)                     user (~/)
