@@ -5,6 +5,17 @@ orchestrator runs a fixed line of stations in the repo the session started in. F
 station, markdown files carry every hand-off, build checks enforce what a tool can check, and the human decides at
 every stop.
 
+## Aim
+
+The factory is attended: a person is in the conversation for every job, and decides by answering each stop. Between
+stops the factory works without asking: it builds every slice, runs the service, runs the checks and the reviews,
+watches CI and makes the ready check.
+
+## What it is not
+
+- Not an unattended runner. It starts no job while the person is away, and it holds no sandbox, spend cap or queue
+  for runs that nobody watches.
+
 ## The line
 
 ```mermaid
