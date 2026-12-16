@@ -70,10 +70,6 @@ An agent that judges a Job's build from one point of view and gives one Verdict 
 The one concern a Reviewer judges: code, security, observability or run. The run lens starts the service and tries each Slice's manual step; the builder never proves its own work.
 _Avoid_: persona, perspective
 
-**Lane**:
-One step of the factory that follows a method written by another author (grilling, tdd, code review, security, observability), copied into the Kit's references and credited in its third-party notices. The factory adds only its file contract and stops around it.
-_Avoid_: persona, mode
-
 **Verdict**:
 A Reviewer's result for one Round: PASS or CHANGES.
 
@@ -113,9 +109,6 @@ _Avoid_: technical design, low-level design
 **Research**:
 Facts about the Work repos' current code, gathered without knowledge of the Feature.
 _Avoid_: analysis, discovery
-
-**Conformance**:
-Whether a Job's build meets its spec's acceptance criteria. The code Reviewer checks it.
 
 ### Places
 
