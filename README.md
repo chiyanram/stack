@@ -65,7 +65,7 @@ skills/factory/                the skill (source)
   interview.md · ship.md · multi-repo.md · job-files.md
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
-  scripts/                     job.py (job state) · packs.py (rule selection) · run-checks.sh (the gate)
+  scripts/                     job.py (job state) · packs.py (rule selection) · spec-lint.py (spec format) · run-checks.sh (the gate)
   assets/                      GLOSSARY.md
   THIRD_PARTY_NOTICES.md       the projects the references adapt material from, and their licences
 skills/java-guardrails/        the Java build checks a job adds to a repo: base, mutation, contracts, deps

@@ -13,6 +13,7 @@ HOME/.factory/
     04-interview.md          the interview's answers + ## Path
     05-spec.md               orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
     06-design.md             orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
+                             (the format of both is checked by scripts/spec-lint.py before the gate and Go)
     07-gate.md               spec-reviewer: its advice, written once
     08-go.md                 the human's answers at Go (none on a short path with nothing to ask)
     tickets/<t>/             one folder per ticket: t1, t2 …

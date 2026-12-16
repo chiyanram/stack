@@ -51,7 +51,7 @@ reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 | Profile | orchestrator | `repos/<repo>.md` | `profile.md` |
 | Research | researcher | `03-research.md` | the agent file |
 | Interview | orchestrator, with the human | `04-interview.md` | `interview.md`, `grilling.md`, `domain-modeling.md` |
-| Spec and design | orchestrator | `05-spec.md`, `06-design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py` |
+| Spec and design | orchestrator | `05-spec.md`, `06-design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py`, `spec-lint.py` |
 | Gate | spec reviewer | `07-gate.md` | the agent file |
 | Go | the human | `08-go.md` | `SKILL.md` stops |
 | Build a slice | builder | code in the worktree, `09-build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
