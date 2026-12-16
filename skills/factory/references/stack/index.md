@@ -17,7 +17,7 @@ Each pack's first line after its title is `Load when:` with its file globs. Load
 
 ## How agents get the rules
 
-Agents do not read the packs. Before the spec, before slice 1 and before each review round, the orchestrator runs `scripts/packs.py`, which matches the globs, the lens and the profile's `stack:` line (`stack: java=21, micronaut=4.10.2, plan=premium, …`) and writes only the rules that apply. The rules below describe what the script does.
+Agents do not read the packs. Before the spec, before slice 1 and before each review round, the orchestrator runs `scripts/packs.py`, which matches the globs, the lens and the profile's `stack:` line (`stack: java=21, micronaut=4.10.2, plan=premium, …`) and writes only the rules that apply. It also reads the human's company standards in `~/.factory/standards/`, which have this format. The rules below describe what the script does.
 
 ## How to apply a rule
 

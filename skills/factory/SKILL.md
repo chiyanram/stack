@@ -43,6 +43,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 | `/factory profile <repo>` | profile a work repo again |
 | `/factory status` | one line per open job: stage, stop, next command |
 | `/factory retro <job>` | look back over a job and suggest what to change ([references/retro.md](references/retro.md)) |
+| `/factory standard <link>` | save a company standard as rules for every job ([standards.md](standards.md)) |
 
 ## Start a job
 

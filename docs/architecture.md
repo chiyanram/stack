@@ -96,7 +96,9 @@ pack globs  × files in the change      → which packs apply
 ```
 
 The result is one small rules file per agent. Method references (`references/*.md`) describe how to do a step;
-stack packs (`references/stack/*.md`) hold checkable rules per technology, each with a source.
+stack packs (`references/stack/*.md`) hold checkable rules per technology, each with a source. A company standard
+is kept the same way in `~/.factory/standards/`, outside every repo: `/factory standard <link>` reads the page,
+writes its rules and saves them on the human's yes, and `packs.py` selects from that folder too.
 
 ## Where trust comes from
 

@@ -48,6 +48,7 @@ Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
 /factory profile <repo>                  profile a repo again
 /factory status                          open jobs, their stops, the next command
 /factory retro <job>                     look back over a job and suggest what to change
+/factory standard <link>                 save a company standard as rules for every job (kept in ~/.factory/standards/)
 ```
 
 ## Add the build guardrails to a Java repo
@@ -65,7 +66,7 @@ profile lists the tools under `guardrails:`; from then on, agents no longer read
 ```
 skills/factory/                the skill (source)
   SKILL.md                     the orchestrator: the line, commands, stops, rules
-  interviewing.md · ship.md · job-files.md · multi-repo.md · new-repo.md · guardrail-checks.md (the last three load only when a job needs them)
+  interviewing.md · ship.md · job-files.md · multi-repo.md · new-repo.md · guardrail-checks.md · standards.md (the last four load only when needed)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
   scripts/                     job.py (job state and the stage gate) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)

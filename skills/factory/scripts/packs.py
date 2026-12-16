@@ -3,6 +3,7 @@
 
   packs.py --profile PROFILE (--files PATH ... | --files-from FILE | --all)
            [--lens code|security|observability|all] [--stack "tool=value, ..."] [--out FILE]
+  packs.py --check         parse every pack and standard; print `PACKS: OK`, or exit 2 with the line to fix
 
   --files / --files-from   changed paths, relative to the repo root (--files-from - reads stdin)
   --all                    every pack, whatever the files (the spec side, before a design exists)
@@ -16,6 +17,9 @@ the profile marks `unknown` skips the rule and is counted in a Note. Rules under
 `## Not yet verified` are listed separately, as Notes only. A rule tagged `[enforced: tool:check]` is left out when
 the profile's `guardrails:` line names that tool: the build enforces it, so no agent reads it.
 
+It reads the kit's stack packs and, when the folder exists, the human's company standards in
+~/.factory/standards/*.md: the same format, kept outside every repo. A rule there needs no `[source: …]`.
+
 Exit 0 on success, 2 on a usage or parse error.
 """
 import argparse
@@ -24,6 +28,7 @@ import re
 import sys
 
 STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "stack")
+STANDARDS_DIR = os.path.join(os.path.expanduser("~"), ".factory", "standards")
 LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
 NOTE_SECTIONS = ("Taste", "Not yet verified")
@@ -101,11 +106,19 @@ def parse_pack(path):
     return name, globs, rules
 
 
-def load_packs(stack_dir=STACK_DIR):
+def load_packs(stack_dir=STACK_DIR, standards_dir=None):
     packs = []
     for f in sorted(os.listdir(stack_dir)):
         if f.endswith(".md") and f != "index.md":
             packs.append(parse_pack(os.path.join(stack_dir, f)))
+    if standards_dir and os.path.isdir(standards_dir):
+        for f in sorted(os.listdir(standards_dir)):
+            if f.endswith(".md"):
+                try:
+                    name, globs, rules = parse_pack(os.path.join(standards_dir, f))
+                except PackError as error:
+                    raise PackError(f"{standards_dir}: {error}") from error
+                packs.append((f"standards/{name}", globs, rules))
     return packs
 
 
@@ -218,8 +231,9 @@ def render(chosen, rules, notes, unknown, built, lens, stack_missing):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Select the stack-pack rules for one change.")
-    parser.add_argument("--profile", required=True)
+    parser.add_argument("--profile")
     source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--check", action="store_true")
     source.add_argument("--files", nargs="+")
     source.add_argument("--files-from")
     source.add_argument("--all", action="store_true")
@@ -227,8 +241,15 @@ def main(argv=None):
     parser.add_argument("--stack", default="")
     parser.add_argument("--out")
     parser.add_argument("--stack-dir", default=STACK_DIR, help=argparse.SUPPRESS)
+    parser.add_argument("--standards-dir", default=STANDARDS_DIR, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if not args.check and not args.profile:
+        parser.error("--profile is required")
     try:
+        if args.check:
+            load_packs(args.stack_dir, args.standards_dir)
+            print("PACKS: OK")
+            return 0
         if args.files_from:
             text = sys.stdin.read() if args.files_from == "-" else read(args.files_from)
             files = [line.strip() for line in text.splitlines() if line.strip()]
@@ -239,7 +260,7 @@ def main(argv=None):
         if stack is None:
             stack = {tool: "unknown" for tool in TOOLS}
         stack.update(parse_stack(args.stack))
-        result = select(load_packs(args.stack_dir), files, stack, args.lens, args.all, read_guardrails(args.profile))
+        result = select(load_packs(args.stack_dir, args.standards_dir), files, stack, args.lens, args.all, read_guardrails(args.profile))
         text = render(*result, args.lens, missing)
     except (PackError, OSError) as error:
         print(f"packs.py: {error}", file=sys.stderr)
