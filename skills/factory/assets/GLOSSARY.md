@@ -71,7 +71,7 @@ The one concern a Reviewer judges: code, security, observability or run. The run
 _Avoid_: persona, perspective
 
 **Lane**:
-One step of the factory that follows a method written by another author (grilling, to-spec, tdd, code review, security, observability), copied into the Kit's references and credited in its third-party notices. The factory adds only its file contract and stops around it.
+One step of the factory that follows a method written by another author (grilling, tdd, code review, security, observability), copied into the Kit's references and credited in its third-party notices. The factory adds only its file contract and stops around it.
 _Avoid_: persona, mode
 
 **Verdict**:

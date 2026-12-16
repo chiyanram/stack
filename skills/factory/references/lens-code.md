@@ -1,6 +1,11 @@
 # The code lens
 
-Run `code-review.md` with these settings: the fixed point is `BASE_REF`; the spec is `spec.md`, `design.md` and `go.md` when it exists; the standards are the repo's own docs, the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it), and its smell baseline. Run both axes yourself, one after the other. Then check what it does not:
+Review the diff on two axes, one after the other, each as its own pass with its own inputs, so one axis does not colour the other. Tag each finding `Standards` or `Spec`; do not merge or rerank findings across the axes.
+
+- **Standards**: does the code conform to this repo's documented coding standards? The sources are every file in the repo that documents how code should be written (`CODING_STANDARDS.md` and `CONTRIBUTING.md` when they exist), the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it). Report every place the diff violates a documented standard: cite the standard (file + the rule). A documented repo standard always wins. Skip anything tooling enforces.
+- **Spec**: does the code faithfully implement `spec.md`, `design.md` and `go.md` when it exists? Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for; (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding.
+
+Then check what the two passes do not:
 1. **Red on BASE.** Copy the new test files into `BASE_WT`, a checkout of `BASE_REF`, and run them: each fails there, except tests whose AC is a guard. Where that cannot apply, invert one new condition: a mutation that stays green is CHANGES. Then delete the copies from `BASE_WT`.
 2. **The gate ran.** The last `TICKET_DIR/checks-N.md` is green at your HEAD. Do not run the gate again.
 3. **The bar.** A skipped or disabled test, a new suppression, or a loosened threshold or CI step is CHANGES; `checks-N.md` shows what `gate-diff.py` found. Judge the new comments it lists: one that restates the code is CHANGES.
