@@ -66,15 +66,15 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
    - each Choice: id, question, options, your recommendation
    - the Defaults, one line each with its `from <source>` or `assumed` mark, `assumed` first
    - the design: the file tree and call tree from `design.md`, and every `ONE-WAY` mark
-   Then ask the Go questions in this chat, one per message (see **Stops are questions**): first each Choice, one-way Choices each on their own, then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `go.md`. A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/factory go <job>` builds it.
+   Then ask the Go questions in this chat (see **Stops are questions**): first the Choices that are not one-way, in one round; then each one-way Choice on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `go.md`. A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/factory go <job>` builds it.
 
 ## Stops are questions
 
-A stop is a question you ask in this chat, never a command the human must type. Ask one question per message, headed with what it is (`Go 2 of 4 — spec-2 Retry limit`), with what is decided, the options, what changes, and your recommendation. Then wait.
+A stop is a question you ask in this chat, never a command the human must type. Head each question with what it is (`Go 2 of 4 — spec-2 Retry limit`), and give what is decided, the options, what changes, and your recommendation. Questions that do not depend on each other come in one round, numbered; when the human asks for one question at a time, ask one per message. Then wait.
 
 - **The answer** can be "yes" (take your recommendation), an option (`b`), or free text. Free text that changes a Choice: restate it in one line and confirm before you act.
 - **Not a yes:** "sure, I guess", "whatever you think", "looks fine?". Ask again, naming what is still open.
-- **One-way Choices and the push** are each asked alone. A "yes all" never covers them.
+- **One-way Choices, the build start and the push** are each asked alone. A "yes all" never covers them.
 - Record each answer in `go.md` (Go) or the stop's file as it comes, so a new session can resume. A Choice's answer is a line of its own, `<id>: <answer>` (`spec-2: b`): `JOB` reads it.
 
 ## `/factory go <job>`
