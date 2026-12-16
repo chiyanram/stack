@@ -15,19 +15,8 @@
 5. **Changelog** only when the repo already keeps one: write the entry in the same change, phrased as what a
    consumer notices.
 
-## Before every commit
-
-```bash
-git diff --staged
-git diff --staged -i -G'password|secret|api_?key|token|connectionstring|accountkey|sharedaccesskey' --name-only
-```
-
-The secret grep prints file names only; any output means review those files. Then run the profile's `lint` and
-`changed tests` rungs.
-
 ## Running git as an agent
 
-- Run against an explicit directory: `git -C <path> …`, never `cd`, so one worktree is never taken for another.
 - Read machine output in stable formats: `git status --porcelain=v1`, `git diff --name-only`, `git log --format=…`,
   with `--no-pager` and no colour. Set `GIT_TERMINAL_PROMPT=0` so a missing credential fails instead of waiting.
 - Tell an empty result from an error by the exit code. `git diff --quiet` and `git grep` exit 1 for "differences" or
