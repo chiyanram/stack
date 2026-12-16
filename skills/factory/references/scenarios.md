@@ -32,5 +32,4 @@ A job that adds only new behaviour writes `## Current behaviour` with "none".
 
 ## Drift
 
-- Write the slice's tests first and watch them fail before writing the code. Record the failing run in `build.md`.
 - A Then that the build needs to change is a spec change: raise a Choice `build-N`. Never edit an assertion to fit the code.

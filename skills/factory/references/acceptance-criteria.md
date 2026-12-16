@@ -26,36 +26,12 @@ tests is owned by `scenarios.md`.
   word, because a statement cannot become a test name without rewording.
 - Use the glossary's words and those of related specs in AC text, and define a new noun in the spec first, because the
   AC text becomes the test name, so a wrong word reaches the code.
-- Treat an edit to AC text after approval as a spec change: a Choice for the human, then the gate again when the
-  design has a one-way item, because an approval covers only the text it saw. A whitespace or typo edit that keeps
-  the meaning is not one.
-- Write a bug's spec in three parts: current behaviour, expected behaviour, and behaviour that must not change,
-  because a fix that names no unchanged behaviour can break it unseen.
-- End a feature spec, or any spec with the one-way-door flag, with "How we will know it worked: <lever>, read at <where>, on <when>", or
-  "none: <why>", because a feature with no read-back point is never checked. A lever is a product metric, adoption, a
-  benchmark, an error-rate or latency target, or a person's read on the date. Other specs leave the line out, because
-  a lever made up for a small change is read as a promise.
+- Treat an edit to AC text after approval as a spec change: a Choice for the human, because an approval covers only
+  the text it saw. A whitespace or typo edit that keeps the meaning is not one.
 
 ## Good / Bad
 
 Every pair uses one domain: an online shop's orders and payments.
-
-### One numbered line per AC, never renumbered
-
-**Bad**
-```text
-Approved:     AC-1 — should cancel an unpaid order on request
-              AC-2 — should keep a shipped order shipped when the customer tries to cancel it
-After review: AC-1 — should keep a shipped order shipped when the customer tries to cancel it
-```
-An approved AC was removed and the next one took its number. The test and evidence row for AC-1 now name the wrong
-criterion.
-
-**Good**
-```text
-AC-2 — should keep a shipped order shipped when the customer tries to cancel it
-```
-AC-1 is removed through a spec change, and AC-2 keeps its number. Each number stays where tests cite it.
 
 ### Several inputs: one AC and a table
 
@@ -91,20 +67,6 @@ AC-3 — should confirm the order when the card payment is approved
 AC-4 — should keep the order unpaid and offer another payment method when the card is declined
 ```
 Each AC is an outcome the customer sees. AC-4 is the refusal path of the payment.
-
-### The AC text is a "should …" behaviour sentence
-
-**Bad**
-```text
-AC-9 — Refund calculation for partial returns
-```
-A topic, not a behaviour. The test name must reword it.
-
-**Good**
-```text
-AC-9 — should refund only the returned items when the customer returns part of an order
-```
-The text is the test name, word for word. The "when" part names the trigger.
 
 ### A constant column moves into the AC line
 
@@ -156,6 +118,3 @@ Each line is a finding, a blocker unless marked (warning).
 - A change to stored data or a default whose ACs all start from new state.
 - A noun not in the glossary, a related spec or this spec's own definitions.
 - AC text changed after approval with no new approval.
-- A bug spec missing its current, expected or must-not-change part.
-- (warning) A feature spec, or a spec with the one-way-door flag, with no "How we will know it worked" line, or a lever with no place or no
-  date to read it.

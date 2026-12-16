@@ -43,4 +43,3 @@ verification concentrate in one place.
 ## Going deeper
 
 - **Deepening a cluster given its dependencies**: [codebase-design-deepening.md](codebase-design-deepening.md) (dependency categories, seam discipline, how each kind is tested).
-- **Exploring alternative interfaces**, see [codebase-design-twice.md](codebase-design-twice.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.
