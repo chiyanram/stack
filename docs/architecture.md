@@ -47,19 +47,19 @@ reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 
 | Station | Who | Writes | Follows |
 |---|---|---|---|
-| Claim and sort | orchestrator | `01-feature.md`, `job.json` | `SKILL.md` |
+| Claim and sort | orchestrator | `feature.md`, `job.json` | `SKILL.md` |
 | Profile | orchestrator | `repos/<repo>.md` | `profile.md` |
-| Research | researcher | `03-research.md` | the agent file |
-| Interview | orchestrator, with the human | `04-interview.md` | `interview.md`, `grilling.md`, `domain-modeling.md` |
-| Spec and design | orchestrator | `05-spec.md`, `06-design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py`, `spec-lint.py` |
+| Research | researcher | `research.md` | the agent file |
+| Interview | orchestrator, with the human | `interview.md` | `interviewing.md`, `grilling.md`, `domain-modeling.md` |
+| Spec and design | orchestrator | `spec.md`, `design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py`, `spec-lint.py` |
 | Design twice (a contested design) | designer, once per option | `designs/option-N.md` | `codebase-design-twice.md` |
-| Gate (a contested design) | spec reviewer | `07-gate.md` | the agent file |
-| Go | the human | `08-go.md` | `SKILL.md` stops |
-| Build a slice | builder | code in the worktree, `09-build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
+| Gate (a contested design) | spec reviewer | `gate.md` | the agent file |
+| Go | the human | `go.md` | `SKILL.md` stops |
+| Build a slice | builder | code in the worktree, `build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
 | Checks | orchestrator | `checks-N.md` | `run-checks.sh` |
 | Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `lens-code.md` with `code-review.md`, `security.md`, `observability.md`, `lens-run.md` (starts the service and tries each slice's manual step) |
-| Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md`, `10-decision.md` | `ship.md` |
-| Retro | orchestrator | `11-retro.md` | `retro.md` |
+| Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md` | `ship.md` |
+| Retro | orchestrator | `retro.md` | `retro.md` |
 
 ## State
 
@@ -70,7 +70,7 @@ All job state lives in the repo's `.factory/` folder, which `job.py init` keeps 
 <repo>/.factory/
   repos/<repo>.md          one profile per repo
   repo-list.md             other repos a job may touch
-  jobs/<id>/               one folder per job: 01-feature.md … 11-retro.md, job.json, tickets/<t>/
+  jobs/<id>/               one folder per job: spec.md, design.md and the other job files, job.json, tickets/<t>/
 ```
 
 `job.json` is written only by `scripts/job.py`, which moves a job or a ticket to a stage only when that stage's evidence is on disk: the spec passes its lint, each slice has its build section, the checks are green at the reviewed commit, every review passes. Every other file has one writer. A ticket is built in its own

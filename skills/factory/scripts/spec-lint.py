@@ -3,7 +3,7 @@
 
   spec-lint.py <job_dir>
 
-Reads <job_dir>/05-spec.md and, when it exists, <job_dir>/06-design.md. A short job has no design: its
+Reads <job_dir>/spec.md and, when it exists, <job_dir>/design.md. A short job has no design: its
 slices are in the spec. It checks only what the text shows; whether the content is right is the
 gate's question and the human's.
 
@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-SPEC, DESIGN = "05-spec.md", "06-design.md"
+SPEC, DESIGN = "spec.md", "design.md"
 FENCE = re.compile(r"^\s*(```|~~~)\s*([\w+-]*)")
 PROSE_FENCES = {"", "text", "plain", "gherkin", "markdown", "md"}
 AC_LINE = re.compile(r"^AC-(\d+)\b")

@@ -29,4 +29,4 @@ Each designer writes `JOB_DIR/designs/option-N.md` and reads no other option. Sp
 
 ### 3. Compare and pick
 
-Read every option. Compare the designs by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**. Pick the strongest, or a hybrid when elements combine well. It becomes the design; the runner-up becomes the `Rejected shape:` line in `06-design.md`, with why. The human sees both at Go.
+Read every option. Compare the designs by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**. Pick the strongest, or a hybrid when elements combine well. It becomes the design; the runner-up becomes the `Rejected shape:` line in `design.md`, with why. The human sees both at Go.

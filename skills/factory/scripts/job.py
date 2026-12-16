@@ -14,24 +14,24 @@
 `to` moves only when the stage's evidence is on disk. It prints `MOVED: <who> <stage>` (exit 0), or
 `NOT MOVED: <who> <stage>` and one `- <what is missing>. <fix>` line per problem (exit 1). The evidence:
 
-  job     research    02-questions.md
-          interview   03-research.md
-          spec        04-interview.md with `## Intent` and `## Path`, unless path.short or path.from is "spec"
-          gate        spec-lint.py passes; no 07-gate.md yet
-          go          spec-lint.py passes; with designs/option-*.md, a 07-gate.md that starts `VERDICT:`
-          tickets     as go, and 08-go.md names every `spec-N` of the spec; only a short job with
-                      no `spec-N` and no ONE-WAY mark needs no 08-go.md
+  job     research    questions.md
+          interview   research.md
+          spec        interview.md with `## Intent` and `## Path`, unless path.short or path.from is "spec"
+          gate        spec-lint.py passes; no gate.md yet
+          go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
+          tickets     as go, and go.md names every `spec-N` of the spec; only a short job with
+                      no `spec-N` and no ONE-WAY mark needs no go.md
           done        every ticket is merged
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
-          checks      09-build.md has a `## Slice N` section for every slice; checkout-guard.py prints
+          checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
                       CHECKOUT: SAME for the builder turns since the last check (--accept-checkout: the
                       human said the changes are theirs)
           review      no builder turn is unchecked; the last checks-N.md is RESULT: GREEN at the worktree's HEAD
-          passed      as review, and the last round has review-code.md and a file for every lens of the
-                      round in job.json, each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD
+          passed      as review, and the last round has review-code.md and a file for every lens in the
+                      ticket's `lenses`, each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD
           pushed      the PR number is recorded; no other ticket is at build, checks, review or needs-human
-          ready       10-decision.md starts READY; the PR number is recorded
+          ready       the PR number is recorded; ready.py prints READY (job.py runs it and prints its reasons)
           merged      the PR number is recorded
   `stopped` (job), `waiting` (ticket) and `needs-human` (both) need no evidence.
 
@@ -119,41 +119,41 @@ def lint(job_dir):
     if found.returncode == 0:
         return []
     lines = [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")]
-    return lines or [f"spec-lint.py could not run: {(found.stderr or found.stdout).strip()}. Write 05-spec.md first"]
+    return lines or [f"spec-lint.py could not run: {(found.stderr or found.stdout).strip()}. Write spec.md first"]
 
 def gate_ran(job_dir):
     if not glob.glob(os.path.join(job_dir, "designs", "option-*.md")):
         return []
-    if first_line(os.path.join(job_dir, "07-gate.md")).startswith("VERDICT:"):
+    if first_line(os.path.join(job_dir, "gate.md")).startswith("VERDICT:"):
         return []
-    return ["the design was designed twice and 07-gate.md has no VERDICT line. Run the gate"]
+    return ["the design was designed twice and gate.md has no VERDICT line. Run the gate"]
 
 def go_answered(job_dir, job):
-    spec, go_path = text(os.path.join(job_dir, "05-spec.md")), os.path.join(job_dir, "08-go.md")
+    spec, go_path = text(os.path.join(job_dir, "spec.md")), os.path.join(job_dir, "go.md")
     choices = sorted(set(re.findall(r"\bspec-\d+\b", spec)), key=lambda c: int(c.split("-")[1]))
-    one_way = ONE_WAY.search(spec + text(os.path.join(job_dir, "06-design.md")))
+    one_way = ONE_WAY.search(spec + text(os.path.join(job_dir, "design.md")))
     if not os.path.exists(go_path):
         if job.get("path", {}).get("short") and not choices and not one_way:
             return []
-        return ["08-go.md is missing. Ask the Go questions and record each answer in it"]
+        return ["go.md is missing. Ask the Go questions and record each answer in it"]
     go = text(go_path)
-    return [f"{c} has no answer in 08-go.md. Ask it and record the answer" for c in choices if not re.search(rf"\b{c}\b", go)]
+    return [f"{c} has no answer in go.md. Ask it and record the answer" for c in choices if not re.search(rf"\b{c}\b", go)]
 
 def job_problems(job_dir, job, stage):
     has = lambda name: os.path.exists(os.path.join(job_dir, name))
     if stage == "research":
-        return [] if has("02-questions.md") else ["02-questions.md is missing. Write the research questions"]
+        return [] if has("questions.md") else ["questions.md is missing. Write the research questions"]
     if stage == "interview":
-        return [] if has("03-research.md") else ["03-research.md is missing. Spawn the researcher"]
+        return [] if has("research.md") else ["research.md is missing. Spawn the researcher"]
     if stage == "spec":
         path = job.get("path", {})
         if path.get("short") or path.get("from") == "spec":
             return []
-        notes = text(os.path.join(job_dir, "04-interview.md"))
-        return [f"04-interview.md has no `{h}` section. Finish the interview" for h in ("## Intent", "## Path")
+        notes = text(os.path.join(job_dir, "interview.md"))
+        return [f"interview.md has no `{h}` section. Finish the interview" for h in ("## Intent", "## Path")
                 if not re.search(rf"^{h}\b", notes, re.MULTILINE)]
     if stage == "gate":
-        return lint(job_dir) + (["07-gate.md exists: the gate runs once per job. Go to Go"] if has("07-gate.md") else [])
+        return lint(job_dir) + (["gate.md exists: the gate runs once per job. Go to Go"] if has("gate.md") else [])
     if stage == "go":
         return lint(job_dir) + gate_ran(job_dir)
     if stage == "tickets":
@@ -198,9 +198,7 @@ def review_problems(job, ticket, ticket_dir):
     if round_dir is None:
         return ["no review round. Run the round"]
     lenses = {"code"} | {os.path.basename(p)[len("review-"):-len(".md")] for p in glob.glob(os.path.join(round_dir, "review-*.md"))}
-    rounds = ticket.get("rounds") or []
-    if rounds and isinstance(rounds[-1], dict):
-        lenses |= set(rounds[-1].get("reviews") or {})
+    lenses |= set(ticket.get("lenses") or [])
     problems, at = [], head(ticket.get("worktree", ""))
     for lens in sorted(lenses):
         name = f"{os.path.basename(round_dir)}/review-{lens}.md"
@@ -233,11 +231,11 @@ def ticket_problems(job_dir, job, ticket, stage, accept):
             problems.append(f"the worktree {ticket.get('worktree') or '(not recorded)'} does not exist. Make it and set tickets.{tid}.worktree")
         return problems
     if stage == "checks":
-        slices, build = ticket.get("slices"), text(os.path.join(ticket_dir, "09-build.md"))
+        slices, build = ticket.get("slices"), text(os.path.join(ticket_dir, "build.md"))
         if not isinstance(slices, int) or slices < 1:
             return [f"the slice count is not recorded. Set tickets.{tid}.slices"]
         missing = [str(n) for n in range(1, slices + 1) if not re.search(rf"^## Slice {n}\b", build, re.MULTILINE)]
-        problems = [f"09-build.md has no `## Slice {', '.join(missing)}` section. Spawn the builder again"] if missing else []
+        problems = [f"build.md has no `## Slice {', '.join(missing)}` section. Spawn the builder again"] if missing else []
         return problems + checkout_problems(ticket, ticket_dir, accept)
     if stage in ("review", "passed"):
         if os.path.exists(os.path.join(ticket_dir, "checkout.json")):
@@ -257,8 +255,12 @@ def ticket_problems(job_dir, job, ticket, stage, accept):
                 if t.get("id") != tid and t.get("stage") in ("build", "checks", "review", "needs-human")]
         return no_pr + ([f"{', '.join(busy)}. Every ticket built with {tid} passes before the first push"] if busy else [])
     if stage == "ready":
-        decision = first_line(os.path.join(ticket_dir, "10-decision.md"))
-        return no_pr + ([] if decision == "READY" else [f"10-decision.md is `{decision or 'missing'}`, not READY. Run ready.py"])
+        if no_pr or not ticket.get("base"):
+            return no_pr + ([] if ticket.get("base") else [f"the base is not recorded. Set tickets.{tid}.base to BASE_REF"])
+        found = run("ready.py", "--job-dir", job_dir, "--ticket-dir", ticket_dir, "--wt", ticket.get("worktree") or "", "--base", ticket["base"])
+        if found.returncode == 0:
+            return []
+        return [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")] or [(found.stderr or found.stdout).strip()]
     if stage == "merged":
         return no_pr
     return []
@@ -353,7 +355,7 @@ def main(argv):
             raise SystemExit(f"job exists: {job_id}")
         os.makedirs(job_dir, exist_ok=True)
         save(job_dir, {"id": job_id, "title": title, "stage": "queued", "stop": None,
-                       "path": {}, "choices": [], "gate": [], "repos": [], "tickets": []})
+                       "path": {}, "repos": [], "tickets": []})
         print(job_dir)
         return
     if cmd == "to":

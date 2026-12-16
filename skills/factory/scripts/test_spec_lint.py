@@ -48,7 +48,7 @@ none
 
 ## Defaults
 
-- The queue is first in, first out, from 03-research.md Q2.
+- The queue is first in, first out, from research.md Q2.
 - A member may hold 5 reservations,
   assumed.
 
@@ -115,10 +115,10 @@ class SpecLintTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.job)
 
     def lint(self, spec=SPEC, design=DESIGN):
-        with open(os.path.join(self.job, "05-spec.md"), "w") as f:
+        with open(os.path.join(self.job, "spec.md"), "w") as f:
             f.write(spec)
         if design is not None:
-            with open(os.path.join(self.job, "06-design.md"), "w") as f:
+            with open(os.path.join(self.job, "design.md"), "w") as f:
                 f.write(design)
         return subprocess.run([sys.executable, SCRIPT, self.job], capture_output=True, text=True)
 
@@ -139,7 +139,7 @@ class SpecLintTest(unittest.TestCase):
     def test_missing_spec_is_a_usage_error(self):
         result = subprocess.run([sys.executable, SCRIPT, self.job], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
-        self.assertIn("no 05-spec.md", result.stderr)
+        self.assertIn("no spec.md", result.stderr)
 
     def test_ac_without_then_fails(self):
         self.assert_fails(self.lint(SPEC.replace('  Then  it shows "available"\n', "")), "AC-2 has no Then")
@@ -158,7 +158,7 @@ class SpecLintTest(unittest.TestCase):
         self.assert_fails(self.lint(design=DESIGN.replace("Delivers: AC-1, AC-2", "Delivers: AC-1")), "no slice delivers AC-2")
 
     def test_slice_naming_an_unknown_ac_fails(self):
-        self.assert_fails(self.lint(design=DESIGN.replace("AC-1, AC-2\n  Auto", "AC-1, AC-2, AC-9\n  Auto")), "06-design.md: names AC-9")
+        self.assert_fails(self.lint(design=DESIGN.replace("AC-1, AC-2\n  Auto", "AC-1, AC-2, AC-9\n  Auto")), "design.md: names AC-9")
 
     def test_slice_without_command_or_manual_fails(self):
         design = DESIGN.replace("  Automated: ./gradlew test --tests ReservationsTest\n", "  Verification: tests pass\n")
@@ -167,7 +167,7 @@ class SpecLintTest(unittest.TestCase):
         self.assert_fails(self.lint(design=design), "Slice 1 has no `Manual:` line", "`Manual: none`")
 
     def test_design_without_slices_fails(self):
-        self.assert_fails(self.lint(design=DESIGN.split("## Slices")[0]), "06-design.md: no `## Slices` section")
+        self.assert_fails(self.lint(design=DESIGN.split("## Slices")[0]), "design.md: no `## Slices` section")
 
     def test_slice_after_a_one_way_slice_fails(self):
         design = DESIGN + ("  ONE-WAY: drops the old column\n"
@@ -195,14 +195,14 @@ class SpecLintTest(unittest.TestCase):
 
     def test_file_path_in_the_spec_fails(self):
         spec = SPEC.replace("- POST /books/{id}/reservations", "- POST /books/{id}/reservations in src/main/java/Reservations.java")
-        self.assert_fails(self.lint(spec), "the file path `src/main/java/Reservations.java`", "Move file paths to 06-design.md")
+        self.assert_fails(self.lint(spec), "the file path `src/main/java/Reservations.java`", "Move file paths to design.md")
 
     def test_code_block_in_the_spec_fails(self):
         spec = SPEC.replace("## Choices", "```java\nvoid reserve(BookId id);\n```\n\n## Choices")
         self.assert_fails(self.lint(spec), "a `java` code block")
 
     def test_a_link_and_a_default_source_file_are_not_paths(self):
-        spec = SPEC.replace("from 03-research.md Q2", "from config/queue.yml")
+        spec = SPEC.replace("from research.md Q2", "from config/queue.yml")
         spec = spec.replace("- Email reminders, assumed.", "- Email reminders (https://example.com/docs/queues.html), assumed.")
         result = self.lint(spec)
         self.assertEqual((result.returncode, result.stdout), (0, "LINT: PASS\n"), result.stderr)

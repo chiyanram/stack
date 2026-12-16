@@ -54,7 +54,7 @@ When the user states how something works, check whether the code agrees. If you 
 
 ### Record terms as they resolve
 
-When a term is resolved, write it into `04-interview.md` right there, in the format of [glossary-format.md](glossary-format.md). Don't batch these up: capture them as they happen.
+When a term is resolved, write it into `interview.md` right there, in the format of [glossary-format.md](glossary-format.md). Don't batch these up: capture them as they happen.
 
 ### Offer ADRs sparingly
 

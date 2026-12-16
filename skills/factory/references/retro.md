@@ -5,7 +5,7 @@ and for the repo. Suggest only: edit nothing.
 
 ## Read
 
-- The job folder: every file from `01-feature.md` to `10-decision.md`, each `round-N/`, `checks-N.md`, `ci-N.md`,
+- The job folder: every job file, each `round-N/`, `checks-N.md`, `ci-N.md`,
   `rework.md` and `fixes.md`.
 - The human's corrections in this conversation: a question they should not have been asked, an answer you misread,
   a step they made you redo.
@@ -43,7 +43,7 @@ Deleting a rule is better than adding one. A rule whose mistake can no longer ha
 
 ## Write
 
-`JOB_DIR/11-retro.md`:
+`JOB_DIR/retro.md`:
 - `## Accepted`: each finding with its problem, evidence, level, proposal and route.
 - `## Rejected`: each candidate you dropped, and why.
 - `## Prune`: each rule that should go, and why.

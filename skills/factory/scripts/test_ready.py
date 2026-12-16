@@ -24,9 +24,9 @@ class ReadyTest(unittest.TestCase):
         self.commit_file("a.txt", "base\n")
         self.git("tag", "base")
         self.reviewed = self.commit_file("a.txt", "base\nchange\n")
-        self.write(self.job, "05-spec.md", "# Spec\n\n## Choice spec-1\n\nRetry limit\n")
-        self.write(self.job, "08-go.md", "- Go 1 — spec-1 retry limit. Answer: a\n")
-        self.write(self.ticket, "09-build.md", "## Slice 1\n\nDone.\n")
+        self.write(self.job, "spec.md", "# Spec\n\n## Choice spec-1\n\nRetry limit\n")
+        self.write(self.job, "go.md", "- Go 1 — spec-1 retry limit. Answer: a\n")
+        self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n")
         self.write(self.ticket, "checks-1.md", "RESULT: GREEN\n")
         self.review("code", "PASS", self.reviewed)
 
@@ -63,16 +63,15 @@ class ReadyTest(unittest.TestCase):
         code, out, _ = self.run_ready()
 
         self.assertEqual((code, out), (0, "READY\n"))
-        with open(os.path.join(self.ticket, "10-decision.md")) as file:
-            self.assertEqual(file.read(), "READY\n")
+        self.assertFalse(os.path.exists(os.path.join(self.ticket, "decision.md")))
 
     def test_should_escalate_when_a_choice_has_no_answer(self):
-        self.write(self.ticket, "09-build.md", "## Slice 1\n\n## Choice build-1\n\nTurn on Rosetta?\n")
+        self.write(self.ticket, "build.md", "## Slice 1\n\n## Choice build-1\n\nTurn on Rosetta?\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice build-1 (09-build.md) has no answer in 08-go.md", out)
+        self.assertIn("Choice build-1 (build.md) has no answer in go.md", out)
 
     def test_should_escalate_when_a_review_is_not_pass(self):
         self.review("security", "CHANGES", self.reviewed)
@@ -119,7 +118,7 @@ class ReadyTest(unittest.TestCase):
         self.assertIn("checks-2.md is RESULT: RED", out)
 
     def test_should_escalate_when_a_finding_was_declined(self):
-        self.write(self.ticket, "09-build.md", "## Round 1\n\nDeclined code-2: the retry is intended.\n")
+        self.write(self.ticket, "build.md", "## Round 1\n\nDeclined code-2: the retry is intended.\n")
 
         code, out, _ = self.run_ready()
 
@@ -133,8 +132,8 @@ class ReadyTest(unittest.TestCase):
         self.assertIn("ready: git diff", err)
 
     def test_should_be_ready_with_no_go_file_when_nothing_was_asked(self):
-        os.remove(os.path.join(self.job, "08-go.md"))
-        self.write(self.job, "05-spec.md", "# Spec\n\n## Choices\n\nNone.\n")
+        os.remove(os.path.join(self.job, "go.md"))
+        self.write(self.job, "spec.md", "# Spec\n\n## Choices\n\nNone.\n")
 
         code, out, _ = self.run_ready()
 
@@ -142,31 +141,31 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(out, "READY\n")
 
     def test_should_escalate_with_no_go_file_when_a_choice_is_open(self):
-        os.remove(os.path.join(self.job, "08-go.md"))
+        os.remove(os.path.join(self.job, "go.md"))
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-1 (05-spec.md) has no answer in 08-go.md", out)
+        self.assertIn("Choice spec-1 (spec.md) has no answer in go.md", out)
 
     def test_should_escalate_when_a_spec_choice_written_as_a_list_item_has_no_answer(self):
-        self.write(self.job, "05-spec.md", "# Spec\n\n## Choices\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
+        self.write(self.job, "spec.md", "# Spec\n\n## Choices\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-2 (05-spec.md) has no answer in 08-go.md", out)
+        self.assertIn("Choice spec-2 (spec.md) has no answer in go.md", out)
         self.assertNotIn("spec-1", out)
 
     def test_should_ignore_the_word_declined_outside_a_round_section(self):
-        self.write(self.ticket, "09-build.md", "## Slice 1\n\nAC-2: shouldReturnDeclinedWhenTheCardIsDeclined, the bank declined it.\n")
+        self.write(self.ticket, "build.md", "## Slice 1\n\nAC-2: shouldReturnDeclinedWhenTheCardIsDeclined, the bank declined it.\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 0)
 
     def test_should_ignore_a_name_that_only_contains_declined(self):
-        self.write(self.ticket, "09-build.md", "## Round 1\n\n- code-1: fixed abc1234 (CardDeclinedTest now asserts the status)\n")
+        self.write(self.ticket, "build.md", "## Round 1\n\n- code-1: fixed abc1234 (CardDeclinedTest now asserts the status)\n")
 
         code, out, _ = self.run_ready()
 

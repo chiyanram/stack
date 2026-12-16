@@ -44,7 +44,7 @@ build order and the proof of each step.
   its own branch, and carry only its answer and evidence into the design, because prototype code is not built to ship.
   Write the question at the prototype's top, and build none without one. Keep its state logic in one module with no I/O,
   and print the whole state after each action, because the reader judges the state flow from that printout, not from a
-  UI. Write the prototype's answer and its branch name into `04-interview.md`, because an answer nobody can find gets
+  UI. Write the prototype's answer and its branch name into `interview.md`, because an answer nobody can find gets
   asked again. A question that code or docs answer needs no prototype.
 - During the build, leave the approved design as it is, because an edit to the design makes its approval stale. A
   type, signature, file placement or call that does not work as designed is a Choice `build-N`, with what, why and
@@ -186,7 +186,7 @@ Each line is a finding, a blocker unless marked (warning).
 - A one-way slice that is not last and alone.
 - A file path, signature or code block in the spec.
 - Prototype code in the pull request's diff, or a prototype-backed decision with no answer and evidence.
-- A prototype with no question at its top, or its answer not in `04-interview.md`.
+- A prototype with no question at its top, or its answer not in `interview.md`.
 - A ticket with no `after:` line.
 - An internal API change that keeps the old path or a compatibility shim, outside an expand-contract refactor.
 - A type, signature or placement in the diff that differs from the design with no answered Choice `build-N`, or an

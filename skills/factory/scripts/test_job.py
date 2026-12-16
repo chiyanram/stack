@@ -65,9 +65,9 @@ class JobTest(unittest.TestCase):
 
     def at_tickets(self, ticket=None):
         """A job past Go with one ticket whose worktree exists."""
-        self.file("05-spec.md", SPEC)
-        self.file("06-design.md", DESIGN)
-        self.file("08-go.md", "Start the build: yes\n")
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN)
+        self.file("go.md", "Start the build: yes\n")
         self.moved("tickets")
         ticket = ticket or {"id": "t1", "repo": "svc", "after": [], "worktree": self.wt, "slices": 1}
         self.assertEqual(self.job("push", self.job_dir, "tickets=" + json.dumps(ticket)).returncode, 0)
@@ -75,7 +75,7 @@ class JobTest(unittest.TestCase):
     def built(self):
         self.at_tickets()
         self.moved("t1", "build")
-        self.write(os.path.join(self.ticket_dir, "09-build.md"), "# Build\n\n## Slice 1\n\ndone\n")
+        self.write(os.path.join(self.ticket_dir, "build.md"), "# Build\n\n## Slice 1\n\ndone\n")
 
     def checked(self):
         self.built()
@@ -93,18 +93,18 @@ class JobTest(unittest.TestCase):
     # the job
 
     def test_research_needs_its_questions(self):
-        self.refused("research", says="02-questions.md is missing")
-        self.file("02-questions.md")
+        self.refused("research", says="questions.md is missing")
+        self.file("questions.md")
         self.moved("research")
         self.assertEqual(self.state()["stage"], "research")
 
     def test_interview_needs_the_research(self):
-        self.refused("interview", says="03-research.md is missing")
+        self.refused("interview", says="research.md is missing")
 
     def test_spec_needs_a_finished_interview(self):
-        self.file("04-interview.md", "Q1: …\n\n## Intent\n\nyes\n")
+        self.file("interview.md", "Q1: …\n\n## Intent\n\nyes\n")
         self.refused("spec", says="no `## Path` section")
-        self.file("04-interview.md", "## Intent\n\nyes\n\n## Path\n\none ticket\n")
+        self.file("interview.md", "## Intent\n\nyes\n\n## Path\n\none ticket\n")
         self.moved("spec")
 
     def test_spec_on_the_short_path_needs_no_interview(self):
@@ -112,43 +112,43 @@ class JobTest(unittest.TestCase):
         self.moved("spec")
 
     def test_go_needs_a_spec_that_passes_the_lint(self):
-        self.file("05-spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
-        self.file("06-design.md", DESIGN)
+        self.file("spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
+        self.file("design.md", DESIGN)
         self.refused("go", says="AC-2")
-        self.file("05-spec.md", SPEC)
+        self.file("spec.md", SPEC)
         self.moved("go")
 
     def test_go_needs_the_gate_when_the_design_was_designed_twice(self):
-        self.file("05-spec.md", SPEC)
-        self.file("06-design.md", DESIGN)
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN)
         self.file("designs/option-1.md")
         self.moved("gate")
-        self.refused("go", says="07-gate.md has no VERDICT line")
-        self.file("07-gate.md", "VERDICT: CHANGES\n")
+        self.refused("go", says="gate.md has no VERDICT line")
+        self.file("gate.md", "VERDICT: CHANGES\n")
         self.refused("gate", says="the gate runs once per job")
         self.moved("go")
 
     def test_tickets_needs_the_go_answers(self):
-        self.file("05-spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5. Recommend a.\n- spec-10 Queue size: a) 10 b) 20."))
-        self.file("06-design.md", DESIGN)
-        self.refused("tickets", says="08-go.md is missing")
-        self.file("08-go.md", "spec-10: a\n")
+        self.file("spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5. Recommend a.\n- spec-10 Queue size: a) 10 b) 20."))
+        self.file("design.md", DESIGN)
+        self.refused("tickets", says="go.md is missing")
+        self.file("go.md", "spec-10: a\n")
         self.refused("tickets", says="spec-1 has no answer")
-        self.file("08-go.md", "spec-1: accepted recommendation\nspec-10: a\n")
+        self.file("go.md", "spec-1: accepted recommendation\nspec-10: a\n")
         self.moved("tickets")
 
     def test_a_short_job_with_nothing_to_ask_needs_no_go_file(self):
-        self.file("05-spec.md", SPEC)
-        self.file("06-design.md", DESIGN)
-        self.refused("tickets", says="08-go.md is missing")
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN)
+        self.refused("tickets", says="go.md is missing")
         self.job("set", self.job_dir, "path.short=true")
         self.moved("tickets")
 
     def test_a_short_job_with_a_one_way_mark_needs_the_go_file(self):
-        self.file("05-spec.md", SPEC)
-        self.file("06-design.md", DESIGN + "\nONE-WAY: the queue name\n")
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN + "\nONE-WAY: the queue name\n")
         self.job("set", self.job_dir, "path.short=true")
-        self.refused("tickets", says="08-go.md is missing")
+        self.refused("tickets", says="go.md is missing")
 
     def test_done_needs_every_ticket_merged(self):
         self.at_tickets()
@@ -194,8 +194,8 @@ class JobTest(unittest.TestCase):
     # a ticket
 
     def test_a_ticket_cannot_start_before_go(self):
-        self.file("05-spec.md", SPEC)
-        self.file("06-design.md", DESIGN)
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN)
         self.job("push", self.job_dir, "tickets=" + json.dumps({"id": "t1", "after": [], "worktree": self.wt}))
         self.refused("t1", "build", says="the job is at `queued`, not `tickets`")
 
@@ -213,7 +213,7 @@ class JobTest(unittest.TestCase):
 
     def test_build_needs_a_spec_that_still_passes_the_lint(self):
         self.at_tickets()
-        self.file("05-spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
+        self.file("spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
         self.refused("t1", "build", says="AC-2")
 
     def test_checks_needs_every_slice_section(self):
@@ -241,7 +241,7 @@ class JobTest(unittest.TestCase):
 
     def test_checks_needs_a_builder_turn_that_started_with_build(self):
         self.at_tickets()
-        self.write(os.path.join(self.ticket_dir, "09-build.md"), "## Slice 1\n")
+        self.write(os.path.join(self.ticket_dir, "build.md"), "## Slice 1\n")
         self.refused("t1", "checks", says="was never at `build`")
 
     def test_checks_runs_again_with_no_builder_turn_between(self):
@@ -273,7 +273,7 @@ class JobTest(unittest.TestCase):
     def test_passed_needs_every_lens_of_the_round_to_pass_at_head(self):
         self.checked()
         self.refused("t1", "passed", says="no review round")
-        self.job("push", self.job_dir, 'tickets.t1.rounds={"n": 1, "reviews": {"code": "pending", "security": "pending"}}')
+        self.job("set", self.job_dir, 'tickets.t1.lenses=["code", "security"]')
         self.review("code")
         self.refused("t1", "passed", says="round-1/review-security.md is missing")
         self.review("security", verdict="VERDICT: CHANGES")
@@ -303,17 +303,20 @@ class JobTest(unittest.TestCase):
         self.moved("t2", "waiting")
         self.moved("t1", "pushed")
 
-    def test_ready_needs_the_ready_decision(self):
-        self.built()
+    def test_ready_runs_the_ready_check(self):
+        self.checked()
+        self.review("code")
+        self.moved("t1", "passed")
+        self.refused("t1", "ready", says="no PR number is recorded")
         self.job("set", self.job_dir, "tickets.t1.pr.number=412")
-        self.refused("t1", "ready", says="10-decision.md is `missing`")
-        self.write(os.path.join(self.ticket_dir, "10-decision.md"), "ESCALATE\n- x\n")
-        self.refused("t1", "ready", says="not READY")
-        self.write(os.path.join(self.ticket_dir, "10-decision.md"), "READY\n")
+        self.refused("t1", "ready", says="the base is not recorded")
+        self.job("set", self.job_dir, 'tickets.t1.base="main"')
+        self.checks_file(n=2, result="RESULT: RED")
+        self.refused("t1", "ready", says="checks-2.md is RESULT: RED")
+        self.checks_file(n=3)
         self.moved("t1", "ready")
         self.moved("t1", "merged")
         self.moved("done")
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,9 +2,9 @@
 
 Follow [to-spec.md](to-spec.md) for the method, then write the two files below.
 
-Read `JOB_DIR/08-go.md` if it exists, `04-interview.md`, `01-feature.md`, `03-research.md`, each repo's profile, `JOB_DIR/rules-<repo>.md` (design to the stack rules that touch your file tree), and the code. Use `acceptance-criteria.md`, `scenarios.md`, `program-design.md` and `one-way.md` in this folder.
+Read `JOB_DIR/go.md` if it exists, `interview.md`, `feature.md`, `research.md`, each repo's profile, `JOB_DIR/rules-<repo>.md` (design to the stack rules that touch your file tree), and the code. Use `acceptance-criteria.md`, `scenarios.md`, `program-design.md` and `one-way.md` in this folder.
 
-### `JOB_DIR/05-spec.md`: behaviour only, no paths and no code
+### `JOB_DIR/spec.md`: behaviour only, no paths and no code
 
 1. `## Goal`: one sentence, from the user's side.
 2. `## Out of scope`. An item the request or a stack pack implies (logs, metrics, an alert, a retry, auth) goes here only as a Default marked `assumed`, or as a Choice, because a silent cut looks like a done job until production needs it.
@@ -15,7 +15,7 @@ Read `JOB_DIR/08-go.md` if it exists, `04-interview.md`, `01-feature.md`, `03-re
 7. `## Seams`: the public boundaries the tests will use, highest first, as agreed with the human (`to-spec.md` step 2). The builder tests only at these.
 8. `## Tickets`: `t1`, `t2` …, each with its repo, title, its AC-n list, and `after:` (ticket ids or "none"). One ticket when one PR is enough. Split when a ticket would span two subsystems (an HTTP contract, a message contract, an infra resource, the repo skeleton) or a slice would carry more than 3 AC-n, because each ticket is one PR a reviewer reads in one sitting; give each split its reason in one line, shown at Go. When a contract crosses tickets or repos (a function and its Terraform, a producer and its consumer), the ticket that defines the contract comes first. List the tickets in merge order. `after:` names only the tickets that must be merged before this one can be built or run: its tests or its run need what they deploy, or its code builds on theirs in the same repo. A contract the design fixes (a queue name, a Terraform output, a signal an alert reads) needs no `after:`, because both sides are built from the design and reviewed against each other before any push.
 
-### `JOB_DIR/06-design.md`: the shape of the code, per ticket
+### `JOB_DIR/design.md`: the shape of the code, per ticket
 
 A design is **contested** when it holds an item on `one-way.md`, a ticket adds a new module boundary, the interview left two shapes you cannot choose between, or the human asks. A contested design is designed twice before you write it, and goes through the gate after.
 

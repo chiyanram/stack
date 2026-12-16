@@ -15,7 +15,7 @@ class RunChecksTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.wt = os.path.join(self.root, "wt")
         self.out = os.path.join(self.root, "checks-1.md")
-        self.spec = os.path.join(self.root, "05-spec.md")
+        self.spec = os.path.join(self.root, "spec.md")
         os.makedirs(self.wt)
         with open(self.spec, "w") as f:
             f.write(SPEC)

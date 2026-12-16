@@ -1,6 +1,6 @@
 # The code lens
 
-Run `code-review.md` with these settings: the fixed point is `BASE_REF`; the spec is `05-spec.md`, `06-design.md` and `08-go.md` when it exists; the standards are the repo's own docs, the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it), and its smell baseline. Run both axes yourself, one after the other. Then check what it does not:
+Run `code-review.md` with these settings: the fixed point is `BASE_REF`; the spec is `spec.md`, `design.md` and `go.md` when it exists; the standards are the repo's own docs, the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it), and its smell baseline. Run both axes yourself, one after the other. Then check what it does not:
 1. **Red on BASE.** Copy the new test files into `BASE_WT`, a checkout of `BASE_REF`, and run them: each fails there, except tests whose AC is a guard. Where that cannot apply, invert one new condition: a mutation that stays green is CHANGES. Then delete the copies from `BASE_WT`.
 2. **The gate ran.** The last `TICKET_DIR/checks-N.md` is green at your HEAD. Do not run the gate again.
 3. **The bar.** A skipped or disabled test, a new suppression, or a loosened threshold or CI step is CHANGES; `checks-N.md` shows what `gate-diff.py` found. Judge the new comments it lists: one that restates the code is CHANGES.

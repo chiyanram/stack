@@ -112,7 +112,7 @@ class CheckoutGuardTest(unittest.TestCase):
 
         def write_job_file():
             os.makedirs(os.path.join(self.repo, ".factory"))
-            self.write(self.repo, ".factory/09-build.md", "## Slice 1\n")
+            self.write(self.repo, ".factory/build.md", "## Slice 1\n")
 
         self.assertEqual(self.check_after(write_job_file).stdout, "CHECKOUT: SAME\n")
 

@@ -14,7 +14,7 @@ See [tdd-tests.md](tdd-tests.md) for examples and [tdd-mocking.md](tdd-mocking.m
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at the agreed seams**: the `## Seams` in `05-spec.md`. Never ask the human. A seam that does not work is a Choice `build-N`.
+**Test only at the agreed seams**: the `## Seams` in `spec.md`. Never ask the human. A seam that does not work is a Choice `build-N`.
 
 When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), read [codebase-design.md](codebase-design.md) for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
 

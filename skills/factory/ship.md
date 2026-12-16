@@ -7,7 +7,7 @@ From a built ticket to a merged PR: checks, push, PR, CI, the ready check, merge
 Run before every review round and after every CI fix.
 
 1. Set the ticket stage `checks`. Take the commands from the profile's `## Check`: lint, then the full gate.
-2. Run `SKILL_DIR/scripts/run-checks.sh WT TICKET_DIR/checks-N.md JOB_DIR/05-spec.md -- "<lint>" "<full gate>" "python3 SKILL_DIR/scripts/gate-diff.py --repo . --base BASE_REF"`. When the profile's `guardrails:` names `pitest` or `oasdiff`, or the job adopts the guardrails, add what [guardrail-checks.md](guardrail-checks.md) says.
+2. Run `SKILL_DIR/scripts/run-checks.sh WT TICKET_DIR/checks-N.md JOB_DIR/spec.md -- "<lint>" "<full gate>" "python3 SKILL_DIR/scripts/gate-diff.py --repo . --base BASE_REF"`. When the profile's `guardrails:` names `pitest` or `oasdiff`, or the job adopts the guardrails, add what [guardrail-checks.md](guardrail-checks.md) says.
 3. The script's first line is `RESULT: GREEN`, `RESULT: RED` or `RESULT: BLOCKED`. GREEN → the review round. RED → resume the builder with the checks file, and with `SKILLS/java-guardrails` when a guardrail check fails (its SKILL.md picks the part). A second RED in a row → `needs-human`. BLOCKED (exit 2: a tool could not run, such as a missing command or Docker down) → `needs-human` with the row; never treat it as green and never send it to the builder.
 
 ## Push (a human stop)
@@ -22,7 +22,7 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 ## PR body
 
 1. If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `.gitlab/merge_request_templates/`), fill it, and put the sections of step 2 inside it.
-2. Follow `REFS/pr-template.md`: `## Summary` (the smallest visual, from `06-design.md`), `## Evidence` (before: the new tests failing on BASE, from `09-build.md`; after: the checks run), `## Merge Danger` (door: one-way if any `ONE-WAY` slice, else two-way; blast radius in one word).
+2. Follow `REFS/pr-template.md`: `## Summary` (the smallest visual, from `design.md`), `## Evidence` (before: the new tests failing on BASE, from `build.md`; after: the checks run), `## Merge Danger` (door: one-way if any `ONE-WAY` slice, else two-way; blast radius in one word).
 3. Under `## Merge Danger`, add **Rollback**: what triggers a rollback, what happens to data written meanwhile, and how long it takes (a slot swap, a redeploy of the previous build, a Terraform revert).
 4. Add: the ticket key with 2 to 6 words of context, each AC-n with its test name, the sibling tickets in merge order, each with its repo and its PR link once it is open (multi-repo), and **Left untouched** from `REFS/untouched-and-risk.md`.
 5. Leave out factory paths and anything shaped like a secret.
@@ -38,10 +38,9 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 
 ## Approve and merge
 
-1. Run `python3 SKILL_DIR/scripts/ready.py --job-dir JOB_DIR --ticket-dir TICKET_DIR --wt WT --base BASE_REF`. It writes `TICKET_DIR/10-decision.md`: `READY`, or `ESCALATE` with its reasons. Exit 2 → `needs-human` with its message.
-2. READY → stage `ready`. Show the human: the PR link, `05-spec.md` ACs, `08-go.md`, the Path, the verdicts, the review Notes, and `10-decision.md`. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
-3. ESCALATE → `needs-human` with its reasons.
-4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
+1. Set the ticket stage `ready`: `JOB` runs the ready check. Refused → `needs-human` with its lines.
+2. Moved → show the human: the PR link, `spec.md` ACs, `go.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
+3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
 
 ## No remote
 
