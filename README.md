@@ -65,7 +65,7 @@ profile lists the tools under `guardrails:`; from then on, agents no longer read
 ```
 skills/factory/                the skill (source)
   SKILL.md                     the orchestrator: the line, commands, stops, rules
-  interview.md · ship.md · multi-repo.md · job-files.md
+  interview.md · ship.md · job-files.md · multi-repo.md · new-repo.md · guardrail-checks.md (the last three load only when a job needs them)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
   scripts/                     job.py (job state) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)
