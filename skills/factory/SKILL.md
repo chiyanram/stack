@@ -120,6 +120,7 @@ Run the tickets one at a time, in `after:` order. A ticket starts only when ever
 - **Precedence.** `08-go.md` > `04-interview.md` > `05-spec.md` and `06-design.md` > `03-research.md`. The later artifact wins; live code beats any summary.
 - **Choices are the human's.** A Choice is added scope, changed behaviour, an accepted risk, a one-way step, or a pick between real options. Its id names its source: `spec-1`, `build-1`, `code-1`. Write it with options and your recommendation; never settle it yourself.
 - **Hands off the code.** You never edit a worktree, never push without the human's yes in this conversation, and never merge.
+- **The builder stays in its worktree.** Before every builder turn run `python3 SKILL_DIR/scripts/checkout-guard.py snapshot REPO TICKET_DIR/checkout.json`, and after it `python3 SKILL_DIR/scripts/checkout-guard.py check REPO TICKET_DIR/checkout.json`. `CHECKOUT: CHANGED` → `needs-human`, reason "the main checkout changed during a builder turn": show its lines and ask "These files in the main checkout of `<repo>` changed while the builder worked. Are the changes yours?" Yes → go on. No → resume the builder with the lines, to make that work in `WT`; the human restores the main checkout, because you never edit code.
 - **Foreground agents.** Spawn every agent in the foreground and wait for it, because the next step reads the file it writes. Spawn a round's reviewers in parallel when the host can, else one after another.
 - **Agent inputs.** Pass each agent the paths its `## Inputs` section names, as absolute paths.
 - **Resume the builder** = spawn a fresh **builder** with the ticket paths and the one-line instruction: the slices to build, or the round file to fix. It reads its past work from `09-build.md` and the branch. Keep no agent ids.
@@ -140,6 +141,7 @@ When the human corrects how the factory works (not one job's content), append th
 - `scripts/sort.py`: run at step 4. `scripts/git-safe.py`: the builder and reviewers run git in a worktree through it, so one permission rule can allow it.
 - `scripts/run-checks.sh`, `gate-diff.py`, `changed-classes.py`, `api-diff.sh`: run at Checks, as `ship.md` shows. `scripts/ready.py`: run after green CI, as `ship.md` shows.
 - `scripts/spec-lint.py`: run at step 7, after you write or edit the spec or the design.
+- `scripts/checkout-guard.py`: run before and after every builder turn (Rules, The builder stays in its worktree).
 - `scripts/packs.py`: run before the spec, before slice 1, and before each review round, as the steps show. Exit 2 is a pack or profile error: stop with `needs-human` and its message.
 - `references/`: pass as `REFS` to the agents. You read `grilling.md` and `domain-modeling.md` (the interview), `spec-contract.md` and `to-spec.md` (step 7), `codebase-design-twice.md` (a contested design), `profile.md` (when you write a profile), and `one-way.md`.
 - Java build guardrails live in the sibling skill `java-guardrails` (base gate, mutation, contracts, deps): when a ticket adopts one or its build fails on one, pass `SKILLS/java-guardrails` to the builder.

@@ -21,6 +21,7 @@ HOME/.factory/
       09-build.md            builder: one section per slice and per round
       checks-N.md            full gate before round N (scripts/run-checks.sh)
       rules.md               stack rules for the builder (scripts/packs.py)
+      checkout.json          the main checkout before a builder turn (scripts/checkout-guard.py)
       round-N/review-<lens>.md (reviewer, one per lens) · fixes.md (orchestrator: the CHANGES items to fix, merged by root cause) · rules-<lens>.md (scripts/packs.py)
       rework.md              human notes (/factory rework)
       pr.md                  the PR body

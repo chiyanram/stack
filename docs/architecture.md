@@ -75,6 +75,9 @@ All job state lives in the repo's `.factory/` folder, which `job.py init` keeps 
 
 `job.json` is written only by `scripts/job.py`. Every other file has one writer. A ticket is built in its own
 worktree, `../<repo>.factory/<job>-<ticket>`, on a branch named by the profile's branch pattern.
+`checkout-guard.py` compares the repo's main checkout before and after each builder turn, so a build that strays
+outside its worktree stops the job. A ticket's slices are built in order in that one worktree, never side by side;
+work that can be built on its own is its own ticket.
 
 ## Context each agent gets
 
