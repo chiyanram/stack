@@ -56,6 +56,6 @@ A job with one ticket still uses `tickets/t1/`.
 
 Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (sent to /wayfinder) or `needs-human`.
 
-Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `push` → `ci` → `approve` → `ready` → `merged`, or `needs-human`.
+Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `passed` (its round is all PASS; it waits for the tickets built with it) → `push` → `ci` → `approve` → `ready` → `merged`, or `needs-human`.
 
 `stop` is set whenever the factory waits for the human, and cleared when it moves on. Kinds: `awaiting-answers`, `awaiting-go`, `awaiting-slice`, `awaiting-push`, `needs-human`. Its `text` says in one line what the human does next.

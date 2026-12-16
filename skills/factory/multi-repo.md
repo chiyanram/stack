@@ -19,10 +19,11 @@ Paths are relative to `HOME`. One line each: what the repo holds. When the input
 ## Tickets across repos
 
 - Each Ticket names one repo. Work in two repos is at least two Tickets.
-- `after:` names the Tickets that must be **merged** before this one starts. Infra before the code that uses it; the producer before the consumer.
+- `after:` names only the Tickets that must be **merged** before this one can be built or run: its tests or its run need what they deploy, or its code builds on theirs in the same repo.
+- Tickets with no `after:` between them are all built and reviewed before any is pushed, side by side when their repos differ, and each reviewer reads the other side of a shared contract in its sibling's worktree. They are pushed in the spec's order: infra before the code that uses it; the producer before the consumer.
 - Check `after:` with the forge: `gh pr view <n> --repo <owner/name> --json state` must say `MERGED`. A ticket that waits has stage `waiting`.
 - When merged is not enough (the change must be deployed first), the spec says so on the ticket, and the factory stops at `needs-human` until the human confirms the deploy.
-- Each PR body lists its sibling PRs by link.
+- Each PR body lists its sibling tickets in merge order, each with its PR link once it is open.
 
 ## Profiles
 

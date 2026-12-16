@@ -34,7 +34,7 @@ flowchart LR
   J -- RED --> H
   J -- GREEN --> K[Review: code, security, observability, run]
   K -- CHANGES --> H
-  K -- PASS --> L{{Push}}
+  K -- every ticket PASS --> L{{Push}}
   L --> M[CI and ready check]
   M -- red --> H
   M -- READY --> N{{Merge}}
@@ -78,6 +78,11 @@ worktree, `../<repo>.factory/<job>-<ticket>`, on a branch named by the profile's
 `checkout-guard.py` compares the repo's main checkout before and after each builder turn, so a build that strays
 outside its worktree stops the job. A ticket's slices are built in order in that one worktree, never side by side;
 work that can be built on its own is its own ticket.
+
+A job's tickets are all built and reviewed before the first push, side by side when they are in different repos, so
+a mismatch between two tickets is fixed while both are still local: each reviewer reads the other side of a shared
+contract in the sibling ticket's worktree. A ticket waits only for a ticket it names in `after:`, which must be
+merged first. The pushes are asked one at a time, in the spec's order.
 
 ## Context each agent gets
 

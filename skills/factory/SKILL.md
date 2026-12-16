@@ -14,9 +14,10 @@ You run the loop below, spawn every agent, and keep the human in charge at each 
 input ─claim─► sort ─┬─ foggy or too big ──► stop: take it to /wayfinder
                      ├─ small and clear ───► short path: spec ► build …   (no research, interview, design, gate, Go)
                      └─ normal ─► research (blind) ► INTERVIEW (you) ► spec + design (designed twice when contested) ► gate (contested only, once, advice) ► GO (you)
-per ticket, in `after:` order:
-   build every slice (one builder for the ticket; "stop per slice" if asked at Go) ► checks ► review by lens: code, security, observability, run ─ CHANGES ─► builder (max 2 rounds)
-   ► PUSH? (you) ► ready PR ► CI ─ red ─► builder (max 2) ► ready.py READY ► YOU merge on the forge
+every ticket whose `after:` tickets are merged, all of them before the first push (side by side when their repos differ):
+   build every slice (one builder for the ticket; "stop per slice" if asked at Go) ► checks ► review by lens: code, security, observability, run ─ CHANGES ─► builder (max 2 rounds; a finding against a sibling ticket goes to that ticket)
+then per ticket, in the spec's order:
+   PUSH? (you) ► ready PR ► CI ─ red ─► builder (max 2) ► ready.py READY ► YOU merge on the forge
 every STOP and every Choice is a question in this chat; you answer yes, an option, or free text
 ```
 
@@ -88,10 +89,14 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 
 ## Tickets
 
-Run the tickets one at a time, in `after:` order. A ticket starts only when every ticket in its `after:` list has a **merged** PR ([multi-repo.md](multi-repo.md)).
+A ticket can start when every ticket in its `after:` list has a **merged** PR ([multi-repo.md](multi-repo.md)); until then its stage is `waiting`. Build and review every ticket that can start before you push any of them, so that a mismatch between two tickets is fixed while both are still local:
+
+- **Build** (steps 1–2) each of them. Build tickets in different repos side by side when the host can. Build tickets in the same repo one after another, in the spec's order, and every ticket one after another when the human asked to "stop per slice".
+- **Check and review** (steps 3–4) each of them, in the spec's order. `SIBLINGS` = the id, repo and `WT` of every other ticket of the job that has a worktree.
+- **Ship** ([ship.md](ship.md)) only when every one of them is `passed`: take them in the spec's order, one push stop at a time. When a ticket is `ready`, go on to the next one's push stop; the human merges in that order.
 
 1. **Worktree.** `REPO` = the ticket's repo. `BASE` = the base branch in its profile. `BASE_REF` = `origin/BASE`, or `BASE` when the profile says "no remote". `WT` = `REPO/../<repo>.factory/<job>-<ticket>`. `BRANCH` = the profile's `branch pattern:` with its placeholders filled (`<key>` is the job's ticket key, `<slug>` the job's slug); record it in the ticket's `branch`. Run `git -C REPO fetch origin` (skip with no remote), then `git -C REPO worktree add WT -b BRANCH BASE_REF`. Then the profile's worktree setup: copy files, run the setup command.
-2. **Build, slice by slice.** Select the ticket's stack rules: list every path in the ticket's part of `06-design.md` `## File tree`, one per line, and run `python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - STACK --out TICKET_DIR/rules.md` with that list on stdin. The short path has no design: list the files of the ticket's slices in `05-spec.md`. Set the ticket stage `build`. Spawn one **builder** for the ticket, with `JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS` and the instruction "Build every slice": one builder keeps what each slice taught it and reads the job's files once. Every ticket agent gets these same paths, plus `ROUND_DIR` for a reviewer. Two cases spawn a builder for one slice, with the instruction "Build slice N only":
+2. **Build, slice by slice.** Select the ticket's stack rules: list every path in the ticket's part of `06-design.md` `## File tree`, one per line, and run `python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - STACK --out TICKET_DIR/rules.md` with that list on stdin. The short path has no design: list the files of the ticket's slices in `05-spec.md`. Set the ticket stage `build`. Spawn one **builder** for the ticket, with `JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS` and the instruction "Build every slice": one builder keeps what each slice taught it and reads the job's files once. Every ticket agent gets these same paths, plus `ROUND_DIR` and `SIBLINGS` for a reviewer. Two cases spawn a builder for one slice, with the instruction "Build slice N only":
    - `job.json` has a `stack` (a new repo): slice 1 is built alone. Then write the profile again (the build file now exists), drop `STACK`, select the rules again, and spawn the builder for the rest.
    - the human asked at Go to "stop per slice": every slice is built alone. After each one, set the stop `awaiting-slice`, show the slice's commit and its check, ask "Slice N is committed. Build slice N+1?", and wait; free text is a note for the builder.
 
@@ -101,8 +106,8 @@ Run the tickets one at a time, in `after:` order. A ticket starts only when ever
    - every slice has its section → step 3.
 3. **Checks.** Run the full gate ([ship.md](ship.md), Checks). RED → resume the builder with the checks file, and with `SKILLS/java-guardrails` when a guardrail check fails (its SKILL.md picks the part); a second RED in a row → `needs-human`.
 4. **Review round N.** `ROUND_DIR` = `TICKET_DIR/round-N/`. Pick the lenses from the real diff (`git -C WT diff --shortstat BASE_REF...HEAD` and `--name-only`): a **tiny** diff (at most 2 files, under 50 changed lines, nothing on `REFS/one-way.md`, no auth, secret, identity, network, Terraform, app-setting or CI file; the profile's `## Factory` may tighten these) gets the `code` lens only; any other diff gets `code`, `security` and `observability`. Once a ticket has had those three, it keeps them. Add the `run` lens in every round when a slice of the ticket has a `Manual:` step other than `none`: that reviewer starts the service and tries each step, and it takes no rules file. For each chosen lens but `run`, select its stack rules: `git -C WT diff --name-only BASE_REF...HEAD | python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - --lens <lens> STACK --out ROUND_DIR/rules-<lens>.md`. A round whose only diff lens is `code` skips this and uses `TICKET_DIR/rules.md`, the builder's rules for the same files. Add the round with every chosen review `pending`, set the stage `review`, and spawn one fresh **reviewer** per chosen lens, with `LENS` set (see **Foreground agents**). The round is done only when `ROUND_DIR/review-<lens>.md` exists for every chosen lens. Re-spawn a reviewer that ends without its file. Record each first line.
-   - all PASS → **Ship** ([ship.md](ship.md)).
-   - any CHANGES and `round < roundLimit` (default 2) → write `ROUND_DIR/fixes.md`: the CHANGES findings, with findings that share a root cause merged into one item. Resume the builder: "Round N done. Read `ROUND_DIR/fixes.md`. Fix only those items." Then step 3 and round N+1.
+   - all PASS → stage `passed`. When every ticket built with it is `passed`, **Ship** ([ship.md](ship.md)).
+   - any CHANGES and `round < roundLimit` (default 2) → write `ROUND_DIR/fixes.md`: the CHANGES findings, with findings that share a root cause merged into one item. A finding that starts `ticket <id>:` belongs to that sibling: leave it out of `fixes.md` and send it to that ticket as a rework (Other commands), under `## From <this ticket> round N`; run that ticket's Checks and its next round first. Resume the builder, when `fixes.md` has an item: "Round N done. Read `ROUND_DIR/fixes.md`. Fix only those items." Then step 3 and round N+1.
    - any CHANGES at the limit → `needs-human`, reason "round limit with open CHANGES".
    - a finding that is a Choice (`code-N`, `security-N`, `observability-N`, `run-N`) → `needs-human` with that Choice.
 
@@ -121,7 +126,7 @@ Run the tickets one at a time, in `after:` order. A ticket starts only when ever
 - **Choices are the human's.** A Choice is added scope, changed behaviour, an accepted risk, a one-way step, or a pick between real options. Its id names its source: `spec-1`, `build-1`, `code-1`. Write it with options and your recommendation; never settle it yourself.
 - **Hands off the code.** You never edit a worktree, never push without the human's yes in this conversation, and never merge.
 - **The builder stays in its worktree.** Before every builder turn run `python3 SKILL_DIR/scripts/checkout-guard.py snapshot REPO TICKET_DIR/checkout.json`, and after it `python3 SKILL_DIR/scripts/checkout-guard.py check REPO TICKET_DIR/checkout.json`. `CHECKOUT: CHANGED` → `needs-human`, reason "the main checkout changed during a builder turn": show its lines and ask "These files in the main checkout of `<repo>` changed while the builder worked. Are the changes yours?" Yes → go on. No → resume the builder with the lines, to make that work in `WT`; the human restores the main checkout, because you never edit code.
-- **Foreground agents.** Spawn every agent in the foreground and wait for it, because the next step reads the file it writes. Spawn a round's reviewers in parallel when the host can, else one after another.
+- **Foreground agents.** Spawn every agent in the foreground and wait for it, because the next step reads the file it writes. Spawn a round's reviewers, and the builders of tickets in different repos, in parallel when the host can, else one after another.
 - **Agent inputs.** Pass each agent the paths its `## Inputs` section names, as absolute paths.
 - **Resume the builder** = spawn a fresh **builder** with the ticket paths and the one-line instruction: the slices to build, or the round file to fix. It reads its past work from `09-build.md` and the branch. Keep no agent ids.
 - **End every reply with the next command** the human runs, or the stop they are at.

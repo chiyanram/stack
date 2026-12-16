@@ -14,7 +14,7 @@ The repo's own commit hooks always run. A commit with `--no-verify` is a RED.
 
 ## Push (a human stop)
 
-After a round with all PASS:
+When every ticket built with this one is `passed` (SKILL.md, Tickets), for each of them in the spec's order:
 
 1. Check the diff: `git -C WT diff --name-only BASE_REF...HEAD`. A file under `.github/workflows/`, `.gitlab-ci.yml` or what it includes → `needs-human`, reason "touches CI config: make this change in your own commit". Stop.
 2. Write `TICKET_DIR/pr.md` (PR body, below).
@@ -26,7 +26,7 @@ After a round with all PASS:
 1. If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `.gitlab/merge_request_templates/`), fill it, and put the sections of step 2 inside it.
 2. Follow `REFS/pr-template.md`: `## Summary` (the smallest visual, from `06-design.md`), `## Evidence` (before: the new tests failing on BASE, from `09-build.md`; after: the checks run), `## Merge Danger` (door: one-way if any `ONE-WAY` slice, else two-way; blast radius in one word).
 3. Under `## Merge Danger`, add **Rollback**: what triggers a rollback, what happens to data written meanwhile, and how long it takes (a slot swap, a redeploy of the previous build, a Terraform revert).
-4. Add: the ticket key with 2 to 6 words of context, each AC-n with its test name, the sibling PRs (multi-repo), and **Left untouched** from `REFS/untouched-and-risk.md`.
+4. Add: the ticket key with 2 to 6 words of context, each AC-n with its test name, the sibling tickets in merge order, each with its repo and its PR link once it is open (multi-repo), and **Left untouched** from `REFS/untouched-and-risk.md`.
 5. Leave out factory paths and anything shaped like a secret.
 
 ## CI
@@ -41,9 +41,9 @@ After a round with all PASS:
 ## Approve and merge
 
 1. Run `python3 SKILL_DIR/scripts/ready.py --job-dir JOB_DIR --ticket-dir TICKET_DIR --wt WT --base BASE_REF`. It writes `TICKET_DIR/10-decision.md`: `READY`, or `ESCALATE` with its reasons (an unanswered Choice, a review not PASS, the patch changed after review, checks not GREEN, a declined finding). Exit 2 → `needs-human` with its message. It can stop a ticket; it never approves one.
-2. READY → stage `ready`. Show the human: the PR link, `05-spec.md` ACs, `08-go.md`, the Path, the verdicts, the review Notes, and `10-decision.md`. Say: "Merge it on GitHub when you agree."
+2. READY → stage `ready`. Show the human: the PR link, `05-spec.md` ACs, `08-go.md`, the Path, the verdicts, the review Notes, and `10-decision.md`. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
 3. ESCALATE → `needs-human` with its reasons.
-4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT`, start the next ticket. When every ticket is merged: job stage `done`, backlog line `[x]`.
+4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
 
 The factory never merges.
 

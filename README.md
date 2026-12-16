@@ -32,7 +32,9 @@ never commits. Run it again after you pull a new kit, between jobs, not during o
 4. The builder builds every slice. Then the checks run and fresh reviewers judge the branch, one per lens: code,
    security, observability, and a run of the service against each slice's manual step. To read each slice before
    the next, say "stop per slice" at Go.
-5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check.
+5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check. A job with
+   several tickets builds and reviews them all first, side by side when they are in different repos, and only then
+   asks for the pushes, one at a time.
 6. Merge on the forge. The factory never merges. It then writes a retro with what to change; you decide.
 
 Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
