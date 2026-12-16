@@ -26,8 +26,8 @@ never commits. Run it again after you pull a new kit, between jobs, not during o
 1. `cd` into the repo, start Claude Code or Copilot agent mode, and type `/factory <what you want>` or a Jira key.
    The first run creates `.factory/` (kept out of git) and, in a repo
    with no commit, offers an empty first commit.
-2. Answer the interview: one question at a time, each with a recommendation. "yes" takes it. The factory never asks
-   what the repo or your machine can answer.
+2. Answer the interview: the questions come in rounds, each with a recommendation. "yes" takes it. Ask for one
+   question at a time when you prefer that. The factory never asks what the repo or your machine can answer.
 3. Read the Go page and answer each Choice. One-way items are asked alone. Nothing is built before your yes.
 4. The builder builds every slice. Then the checks run and fresh reviewers judge the branch, one per lens: code,
    security, observability, and a run of the service against each slice's manual step. To read each slice before
