@@ -15,7 +15,7 @@ input ─claim─► sort ─┬─ foggy or too big ──► stop: take it to 
                      ├─ small and clear ───► short path: spec ► build …   (no research, interview, design, gate, Go)
                      └─ normal ─► research (blind) ► INTERVIEW (you) ► spec + design ► gate (one-way only, once, advice) ► GO (you)
 per ticket, in `after:` order:
-   build slice 1 ► slice 2 … (no stop; "stop per slice" if asked at Go) ► checks ► review by lens: code, security, observability, run ─ CHANGES ─► builder (max 2 rounds)
+   build every slice (one builder for the ticket; "stop per slice" if asked at Go) ► checks ► review by lens: code, security, observability, run ─ CHANGES ─► builder (max 2 rounds)
    ► PUSH? (you) ► ready PR ► CI ─ red ─► builder (max 2) ► ready.py READY ► YOU merge on the forge
 every STOP and every Choice is a question in this chat; you answer yes, an option, or free text
 ```
@@ -82,7 +82,7 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 |---|---|
 | `awaiting-answers` | resume the interview where `04-interview.md` ends |
 | `awaiting-go` | write `08-go.md`: each Choice with its answer, and "accepted recommendation" where none was named. An answer that differs from the recommendation changes the spec: rewrite it (step 7), then steps 8–9 again (the gate runs only when step 8 says so). Otherwise start the tickets |
-| `awaiting-slice` | resume the ticket's builder for the next slice |
+| `awaiting-slice` | spawn the ticket's builder for the next slice only |
 | `awaiting-push` | push and open the PR ([ship.md](ship.md)) |
 | `needs-human` with a Choice | write the answer to `08-go.md`; for a `build-N` Choice resume the builder; for a reviewer Choice run the next round and reset `roundLimit` to `round + 2` |
 
@@ -91,10 +91,14 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 Run the tickets one at a time, in `after:` order. A ticket starts only when every ticket in its `after:` list has a **merged** PR ([multi-repo.md](multi-repo.md)).
 
 1. **Worktree.** `REPO` = the ticket's repo. `BASE` = the base branch in its profile. `BASE_REF` = `origin/BASE`, or `BASE` when the profile says "no remote". `WT` = `REPO/../<repo>.factory/<job>-<ticket>`. `BRANCH` = the profile's `branch pattern:` with its placeholders filled (`<key>` is the job's ticket key, `<slug>` the job's slug); record it in the ticket's `branch`. Run `git -C REPO fetch origin` (skip with no remote), then `git -C REPO worktree add WT -b BRANCH BASE_REF`. Then the profile's worktree setup: copy files, run the setup command.
-2. **Build, slice by slice.** Select the ticket's stack rules: list every path in the ticket's part of `06-design.md` `## File tree`, one per line, and run `python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - STACK --out TICKET_DIR/rules.md` with that list on stdin. The short path has no design: list the files of the ticket's slices in `05-spec.md`. When `job.json` has a `stack`, write the profile again after slice 1 (the build file now exists), then drop `STACK` and select the rules again. Set the ticket stage `build`. Spawn **builder** for slice 1 with `JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS` and the slice number. Every ticket agent gets these same paths, plus `ROUND_DIR` for a reviewer. After each builder turn, read the last section of `09-build.md`:
+2. **Build, slice by slice.** Select the ticket's stack rules: list every path in the ticket's part of `06-design.md` `## File tree`, one per line, and run `python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - STACK --out TICKET_DIR/rules.md` with that list on stdin. The short path has no design: list the files of the ticket's slices in `05-spec.md`. Set the ticket stage `build`. Spawn one **builder** for the ticket, with `JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS` and the instruction "Build every slice": one builder keeps what each slice taught it and reads the job's files once. Every ticket agent gets these same paths, plus `ROUND_DIR` for a reviewer. Two cases spawn a builder for one slice, with the instruction "Build slice N only":
+   - `job.json` has a `stack` (a new repo): slice 1 is built alone. Then write the profile again (the build file now exists), drop `STACK`, select the rules again, and spawn the builder for the rest.
+   - the human asked at Go to "stop per slice": every slice is built alone. After each one, set the stop `awaiting-slice`, show the slice's commit and its check, ask "Slice N is committed. Build slice N+1?", and wait; free text is a note for the builder.
+
+   After each builder turn, read `09-build.md` and set the ticket's `slice` to the last one with a `## Slice N` section:
    - a Choice `build-N` → `needs-human` with that Choice. Stop.
-   - more slices left → resume the builder for slice N+1. Only when the human asked at Go to "stop per slice": set the stop `awaiting-slice`, show the slice's commit and its check, ask "Slice N is committed. Build slice N+1?", and wait; free text is a note for the builder.
-   - the last slice done → step 3.
+   - a slice still has no section (the builder ended early) → spawn a fresh builder with the same instruction; it starts at the first slice with no section. Two builder turns in a row that add no section → `needs-human`, reason "the builder ended without building a slice".
+   - every slice has its section → step 3.
 3. **Checks.** Run the full gate ([ship.md](ship.md), Checks). RED → resume the builder with the checks file, and with `SKILLS/java-guardrails` when a guardrail check fails (its SKILL.md picks the part); a second RED in a row → `needs-human`.
 4. **Review round N.** `ROUND_DIR` = `TICKET_DIR/round-N/`. Pick the lenses from the real diff (`git -C WT diff --shortstat BASE_REF...HEAD` and `--name-only`): a **tiny** diff (at most 2 files, under 50 changed lines, nothing on `REFS/one-way.md`, no auth, secret, identity, network, Terraform, app-setting or CI file; the profile's `## Factory` may tighten these) gets the `code` lens only; any other diff gets `code`, `security` and `observability`. Once a ticket has had those three, it keeps them. Add the `run` lens in every round when a slice of the ticket has a `Manual:` step other than `none`: that reviewer starts the service and tries each step, and it takes no rules file. For each chosen lens but `run`, select its stack rules: `git -C WT diff --name-only BASE_REF...HEAD | python3 SKILL_DIR/scripts/packs.py --profile PROFILE --files-from - --lens <lens> STACK --out ROUND_DIR/rules-<lens>.md`. A round whose only diff lens is `code` skips this and uses `TICKET_DIR/rules.md`, the builder's rules for the same files. Add the round with every chosen review `pending`, set the stage `review`, and spawn one fresh **reviewer** per chosen lens, with `LENS` set (see **Foreground agents**). The round is done only when `ROUND_DIR/review-<lens>.md` exists for every chosen lens. Re-spawn a reviewer that ends without its file. Record each first line.
    - all PASS → **Ship** ([ship.md](ship.md)).
@@ -118,7 +122,7 @@ Run the tickets one at a time, in `after:` order. A ticket starts only when ever
 - **Hands off the code.** You never edit a worktree, never push without the human's yes in this conversation, and never merge.
 - **Foreground agents.** Spawn every agent in the foreground and wait for it, because the next step reads the file it writes. Spawn a round's reviewers in parallel when the host can, else one after another.
 - **Agent inputs.** Pass each agent the paths its `## Inputs` section names, as absolute paths.
-- **Resume the builder** = spawn a fresh **builder** with the ticket paths, the slice or round, and the one-line instruction. It reads its past work from `09-build.md` and the branch. Keep no agent ids.
+- **Resume the builder** = spawn a fresh **builder** with the ticket paths and the one-line instruction: the slices to build, or the round file to fix. It reads its past work from `09-build.md` and the branch. Keep no agent ids.
 - **End every reply with the next command** the human runs, or the stop they are at.
 
 ## Gotchas

@@ -1,12 +1,12 @@
 ---
 name: builder
-description: Use to build one ticket of a job in its worktree, slice by slice, tests first. Writes 09-build.md. Spawned fresh for each slice, each review round and each CI round.
+description: Use to build one ticket of a job in its worktree, slice by slice, tests first. Writes 09-build.md. Spawned fresh for each ticket, each review round and each CI round.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
 ## Inputs
 
-`JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and the slice number or the round file to fix.
+`JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and the instruction: build every slice, build slice N only, or the round file to fix.
 
 ## Read
 
@@ -43,4 +43,4 @@ Code in `WT`, and append to `TICKET_DIR/09-build.md`:
 
 ## Stop
 
-Build the one slice you are given, append its section, and end your turn; the orchestrator starts the next slice. A Choice that says something cannot be done (an image, a tool, a platform, a version) cites the command that proves it and its output, with proof `ran`; a guess is not a reason to stop. Stop and write `## Choice build-N` (question, options, your recommendation) when the design's signature, file or call does not work, a Then must change, or an item on the one-way list appears that the design does not mark; commit the done slices first.
+Build every slice of the ticket in order, starting at the first one `09-build.md` does not show. Commit each slice and append its section before you start the next, so that a new builder can take over wherever you end. When the instruction names one slice, build only that one and end your turn. A Choice that says something cannot be done (an image, a tool, a platform, a version) cites the command that proves it and its output, with proof `ran`; a guess is not a reason to stop. Stop and write `## Choice build-N` (question, options, your recommendation) when the design's signature, file or call does not work, a Then must change, or an item on the one-way list appears that the design does not mark; commit the done slices first.
