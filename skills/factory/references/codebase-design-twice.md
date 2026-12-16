@@ -1,6 +1,6 @@
 # Design It Twice
 
-Use it when a ticket adds a new module boundary, or the human asks ([spec-contract.md](spec-contract.md)): a parallel sub-agent pattern. Based on "Design It Twice" (Ousterhout): your first idea is unlikely to be the best.
+Use it when a job's design is contested ([spec-contract.md](spec-contract.md)): several designers each design one option, blind to the others. Based on "Design It Twice" (Ousterhout): your first idea is unlikely to be the best.
 
 Uses the vocabulary in [codebase-design.md](codebase-design.md): **module**, **interface**, **seam**, **adapter**, **leverage**.
 
@@ -8,33 +8,25 @@ Uses the vocabulary in [codebase-design.md](codebase-design.md): **module**, **i
 
 ### 1. Frame the problem space
 
-Before spawning sub-agents, write down the problem space for the chosen candidate:
+Before any designer starts, write `JOB_DIR/designs/brief.md`:
 
 - The constraints any new interface would need to satisfy
 - The dependencies it would rely on, and which category they fall into (see [codebase-design-deepening.md](codebase-design-deepening.md))
+- The technical facts from the research: file paths, coupling details, what sits behind the seam today
+- The repo's domain words, from its glossary when it has one, so each option names things the way the project does
 - A rough illustrative code sketch to ground the constraints, not a proposal, just a way to make the constraints concrete
 
-### 2. Spawn sub-agents
+### 2. Spawn the designers
 
-Spawn 3+ sub-agents in parallel. Each must produce a **radically different** interface for the deepened module.
+Spawn three **designer** agents, in parallel when the host can, each with `JOB_DIR`, `HOME`, `REFS`, its option number `N` and one `CONSTRAINT`. Each must produce a **radically different** interface for the deepened module:
 
-Prompt each sub-agent with a separate technical brief (file paths, coupling details, dependency category from [codebase-design-deepening.md](codebase-design-deepening.md), what sits behind the seam). The brief is independent of the problem space in Step 1. Give each agent a different design constraint:
+- Option 1: "Minimize the interface: aim for 1–3 entry points max. Maximise leverage per entry point."
+- Option 2: "Maximise flexibility: support many use cases and extension."
+- Option 3: "Optimise for the most common caller: make the default case trivial."
+- Option 4, only when a dependency crosses a seam: "Design around ports & adapters for cross-seam dependencies."
 
-- Agent 1: "Minimize the interface: aim for 1–3 entry points max. Maximise leverage per entry point."
-- Agent 2: "Maximise flexibility: support many use cases and extension."
-- Agent 3: "Optimise for the most common caller: make the default case trivial."
-- Agent 4 (if applicable): "Design around ports & adapters for cross-seam dependencies."
-
-Include both [codebase-design.md](codebase-design.md) vocabulary and GLOSSARY.md vocabulary in the brief so each sub-agent names things consistently with the architecture language and the project's domain language.
-
-Each sub-agent outputs:
-
-1. Interface (types, methods, params, plus invariants, ordering, error modes)
-2. Usage example showing how callers use it
-3. What the implementation hides behind the seam
-4. Dependency strategy and adapters (see [codebase-design-deepening.md](codebase-design-deepening.md))
-5. Trade-offs: where leverage is high, where it's thin
+Each designer writes `JOB_DIR/designs/option-N.md` and reads no other option. Spawn a designer again when it ends without its file.
 
 ### 3. Compare and pick
 
-Compare the designs by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**. Pick the strongest, or a hybrid when elements combine well. It becomes the design; the runner-up becomes the `Rejected shape:` line in `06-design.md`, with why. The human sees both at Go.
+Read every option. Compare the designs by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**. Pick the strongest, or a hybrid when elements combine well. It becomes the design; the runner-up becomes the `Rejected shape:` line in `06-design.md`, with why. The human sees both at Go.

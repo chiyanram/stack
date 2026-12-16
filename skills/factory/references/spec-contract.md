@@ -17,7 +17,9 @@ Read, in this precedence (the earlier wins): `JOB_DIR/08-go.md` if it exists, `0
 
 ### `JOB_DIR/06-design.md`: the shape of the code, per ticket
 
-0. `## Rejected shape`: per ticket, one line `Rejected shape: <shape> — <why>` (when a ticket adds a new module boundary, or the human asks, design it twice first: [codebase-design-twice.md](codebase-design-twice.md)), the other design you weighed and why each piece of state has one owner in the chosen one.
+A design is **contested** when it holds an item on `one-way.md`, a ticket adds a new module boundary, the interview left two shapes you cannot choose between, or the human asks. A contested design is designed twice before you write it, and goes through the gate after.
+
+0. `## Rejected shape`: per ticket, one line `Rejected shape: <shape> — <why>` (when the design is contested, design it twice first: [codebase-design-twice.md](codebase-design-twice.md)), the other design you weighed and why each piece of state has one owner in the chosen one.
 1. `## Contracts and data`: each changed request and response, message, schema, Terraform variable or resource, alert or query, with one example.
 2. `## File tree`: a `diff` tree of every new, changed and deleted file, tests included, one-line purpose each.
 3. `## Call tree`: a `diff` call tree when a call is added, removed or rerouted.

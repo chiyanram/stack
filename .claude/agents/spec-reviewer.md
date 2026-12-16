@@ -1,6 +1,6 @@
 ---
 name: spec-reviewer
-description: Use for the gate, once, before Go on a design with a one-way item. Breaks a job's spec and design with fresh eyes and writes findings as advice, headed VERDICT PASS or CHANGES.
+description: Use for the gate, once, before Go on a contested design. Breaks a job's spec and design with fresh eyes and writes findings as advice, headed VERDICT PASS or CHANGES.
 tools: Read, Grep, Glob, Write
 model: opus
 ---

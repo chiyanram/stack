@@ -52,6 +52,9 @@ _Avoid_: irreversible, breaking
 The agent session (Claude Code or Copilot) that runs `/factory`. It is the only writer of the board.
 _Avoid_: controller, manager
 
+**Designer**:
+An agent that designs one option of a Contested design under one constraint, without seeing the other options.
+
 **Reviewer**:
 An agent that judges a Job's build from one point of view and gives one Verdict per Round.
 
@@ -79,8 +82,12 @@ The ready check's result for one Ticket after CI (`scripts/ready.py`): READY or 
 
 ### Gates
 
+**Contested**:
+A design with a One-way item, a new module boundary or two shapes the Interview could not choose between, or one the human asks to see designed twice. Designers design it twice and the Spec gate attacks it.
+_Avoid_: risky, complex
+
 **Spec gate**:
-The review of a Job's spec before any build starts.
+The attack on a Contested design and its spec by a fresh agent, before Go. Its findings are advice.
 _Avoid_: spec review (the term is ambiguous)
 
 **Go**:

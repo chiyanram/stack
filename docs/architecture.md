@@ -1,6 +1,6 @@
 # Architecture
 
-The factory is one skill (`/factory`), four sibling guardrail skills, four role agents, a few scripts and a set of reference files. The skill's
+The factory is one skill (`/factory`), four sibling guardrail skills, five role agents, a few scripts and a set of reference files. The skill's
 orchestrator runs a fixed line of stations in the repo the session started in. Fresh agents do the work at each
 station, markdown files carry every hand-off, build checks enforce what a tool can check, and the human decides at
 every stop.
@@ -24,7 +24,7 @@ flowchart LR
   B --> C[Research]
   C --> D{{Interview}}
   D --> E[Spec and design]
-  E -- one-way item --> F[Gate]
+  E -- contested --> F[Gate]
   E -- else --> G
   F -- CHANGES --> E
   F -- PASS --> G{{Go}}
@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 Double-bordered stations stop for the human. The orchestrator runs claim, interview, spec and design, checks and
-retro itself, and writes each repo profile; the researcher, spec reviewer, builder and reviewer are fresh agents. The
+retro itself, and writes each repo profile; the researcher, designer, spec reviewer, builder and reviewer are fresh agents. Each is a separate agent because it must not share a context: the researcher does not know the wanted change, the designers do not see each other's options, and the spec reviewer and the reviewers do not take the author's word. The
 reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 
 | Station | Who | Writes | Follows |
@@ -52,7 +52,8 @@ reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 | Research | researcher | `03-research.md` | the agent file |
 | Interview | orchestrator, with the human | `04-interview.md` | `interview.md`, `grilling.md`, `domain-modeling.md` |
 | Spec and design | orchestrator | `05-spec.md`, `06-design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py`, `spec-lint.py` |
-| Gate | spec reviewer | `07-gate.md` | the agent file |
+| Design twice (a contested design) | designer, once per option | `designs/option-N.md` | `codebase-design-twice.md` |
+| Gate (a contested design) | spec reviewer | `07-gate.md` | the agent file |
 | Go | the human | `08-go.md` | `SKILL.md` stops |
 | Build a slice | builder | code in the worktree, `09-build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
 | Checks | orchestrator | `checks-N.md` | `run-checks.sh` |
