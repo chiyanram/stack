@@ -26,8 +26,7 @@ flowchart LR
   D --> E[Spec and design]
   E -- contested --> F[Gate]
   E -- else --> G
-  F -- CHANGES --> E
-  F -- PASS --> G{{Go}}
+  F --> G{{Go}}
   G --> H[Build a slice]
   H -- next slice --> H
   H -- last slice --> J[Checks]
@@ -41,7 +40,9 @@ flowchart LR
   N --> O[Retro]
 ```
 
-Double-bordered stations stop for the human. The orchestrator runs claim, interview, spec and design, checks and
+Double-bordered stations stop for the human. A job that asks for less than a merged change ends early on the same
+line: after Research with a cited answer, in the Interview at a prototype pick, or at Go with its spec and design; it
+goes on from there when the human asks for more. The orchestrator runs claim, interview, spec and design, checks and
 retro itself, and writes each repo profile; the researcher, designer, spec reviewer, builder and reviewer are fresh agents. Each is a separate agent because it must not share a context: the researcher does not know the wanted change, the designers do not see each other's options, and the spec reviewer and the reviewers do not take the author's word. The
 reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 

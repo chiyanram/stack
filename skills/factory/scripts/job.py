@@ -21,7 +21,9 @@
           go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
           tickets     as go, and go.md names every `spec-N` of the spec; only a short job with
                       no `spec-N` and no ONE-WAY mark needs no go.md
-          done        every ticket is merged; retro.md
+          done        every ticket is merged; retro.md. A job with path.end stops earlier, with no ticket
+                      and no retro: `research` needs research.md; `prototype` needs interview.md;
+                      `design` needs what go needs, and go.md's answer to every `spec-N`
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
           checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
@@ -44,6 +46,7 @@ import glob, json, os, re, subprocess, sys, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOB_STAGES = ("queued", "research", "interview", "spec", "gate", "go", "tickets", "done", "stopped", "needs-human")
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
+ENDS = ("research", "design", "prototype")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():
@@ -128,16 +131,19 @@ def gate_ran(job_dir):
         return []
     return ["the design was designed twice and gate.md has no VERDICT line. Run the gate"]
 
-def go_answered(job_dir, job):
-    spec, go_path = text(os.path.join(job_dir, "spec.md")), os.path.join(job_dir, "go.md")
+def choices_answered(job_dir):
+    spec, go = text(os.path.join(job_dir, "spec.md")), text(os.path.join(job_dir, "go.md"))
     choices = sorted(set(re.findall(r"\bspec-\d+\b", spec)), key=lambda c: int(c.split("-")[1]))
-    one_way = ONE_WAY.search(spec + text(os.path.join(job_dir, "design.md")))
-    if not os.path.exists(go_path):
-        if job.get("path", {}).get("short") and not choices and not one_way:
+    return [f"{c} has no answer in go.md. Ask it and record the answer" for c in choices if not re.search(rf"\b{c}\b", go)]
+
+def go_answered(job_dir, job):
+    spec = text(os.path.join(job_dir, "spec.md"))
+    if not os.path.exists(os.path.join(job_dir, "go.md")):
+        one_way = ONE_WAY.search(spec + text(os.path.join(job_dir, "design.md")))
+        if job.get("path", {}).get("short") and not re.search(r"\bspec-\d+\b", spec) and not one_way:
             return []
         return ["go.md is missing. Ask the Go questions and record each answer in it"]
-    go = text(go_path)
-    return [f"{c} has no answer in go.md. Ask it and record the answer" for c in choices if not re.search(rf"\b{c}\b", go)]
+    return choices_answered(job_dir)
 
 def job_problems(job_dir, job, stage):
     has = lambda name: os.path.exists(os.path.join(job_dir, name))
@@ -159,6 +165,15 @@ def job_problems(job_dir, job, stage):
     if stage == "tickets":
         return lint(job_dir) + gate_ran(job_dir) + go_answered(job_dir, job)
     if stage == "done":
+        end = job.get("path", {}).get("end")
+        if end == "research":
+            return [] if has("research.md") else ["research.md is missing. Spawn the researcher"]
+        if end == "prototype":
+            return [] if has("interview.md") else ["interview.md is missing. Record the question, the pick and the branch in it"]
+        if end == "design":
+            return lint(job_dir) + gate_ran(job_dir) + choices_answered(job_dir)
+        if end:
+            return [f"path.end is {end!r}. It is one of {', '.join(ENDS)}, or not set"]
         open_ = [t.get("id") for t in job.get("tickets", []) if t.get("stage") != "merged"]
         if not job.get("tickets"):
             return ["the job has no ticket"]

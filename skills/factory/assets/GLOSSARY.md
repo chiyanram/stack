@@ -38,6 +38,14 @@ _Avoid_: oneshot, tiny lane
 The route a Job takes, set by the Interview's last questions: bug, prototype first, split into Tickets, or sent to wayfinder.
 _Avoid_: lane, workflow
 
+**End**:
+Where a Job stops when the human asked for less than a merged change: research, design or prototype.
+_Avoid_: mode, job type
+
+**End**:
+Where a Job stops when the human asked for less than a merged change: research, design or prototype.
+_Avoid_: mode, job type
+
 **Stop**:
 A point where the factory waits for the human: answers, Go, the next Slice, a push, or needs-human.
 _Avoid_: pause, checkpoint

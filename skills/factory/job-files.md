@@ -50,7 +50,7 @@ It holds only what no job file says. A verdict, a checks result or an answer is 
 
 ## Stages
 
-Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (sent to /wayfinder) or `needs-human`.
+Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (sent to /wayfinder) or `needs-human`. A job with `path.end` (`research`, `design` or `prototype`) is `done` at that step, with no ticket.
 
 Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `passed` (its round is all PASS; it waits for the tickets built with it) → `pushed` (its PR is open) → `ready` → `merged`, or `needs-human`. A fix round, a rework and a CI fix go back to `build`.
 

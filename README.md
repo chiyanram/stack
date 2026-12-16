@@ -37,6 +37,10 @@ never commits. Run it again after you pull a new kit, between jobs, not during o
    asks for the pushes, one at a time.
 6. Merge on the forge. The factory never merges. It then writes a retro with what to change; you decide.
 
+Ask for less and the job ends earlier: a question about the code ends after research with a cited answer, "design
+only" ends at Go with the spec and the design, and a prototype ends at your pick of its variants. Ask for more later
+and the same job goes on from there.
+
 Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
 
 ## Commands

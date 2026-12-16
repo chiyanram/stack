@@ -154,6 +154,45 @@ class JobTest(unittest.TestCase):
         self.at_tickets()
         self.refused("done", says="t1 not merged")
 
+    def test_a_job_that_ends_at_research_is_done_with_its_research(self):
+        self.job("set", self.job_dir, 'path.end="research"')
+        self.refused("done", says="research.md is missing")
+        self.file("research.md")
+        self.moved("done")
+
+    def test_a_job_that_ends_at_prototype_is_done_with_its_pick(self):
+        self.job("set", self.job_dir, 'path.end="prototype"')
+        self.refused("done", says="interview.md is missing")
+        self.file("interview.md")
+        self.moved("done")
+
+    def test_a_job_that_ends_at_design_is_done_with_a_linted_design_and_its_choices_answered(self):
+        self.job("set", self.job_dir, 'path.end="design"')
+        self.refused("done", says="spec.md")
+        self.file("spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5."))
+        self.file("design.md", DESIGN)
+        self.refused("done", says="spec-1 has no answer")
+        self.file("go.md", "spec-1: a\n")
+        self.moved("done")
+
+    def test_a_design_with_no_choice_is_done_without_a_go_file(self):
+        self.job("set", self.job_dir, 'path.end="design"')
+        self.file("spec.md", SPEC)
+        self.file("design.md", DESIGN)
+        self.moved("done")
+
+    def test_an_ended_job_goes_on_when_its_end_is_cleared(self):
+        self.job("set", self.job_dir, 'path.end="research"')
+        self.file("research.md")
+        self.moved("done")
+        self.job("set", self.job_dir, "path.end=null")
+        self.moved("interview")
+        self.refused("done", says="the job has no ticket")
+
+    def test_an_unknown_end_is_refused(self):
+        self.job("set", self.job_dir, 'path.end="reserch"')
+        self.refused("done", says="It is one of research, design, prototype")
+
     def test_needs_human_and_stopped_need_no_evidence(self):
         self.moved("needs-human")
         self.moved("stopped")
