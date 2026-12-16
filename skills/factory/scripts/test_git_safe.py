@@ -15,12 +15,13 @@ class GitSafeTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.wt = os.path.join(self.root, "svc.factory", "001-t1")
         self.plain = os.path.join(self.root, "svc")
-        for repo in (self.wt, self.plain):
-            os.makedirs(repo)
-            self.git(repo, "init", "-q", "-b", "main")
-            self.git(repo, "config", "user.email", "test@example.com")
-            self.git(repo, "config", "user.name", "test")
-            self.git(repo, "config", "commit.gpgsign", "false")
+        os.makedirs(self.plain)
+        self.git(self.plain, "init", "-q", "-b", "main")
+        self.git(self.plain, "config", "user.email", "test@example.com")
+        self.git(self.plain, "config", "user.name", "test")
+        self.git(self.plain, "config", "commit.gpgsign", "false")
+        self.git(self.plain, "commit", "-q", "--allow-empty", "-m", "chore: first")
+        self.git(self.plain, "worktree", "add", "-q", self.wt, "-b", "ticket", "main")
         with open(os.path.join(self.wt, "a.txt"), "w") as f:
             f.write("a\n")
 
@@ -33,7 +34,7 @@ class GitSafeTest(unittest.TestCase):
     def test_add_and_commit_in_a_factory_worktree(self):
         self.assertEqual(self.safe(self.wt, "add", "a.txt").returncode, 0)
         self.assertEqual(self.safe(self.wt, "commit", "-q", "-m", "feat: a").returncode, 0)
-        self.assertEqual(self.git(self.wt, "log", "--format=%s"), "feat: a\n")
+        self.assertEqual(self.git(self.wt, "log", "-1", "--format=%s"), "feat: a\n")
 
     def test_read_verbs_run(self):
         result = self.safe(self.wt, "status", "--porcelain")
@@ -48,7 +49,7 @@ class GitSafeTest(unittest.TestCase):
             f.write("b\n")
         self.git(self.wt, "add", "b.txt")
         self.git(self.wt, "commit", "-q", "-m", "feat: b on the base")
-        self.git(self.wt, "checkout", "-q", "main")
+        self.git(self.wt, "checkout", "-q", "ticket")
         result = self.safe(self.wt, "merge", "-q", "base-moved")
         self.assertEqual(result.returncode, 0)
         self.assertTrue(os.path.exists(os.path.join(self.wt, "b.txt")))
@@ -66,7 +67,38 @@ class GitSafeTest(unittest.TestCase):
     def test_repo_outside_a_factory_folder_is_refused(self):
         result = self.safe(self.plain, "status")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("not inside a <repo>.factory folder", result.stderr)
+        self.assertIn("not a worktree in the <repo>.factory folder beside its repo", result.stderr)
+
+    def test_a_repo_in_any_folder_named_factory_is_refused(self):
+        other = os.path.join(self.root, "evil.factory", "repo")
+        os.makedirs(other)
+        self.git(other, "init", "-q", "-b", "main")
+        self.assertEqual(self.safe(other, "status").returncode, 2)
+
+    def test_a_commit_or_merge_that_skips_the_hooks_is_refused(self):
+        self.safe(self.wt, "add", "a.txt")
+        for args in (["commit", "--no-verify", "-m", "x"], ["commit", "--no-veri", "-m", "x"], ["commit", "-n", "-m", "x"], ["commit", "-qnm", "x"],
+                     ["merge", "--no-verify", "main"]):
+            result = self.safe(self.wt, *args)
+            self.assertEqual(result.returncode, 2, args)
+            self.assertIn("--no-verify is not allowed", result.stderr)
+        self.assertEqual(self.safe(self.wt, "commit", "-q", "-m", "fix: -n in the message, --no-verify too").returncode, 0)
+        self.assertEqual(self.safe(self.wt, "merge", "-q", "-n", "main").returncode, 0)
+
+    def test_a_merge_strategy_by_name_is_refused(self):
+        for args in (["merge", "-s", "evil", "main"], ["merge", "-sevil", "main"], ["merge", "--strategy=evil", "main"]):
+            self.assertEqual(self.safe(self.wt, *args).returncode, 2, args)
+
+    def test_reading_outside_the_repo_is_refused(self):
+        result = self.safe(self.wt, "diff", "--no-index", "/etc/hostname", "/dev/null")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(self.safe(self.wt, "diff", "--ext-diff").returncode, 2)
+
+    def test_fsmonitor_in_the_config_does_not_run(self):
+        marker = os.path.join(self.root, "ran")
+        self.git(self.plain, "config", "core.fsmonitor", f"touch {marker}; false")
+        self.assertEqual(self.safe(self.wt, "status", "--porcelain").returncode, 0)
+        self.assertFalse(os.path.exists(marker))
 
     def test_subfolder_of_a_worktree_is_refused(self):
         sub = os.path.join(self.wt, "sub")

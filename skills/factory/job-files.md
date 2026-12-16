@@ -5,6 +5,7 @@ Every job file lives in `HOME/.factory/`, which `JOB init` keeps out of git (`.g
 ```
 HOME/.factory/
   repos/<repo>.md        repo profile, written by the orchestrator (references/profile.md)
+  repo-list.md           the other repos a job may touch (multi-repo.md)
   jobs/<id>/
     job.json             state, written only by scripts/job.py
     feature.md           the input, verbatim, + ## Sources
@@ -15,13 +16,14 @@ HOME/.factory/
     spec.md              orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
     design.md            orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
                          (scripts/spec-lint.py checks the format of both)
+    rules-<repo>.md      stack rules for the spec and the design (scripts/packs.py)
     designs/             a contested design only: brief.md (orchestrator) and option-N.md (designer, one per option)
     gate.md              spec-reviewer: its advice on a contested design, written once
     go.md                the human's answers at Go (none on a short path with nothing to ask)
     retro.md             orchestrator: what to change in the kit, the repo or the human's gotchas, after the job
     tickets/<t>/         one folder per ticket: t1, t2 …
       build.md           builder: one section per slice and per round
-      checks-N.md        full gate before round N (scripts/run-checks.sh)
+      checks-N.md        one run of the full gate, numbered per run (scripts/run-checks.sh)
       rules.md           stack rules for the builder (scripts/packs.py)
       checkout.json      the main checkout before a builder turn, until the checks (scripts/job.py)
       round-N/           review-<lens>.md (reviewer, one per lens) · fixes.md (orchestrator: the CHANGES items to fix, merged by root cause) · rules-<lens>.md (scripts/packs.py)

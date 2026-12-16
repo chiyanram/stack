@@ -107,9 +107,25 @@ class JobTest(unittest.TestCase):
         self.file("interview.md", "## Intent\n\nyes\n\n## Path\n\none ticket\n")
         self.moved("spec")
 
+    def profile(self, stack="java=25"):
+        self.write(os.path.join(self.root, "factory", "repos", "svc.md"), f"# svc\n\nstack: {stack}\n")
+
     def test_spec_on_the_short_path_needs_no_interview(self):
         self.assertEqual(self.job("set", self.job_dir, "path.short=true").returncode, 0)
+        self.refused("spec", says="`repos` is not recorded")
+        self.job("set", self.job_dir, 'repos=["svc"]')
+        self.profile()
         self.moved("spec")
+
+    def test_the_short_path_is_refused_where_the_sort_script_refuses_it(self):
+        self.job("set", self.job_dir, "path.short=true")
+        self.job("set", self.job_dir, 'repos=["svc"]')
+        self.profile("java=unknown")
+        self.refused("spec", says="the short path is not allowed: svc: profile stack: java unknown")
+        self.job("set", self.job_dir, 'repos=["svc", "web"]')
+        self.profile()
+        self.write(os.path.join(self.root, "factory", "repos", "web.md"), "stack: node=24\n")
+        self.refused("spec", says="the job touches 2 repos")
 
     def test_go_needs_a_spec_that_passes_the_lint(self):
         self.file("spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
@@ -133,7 +149,7 @@ class JobTest(unittest.TestCase):
         self.file("design.md", DESIGN)
         self.refused("tickets", says="go.md is missing")
         self.file("go.md", "spec-10: a\n")
-        self.refused("tickets", says="spec-1 has no answer")
+        self.refused("tickets", says="spec-1 has no `spec-1: <answer>` line")
         self.file("go.md", "spec-1: accepted recommendation\nspec-10: a\n")
         self.moved("tickets")
 
@@ -171,8 +187,10 @@ class JobTest(unittest.TestCase):
         self.refused("done", says="spec.md")
         self.file("spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5."))
         self.file("design.md", DESIGN)
-        self.refused("done", says="spec-1 has no answer")
-        self.file("go.md", "spec-1: a\n")
+        self.refused("done", says="spec-1 has no `spec-1: <answer>` line")
+        self.file("go.md", "Open: spec-1, the retry limit.\n")
+        self.refused("done", says="spec-1 has no `spec-1: <answer>` line")
+        self.file("go.md", "- **spec-1**: a\n")
         self.moved("done")
 
     def test_a_design_with_no_choice_is_done_without_a_go_file(self):
@@ -283,8 +301,25 @@ class JobTest(unittest.TestCase):
         self.write(os.path.join(self.repo, "a.txt"), "changed\n")
         self.refused("t1", "checks", says="a.txt")
         self.moved("t1", "build")  # a second builder turn keeps the open snapshot
-        self.refused("t1", "checks", says="--accept-checkout")
-        self.moved("t1", "checks", "--accept-checkout")
+        self.refused("t1", "checks", says="checkout-guard.py accept")
+        self.assertFalse(self.to("t1", "checks", "--accept-checkout").stdout.startswith("MOVED"))
+        guard = os.path.join(os.path.dirname(SCRIPT), "checkout-guard.py")
+        state = os.path.join(self.ticket_dir, "checkout.json")
+        accepted = subprocess.run([sys.executable, guard, "accept", self.repo, state], capture_output=True, text=True)
+        self.assertEqual(accepted.stdout, "CHECKOUT: ACCEPTED\n- a.txt: new or changed\n")
+        self.moved("t1", "checks")
+        self.assertEqual(self.state()["tickets"][0]["acceptedCheckout"], ["a.txt: new or changed"])
+
+    def test_checks_refuses_a_builder_turn_that_no_snapshot_covers(self):
+        self.checked()
+        self.write(os.path.join(self.wt, "b.txt"), "b\n")
+        self.git(self.wt, "add", "-A")
+        self.git(self.wt, "commit", "-q", "-m", "feat: b")
+        self.refused("t1", "checks", says="no snapshot covers that builder turn")
+        self.moved("t1", "needs-human")
+        self.refused("t1", "checks", says="no snapshot covers that builder turn")
+        self.moved("t1", "build")
+        self.moved("t1", "checks")
 
     def test_checks_passes_when_the_builder_committed_only_in_its_worktree(self):
         self.built()
@@ -299,8 +334,7 @@ class JobTest(unittest.TestCase):
         self.refused("t1", "checks", says="was never at `build`")
 
     def test_checks_runs_again_with_no_builder_turn_between(self):
-        self.built()
-        self.moved("t1", "checks")
+        self.checked()
         self.moved("t1", "needs-human")
         self.moved("t1", "checks")
 
@@ -373,6 +407,94 @@ class JobTest(unittest.TestCase):
         self.refused("done", says="retro.md is missing")
         self.file("retro.md", "No change needed.\n")
         self.moved("done")
+
+    def commit(self, name):
+        self.write(os.path.join(self.wt, name), "x\n")
+        self.git(self.wt, "add", "-A")
+        self.git(self.wt, "commit", "-q", "-m", f"fix: {name}")
+
+    def pushed(self):
+        self.checked()
+        self.review("code")
+        self.moved("t1", "passed")
+        self.job("set", self.job_dir, "tickets.t1.pr.number=412")
+        self.moved("t1", "pushed")
+
+    def test_merged_needs_a_pushed_ticket(self):
+        self.at_tickets()
+        self.job("set", self.job_dir, "tickets.t1.pr.number=412")
+        self.refused("t1", "merged", says="Only a pushed or ready ticket")
+        self.assertEqual(self.state()["tickets"][0]["stage"], "waiting")
+
+    def test_a_ci_fix_is_checked_and_reviewed_before_it_is_pushed_again(self):
+        self.pushed()
+        self.job("push", self.job_dir, "tickets=" + json.dumps({"id": "t2", "after": ["t1"], "worktree": self.wt, "slices": 1}))
+        self.moved("t1", "build")
+        self.commit("fix.txt")
+        self.moved("t1", "checks")
+        self.refused("t1", "pushed", says="did not run at the worktree's HEAD")
+        self.checks_file(n=2)
+        self.refused("t1", "pushed", says="round-1/review-code.md reviewed")
+        self.review("code", n=2)
+        self.moved("t2", "needs-human")  # a ticket that waits does not hold a second push
+        self.moved("t1", "pushed")
+
+    def test_a_job_with_tickets_is_not_done_at_its_end(self):
+        self.at_tickets()
+        self.job("set", self.job_dir, 'path.end="research"')
+        self.file("research.md")
+        self.refused("done", says="t1 not merged")
+
+    def test_a_passed_ticket_in_a_repo_with_no_remote_finishes_the_job(self):
+        self.checked()
+        self.review("code")
+        self.moved("t1", "passed")
+        self.file("retro.md", "No change needed.\n")
+        self.moved("done")
+
+    def test_a_passed_ticket_in_a_repo_with_a_remote_does_not_finish_the_job(self):
+        self.checked()
+        self.review("code")
+        self.moved("t1", "passed")
+        self.git(self.repo, "remote", "add", "origin", "https://example.com/svc.git")
+        self.file("retro.md", "No change needed.\n")
+        self.refused("done", says="t1 not merged")
+
+    def test_after_and_lenses_may_be_text(self):
+        ticket = {"id": "t1", "after": "none", "lenses": "security, run", "worktree": self.wt, "slices": 1}
+        self.at_tickets(ticket)
+        self.moved("t1", "build")
+        self.write(os.path.join(self.ticket_dir, "build.md"), "## Slice 1\n")
+        self.moved("t1", "checks")
+        self.checks_file()
+        self.review("code")
+        self.refused("t1", "passed", says="review-security.md is missing")
+        self.job("push", self.job_dir, "tickets=" + json.dumps({"id": "t2", "after": "t1, t9", "worktree": self.wt}))
+        self.refused("t2", "build", says="t9 is `unknown`, not merged")
+
+    def test_a_ticket_with_no_worktree_moves_nowhere(self):
+        self.built()
+        self.job("set", self.job_dir, "tickets.t1.worktree=null")
+        for stage in ("checks", "review", "passed", "pushed", "ready"):
+            self.refused("t1", stage, says="does not exist")
+
+    def test_a_review_names_its_commit_in_full_or_by_seven_characters(self):
+        self.checked()
+        for sha in ("", "a", self.git(self.wt, "rev-parse", "HEAD")[:6]):
+            self.review("code", sha=sha or " ")
+            self.refused("t1", "passed", says="Run a new round")
+        self.review("code", sha=self.git(self.wt, "rev-parse", "HEAD")[:7])
+        self.moved("t1", "passed")
+
+    def test_an_id_is_one_folder_name(self):
+        made = self.job("new", os.path.join(self.root, "factory"), "../../out", "x")
+        self.assertNotEqual(made.returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "out")))
+        self.at_tickets()
+        pushed = self.job("push", self.job_dir, "tickets=" + json.dumps({"id": "../../t9", "worktree": self.wt}))
+        self.assertNotEqual(pushed.returncode, 0)
+        self.assertEqual([t["id"] for t in self.state()["tickets"]], ["t1"])
+
 
 if __name__ == "__main__":
     unittest.main()

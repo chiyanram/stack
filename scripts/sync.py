@@ -117,7 +117,8 @@ def lint_skill(folder):
         errors.append(f"## {', ## '.join(SKILL_SECTIONS)} must be the last sections, in that order")
     else:
         for entry in sorted(os.listdir(folder)):
-            if entry != "SKILL.md" and not entry.startswith(".") and entry not in body:
+            named = re.search(r"(?<![\w./-])" + re.escape(entry) + r"(?![\w.-])", body)
+            if entry != "SKILL.md" and not entry.startswith(".") and not named:
                 errors.append(f"SKILL.md must say when to load {entry}: in the step that uses it, or under ## Files")
     return [f"{os.path.relpath(path, ROOT)}: {e}" for e in errors]
 

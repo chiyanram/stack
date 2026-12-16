@@ -5,8 +5,7 @@
                                                         and keep it out of git through .git/info/exclude
   job.py new   <factory_dir> <job-id> <title>          create jobs/<id>/job.json
   job.py to    <job_dir> <stage>                        move the job to a stage
-  job.py to    <job_dir> <ticket> <stage> [--accept-checkout]
-                                                        move a ticket to a stage
+  job.py to    <job_dir> <ticket> <stage>              move a ticket to a stage
   job.py set   <job_dir> <path>=<json> [<path>=<json> ...]
   job.py push  <job_dir> <path>=<json>                  append to a list
   job.py show  <job_dir>                                print job.json
@@ -16,29 +15,33 @@
 
   job     research    questions.md
           interview   research.md, unless path.end is "map"
-          spec        interview.md with `## Intent` and `## Path`, unless path.short or path.from is "spec"
+          spec        interview.md with `## Intent` and `## Path`, unless path.from is "spec", or path.short
+                      and sort.py prints `short: allowed` for the job's `repos`
           gate        spec-lint.py passes; no gate.md yet
           go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
           tickets     as go, and go.md names every `spec-N` of the spec; only a short job with
                       no `spec-N` and no ONE-WAY mark needs no go.md
-          done        every ticket is merged; retro.md. A job with path.end stops earlier, with no ticket
-                      and no retro: `research` needs research.md; `prototype` needs interview.md;
+          done        every ticket is merged, or passed in a repo with no remote; retro.md. A job with
+                      path.end and no ticket stops earlier, with no retro: `research` needs research.md; `prototype` needs interview.md;
                       `design` needs what go needs, and go.md's answer to every `spec-N`; `map` needs a
                       map.md with nothing under `## Open` and `## Not yet clear` and a line under `## Route`
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
           checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
-                      CHECKOUT: SAME for the builder turns since the last check (--accept-checkout: the
-                      human said the changes are theirs)
+                      CHECKOUT: SAME for the builder turns since the last check. Changes the human says
+                      are theirs are accepted with `checkout-guard.py accept`, a command of its own so
+                      that the host can ask the human, and are listed in the ticket's `acceptedCheckout`
           review      no builder turn is unchecked; the last checks-N.md is RESULT: GREEN at the worktree's HEAD
           passed      as review, and the last round has review-code.md and a file for every lens in the
                       ticket's `lenses`, each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD
-          pushed      the PR number is recorded; no other ticket is at build, checks, review or needs-human
+          pushed      as passed, so a CI fix is checked and reviewed again; the PR number is recorded; at
+                      the first push, no other ticket is at build, checks, review or needs-human
           ready       the PR number is recorded; ready.py prints READY (job.py runs it and prints its reasons)
-          merged      the PR number is recorded
+          merged      the ticket is at pushed or ready (job.py cannot see the forge: the orchestrator checks it)
   `stopped` (job), `waiting` (ticket) and `needs-human` (both) need no evidence.
 
-`set` and `push` never change a stage; a ticket they add starts at `waiting`.
+`set` and `push` never change a stage; a ticket they add starts at `waiting`. A job or ticket id is letters,
+digits, `.`, `_` and `-`, so it cannot name a folder outside the job.
 <path> is dotted; a ticket is addressed by id: tickets.t1.slices=2.
 A value that is not valid JSON is stored as a string. Every write sets "updated".
 """
@@ -47,6 +50,7 @@ import glob, json, os, re, subprocess, sys, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOB_STAGES = ("queued", "research", "interview", "spec", "gate", "go", "tickets", "done", "stopped", "needs-human")
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
+ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENDS = ("research", "design", "prototype", "map")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
@@ -135,7 +139,8 @@ def gate_ran(job_dir):
 def choices_answered(job_dir):
     spec, go = text(os.path.join(job_dir, "spec.md")), text(os.path.join(job_dir, "go.md"))
     choices = sorted(set(re.findall(r"\bspec-\d+\b", spec)), key=lambda c: int(c.split("-")[1]))
-    return [f"{c} has no answer in go.md. Ask it and record the answer" for c in choices if not re.search(rf"\b{c}\b", go)]
+    return [f"{c} has no `{c}: <answer>` line in go.md. Ask it and record the answer"
+            for c in choices if not re.search(rf"\b{c}\b[*_`]*\s*:\s*\S", go)]
 
 def go_answered(job_dir, job):
     spec = text(os.path.join(job_dir, "spec.md"))
@@ -145,6 +150,26 @@ def go_answered(job_dir, job):
             return []
         return ["go.md is missing. Ask the Go questions and record each answer in it"]
     return choices_answered(job_dir)
+
+def short_allowed(job_dir, job):
+    repos = as_list(job.get("repos"))
+    if not repos:
+        return ["`repos` is not recorded. Set repos to the job's repos, so that sort.py can check the short path"]
+    found = run("sort.py", os.path.dirname(os.path.dirname(os.path.abspath(job_dir))), *repos)
+    if found.returncode == 0:
+        return []
+    lines = [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")] or [(found.stderr or found.stdout).strip()]
+    return [f"the short path is not allowed: {l}" for l in lines] + ["Set path.short=false and take the normal path"]
+
+def as_list(value):
+    """A list from job.json, which may hold text such as "none" or "t1, t2" where a list belongs."""
+    if isinstance(value, str):
+        value = re.split(r"[,\s]+", value.strip())
+    return [v for v in value or [] if isinstance(v, str) and v and v.lower() != "none"]
+
+def has_remote(wt):
+    found = subprocess.run(["git", "-C", wt, "remote"], capture_output=True, text=True)
+    return found.returncode != 0 or bool(found.stdout.strip())
 
 def map_problems(job_dir):
     """A map is done when no question is open, nothing is unclear and the route is written."""
@@ -173,8 +198,10 @@ def job_problems(job_dir, job, stage):
         return [] if has("research.md") else ["research.md is missing. Spawn the researcher"]
     if stage == "spec":
         path = job.get("path", {})
-        if path.get("short") or path.get("from") == "spec":
+        if path.get("from") == "spec":
             return []
+        if path.get("short"):
+            return short_allowed(job_dir, job)
         notes = text(os.path.join(job_dir, "interview.md"))
         return [f"interview.md has no `{h}` section. Finish the interview" for h in ("## Intent", "## Path")
                 if not re.search(rf"^{h}\b", notes, re.MULTILINE)]
@@ -185,7 +212,7 @@ def job_problems(job_dir, job, stage):
     if stage == "tickets":
         return lint(job_dir) + gate_ran(job_dir) + go_answered(job_dir, job)
     if stage == "done":
-        end = job.get("path", {}).get("end")
+        end = job.get("path", {}).get("end") if not job.get("tickets") else None
         if end == "research":
             return [] if has("research.md") else ["research.md is missing. Spawn the researcher"]
         if end == "prototype":
@@ -196,11 +223,12 @@ def job_problems(job_dir, job, stage):
             return map_problems(job_dir)
         if end:
             return [f"path.end is {end!r}. It is one of {', '.join(ENDS)}, or not set"]
-        open_ = [t.get("id") for t in job.get("tickets", []) if t.get("stage") != "merged"]
+        open_ = [t.get("id") for t in job.get("tickets", []) if t.get("stage") != "merged"
+                 and not (t.get("stage") == "passed" and os.path.isdir(t.get("worktree") or "") and not has_remote(t["worktree"]))]
         if not job.get("tickets"):
             return ["the job has no ticket"]
         if open_:
-            return [f"{', '.join(open_)} not merged. Finish every ticket first"]
+            return [f"{', '.join(open_)} not merged (or passed, in a repo with no remote). Finish every ticket first"]
         return [] if has("retro.md") else ["retro.md is missing. Run the retro first (references/retro.md)"]
     return []
 
@@ -209,35 +237,48 @@ def head(wt):
     return found.stdout.strip() if found.returncode == 0 else ""
 
 def same_commit(sha, full):
-    return bool(sha) and bool(full) and full.startswith(sha)
+    return bool(re.fullmatch(r"[0-9a-f]{7,40}", sha or "")) and bool(full) and full.startswith(sha)
 
 def main_checkout(wt):
     found = subprocess.run(["git", "-C", wt, "worktree", "list", "--porcelain"], capture_output=True, text=True)
     lines = found.stdout.splitlines() if found.returncode == 0 else []
     return lines[0][len("worktree "):] if lines and lines[0].startswith("worktree ") else ""
 
-def checkout_problems(ticket, ticket_dir, accept):
+def last_checks(ticket, ticket_dir):
+    """(path, first line, True when it ran at the worktree's HEAD) of the last checks file, or None."""
+    path = last(ticket_dir, "checks-*.md", r"checks-(\d+)\.md$")
+    if path is None:
+        return None
+    found = re.search(r"^# Checks at (\S+)", text(path), re.MULTILINE)
+    return path, first_line(path), bool(found) and same_commit(found.group(1), head(ticket.get("worktree") or ""))
+
+def checkout_problems(ticket, ticket_dir):
     """The builder's turns since the last clean check left the main checkout as it was."""
-    state = os.path.join(ticket_dir, "checkout.json")
+    tid, state = ticket.get("id"), os.path.join(ticket_dir, "checkout.json")
+    guard = os.path.join(HERE, "checkout-guard.py")
+    repo = main_checkout(ticket.get("worktree") or "")
+    run_accept = f"On their yes run `python3 {guard} accept {repo} {state}`, a command of its own so that the host can ask them, then this again"
+    ask = f"Ask the human whether that change is theirs. {run_accept}"
     if not os.path.exists(state):
-        if ticket.get("stage") != "waiting":
+        checks = last_checks(ticket, ticket_dir)
+        if (checks and checks[2]) or (checks is None and ticket.get("stage") == "checks"):
             return []  # no builder turn since the last check
-        return [f"the ticket was never at `build`. Start every builder turn with `to {ticket.get('id')} build`"]
-    if accept:
-        return []
-    found = run("checkout-guard.py", "check", main_checkout(ticket.get("worktree", "")), state)
+        if ticket.get("stage") == "waiting":
+            return [f"the ticket was never at `build`. Start every builder turn with `to {tid} build`"]
+        return [f"the worktree changed since the last checks and no snapshot covers that builder turn: every builder turn starts with `to {tid} build`",
+                f"Ask the human whether the main checkout is as they left it. {run_accept}"]
+    found = run("checkout-guard.py", "check", repo, state)
     if found.returncode == 0:
         return []
     lines = [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")] or [(found.stderr or found.stdout).strip()]
-    return [f"the main checkout changed during the build: {l}" for l in lines] + [
-        "Ask the human whether these changes are theirs; when they are, run this again with --accept-checkout"]
+    return [f"the main checkout changed during the build: {l}" for l in lines] + [ask]
 
 def review_problems(job, ticket, ticket_dir):
     round_dir = last(ticket_dir, "round-*", r"round-(\d+)$")
     if round_dir is None:
         return ["no review round. Run the round"]
     lenses = {"code"} | {os.path.basename(p)[len("review-"):-len(".md")] for p in glob.glob(os.path.join(round_dir, "review-*.md"))}
-    lenses |= set(ticket.get("lenses") or [])
+    lenses |= set(as_list(ticket.get("lenses")))
     problems, at = [], head(ticket.get("worktree", ""))
     for lens in sorted(lenses):
         name = f"{os.path.basename(round_dir)}/review-{lens}.md"
@@ -252,7 +293,7 @@ def review_problems(job, ticket, ticket_dir):
                 problems.append(f"{name} reviewed {sha[:7] or 'no commit'}, and the worktree is at {at[:7]}. Run a new round")
     return problems
 
-def ticket_problems(job_dir, job, ticket, stage, accept):
+def ticket_problems(job_dir, job, ticket, stage):
     tid = ticket.get("id")
     ticket_dir = os.path.join(job_dir, "tickets", tid)
     if stage in ("waiting", "needs-human"):
@@ -261,38 +302,43 @@ def ticket_problems(job_dir, job, ticket, stage, accept):
         return [f"the job is at `{job.get('stage')}`, not `tickets`. Move the job first: `to tickets`"]
     pr = (ticket.get("pr") or {}).get("number")
     no_pr = [] if pr else [f"no PR number is recorded. Set tickets.{tid}.pr after the push"]
+    no_wt = [] if os.path.isdir(ticket.get("worktree") or "") else [
+        f"the worktree {ticket.get('worktree') or '(not recorded)'} does not exist. Make it and set tickets.{tid}.worktree"]
     if stage == "build":
         problems = lint(job_dir)
         stages = {t.get("id"): t.get("stage") for t in job.get("tickets", [])}
-        problems += [f"{a} is `{stages.get(a, 'unknown')}`, not merged. {tid} waits for it" for a in ticket.get("after") or []
+        problems += [f"{a} is `{stages.get(a, 'unknown')}`, not merged. {tid} waits for it" for a in as_list(ticket.get("after"))
                      if stages.get(a) != "merged"]
-        if not os.path.isdir(ticket.get("worktree") or ""):
-            problems.append(f"the worktree {ticket.get('worktree') or '(not recorded)'} does not exist. Make it and set tickets.{tid}.worktree")
-        return problems
+        return problems + no_wt
+    if stage != "merged" and no_wt:
+        return no_wt
     if stage == "checks":
         slices, build = ticket.get("slices"), text(os.path.join(ticket_dir, "build.md"))
         if not isinstance(slices, int) or slices < 1:
             return [f"the slice count is not recorded. Set tickets.{tid}.slices"]
         missing = [str(n) for n in range(1, slices + 1) if not re.search(rf"^## Slice {n}\b", build, re.MULTILINE)]
         problems = [f"build.md has no `## Slice {', '.join(missing)}` section. Spawn the builder again"] if missing else []
-        return problems + checkout_problems(ticket, ticket_dir, accept)
-    if stage in ("review", "passed"):
+        return problems + checkout_problems(ticket, ticket_dir)
+    if stage in ("review", "passed", "pushed"):
         if os.path.exists(os.path.join(ticket_dir, "checkout.json")):
             return [f"the builder's last turn is not checked. Run `to {tid} checks` first"]
-        path = last(ticket_dir, "checks-*.md", r"checks-(\d+)\.md$")
-        if path is None:
+        checks = last_checks(ticket, ticket_dir)
+        if checks is None:
             return ["no checks file. Run the checks"]
-        name, body = os.path.basename(path), text(path)
-        if first_line(path) != "RESULT: GREEN":
-            return [f"{name} is `{first_line(path)}`, not RESULT: GREEN"]
-        at, found = head(ticket.get("worktree", "")), re.search(r"^# Checks at (\S+)", body, re.MULTILINE)
-        if not found or not same_commit(found.group(1), at):
-            return [f"{name} ran at {found.group(1) if found else 'no commit'}, and the worktree is at {at[:7]}. Run the checks again"]
-        return review_problems(job, ticket, ticket_dir) if stage == "passed" else []
-    if stage == "pushed":
-        busy = [f"{t.get('id')} is `{t.get('stage')}`" for t in job.get("tickets", [])
-                if t.get("id") != tid and t.get("stage") in ("build", "checks", "review", "needs-human")]
-        return no_pr + ([f"{', '.join(busy)}. Every ticket built with {tid} passes before the first push"] if busy else [])
+        name = os.path.basename(checks[0])
+        if checks[1] != "RESULT: GREEN":
+            return [f"{name} is `{checks[1]}`, not RESULT: GREEN"]
+        if not checks[2]:
+            return [f"{name} did not run at the worktree's HEAD ({head(ticket.get('worktree') or '')[:7]}). Run the checks again"]
+        if stage == "review":
+            return []
+        problems = review_problems(job, ticket, ticket_dir)
+        if stage == "passed":
+            return problems
+        busy = [] if ticket.get("pushes") else [
+            f"{t.get('id')} is `{t.get('stage')}`" for t in job.get("tickets", [])
+            if t.get("id") != tid and t.get("stage") in ("build", "checks", "review", "needs-human")]
+        return problems + no_pr + ([f"{', '.join(busy)}. Every ticket built with {tid} passes before the first push"] if busy else [])
     if stage == "ready":
         if no_pr or not ticket.get("base"):
             return no_pr + ([] if ticket.get("base") else [f"the base is not recorded. Set tickets.{tid}.base to BASE_REF"])
@@ -301,13 +347,13 @@ def ticket_problems(job_dir, job, ticket, stage, accept):
             return []
         return [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")] or [(found.stderr or found.stdout).strip()]
     if stage == "merged":
+        if ticket.get("stage") not in ("pushed", "ready", "merged"):
+            return [f"{tid} is `{ticket.get('stage')}`. Only a pushed or ready ticket whose PR the forge shows as merged moves to merged"]
         return no_pr
     return []
 
 def move(job_dir, args):
-    """job.py to <job_dir> [<ticket>] <stage> [--accept-checkout]. Returns the exit code."""
-    accept = "--accept-checkout" in args
-    args = [a for a in args if a != "--accept-checkout"]
+    """job.py to <job_dir> [<ticket>] <stage>. Returns the exit code."""
     if len(args) not in (1, 2):
         raise SystemExit(__doc__)
     job = load(job_dir)
@@ -317,10 +363,10 @@ def move(job_dir, args):
     else:
         who, stage, known = args[0], args[1], TICKET_STAGES
         holder = next((t for t in job.get("tickets", []) if t.get("id") == who), None)
-        if holder is None:
+        if holder is None or not ID.match(who):
             print(f"job.py: no ticket {who!r} in job.json", file=sys.stderr)
             return 2
-        problems = ticket_problems(job_dir, job, holder, stage, accept) if stage in known else []
+        problems = ticket_problems(job_dir, job, holder, stage) if stage in known else []
     if stage not in known:
         print(f"job.py: {stage!r} is not a stage of a {'job' if who == 'job' else 'ticket'}: {', '.join(known)}", file=sys.stderr)
         return 2
@@ -338,7 +384,15 @@ def move(job_dir, args):
                 print(f"NOT MOVED: {who} {stage}\n- checkout-guard.py could not take the snapshot: {(taken.stderr or taken.stdout).strip()}")
                 return 1
         if stage == "checks" and os.path.exists(state):
+            try:
+                accepted = json.loads(text(state)).get("accepted") or []
+            except ValueError:
+                accepted = []
+            if accepted:
+                holder["acceptedCheckout"] = (holder.get("acceptedCheckout") or []) + accepted
             os.remove(state)
+        if stage == "pushed" and holder.get("stage") != "pushed":
+            holder["pushes"] = (holder.get("pushes") or 0) + 1
     holder["stage"] = stage
     save(job_dir, job)
     print(f"MOVED: {who} {stage}")
@@ -359,6 +413,8 @@ def keep_stages(job, before):
         if tid in tickets:
             if ticket.get("stage") != tickets[tid]:
                 raise SystemExit(f"job.py: set cannot change a stage. Use `job.py to <job_dir> {tid} <stage>`")
+        elif not ID.match(str(tid)):
+            raise SystemExit(f"job.py: ticket id {tid!r} is not letters, digits, `.`, `_` or `-`")
         elif ticket.setdefault("stage", "waiting") != "waiting":
             raise SystemExit(f"job.py: a new ticket starts at `waiting`. Use `job.py to <job_dir> {tid} <stage>` after")
 
@@ -389,6 +445,8 @@ def main(argv):
         return
     if cmd == "new":
         factory_dir, job_id, title = where, argv[3], " ".join(argv[4:])
+        if not ID.match(job_id):
+            raise SystemExit(f"job.py: job id {job_id!r} is not letters, digits, `.`, `_` or `-`")
         job_dir = os.path.join(factory_dir, "jobs", job_id)
         if os.path.exists(os.path.join(job_dir, "job.json")):
             raise SystemExit(f"job exists: {job_id}")

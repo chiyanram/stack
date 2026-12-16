@@ -10,6 +10,6 @@ Write exactly these sections:
   - `forge:` (github or gitlab, from `git remote get-url origin`, or `no remote`), `owner/name:`, `base:`, `worktree setup:` (files to copy, setup command), `profiled at:` (short SHA of the base).
   - `stack:` as `stack: java=25, micronaut=5.2.9, …` with each tool `REFS/stack/index.md` lists, read from the build or lock files, or `unknown`; leave out tools the repo does not use. Also `telemetry` (`otel` when `host.json` has `"telemetryMode": "OpenTelemetry"`, `agent` when the app settings set `APPLICATIONINSIGHTS_ENABLE_AGENT=true`, else `host`) and `metrics-api` (`micrometer` or `otel`).
   - `guardrails:` the checks that run in the full gate, from this list: `spotless`, `checkstyle`, `pmd`, `archunit`, `errorprone`, `nullaway`, `testlayout`, `pitest`, `locking`, `dependency-analysis`, `openapi`, `oasdiff` (also `openapi spec:` with its path), `golden`; or `none`.
-  - `commit convention:`, `branch pattern:` (placeholders `<key>`, `<job>`, `<ticket>`, `<slug>`; default `factory/<job>-<ticket>`), `changelog:` (a file or `none`), `review guard: 20`, `tiny diff: 2 files, 50 lines`.
+  - `commit convention:`, `branch pattern:` (placeholders `<key>`, `<job>`, `<ticket>`, `<slug>`; default `factory/<job>-<ticket>`), `changelog:` (a file or `none`), `tiny diff: 2 files, 50 lines`.
   - `stack warnings:` each unsupported combination from `REFS/stack/index.md` the repo has, or `none`.
 - `## Overrides (human)`: kept as it was, or empty. Its values win over every other section.

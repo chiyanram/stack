@@ -31,7 +31,7 @@ The mark that a Feature has a Job, so that no second session starts the same wor
 _Avoid_: lock
 
 **Short path**:
-The path of a small, clear Job: no Research, no Interview and no Go. The orchestrator offers it; the human accepts it.
+The path of a small, clear Job: no Research and no Interview, and no Go when nothing is to be asked. The orchestrator offers it; the human accepts it.
 _Avoid_: oneshot, tiny lane
 
 **Path**:

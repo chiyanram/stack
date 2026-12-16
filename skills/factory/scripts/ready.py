@@ -8,7 +8,8 @@ It escalates when:
   - the last review round is missing, or a review in it is not PASS
   - the patch changed after review: the patch-id of BASE...<Reviewed SHA> differs from BASE...HEAD
   - the last checks file is not GREEN
-  - a `## Round N` section of the build log says a finding was declined
+  - the build log says a finding was declined, in any section but `## Slice N` and `## Noticed, not touched`
+    (a review round, a CI round, a rework)
 
 Prints READY or ESCALATE on the first line, then one `- <reason>` line per reason. job.py runs it when a
 ticket moves to `ready`.
@@ -23,7 +24,7 @@ import sys
 
 CHOICE = re.compile(r"^## Choice ([a-z]+-\d+)", re.MULTILINE)
 SPEC_CHOICE = re.compile(r"\bspec-\d+\b")
-DECLINED = re.compile(r"\bdeclined?\b", re.IGNORECASE)
+DECLINED = re.compile(r"\bdeclin(e|ed|es|ing)\b", re.IGNORECASE)
 
 
 class Undecidable(Exception):
@@ -68,8 +69,8 @@ def unanswered_choices(job_dir, ticket_dir):
         if path.endswith("spec.md"):
             found += [c for c in SPEC_CHOICE.findall(read(path)) if c not in found]
         for choice in found:
-            if not re.search(rf"\b{re.escape(choice)}\b", go):
-                reasons.append(f"Choice {choice} ({os.path.basename(path)}) has no answer in go.md")
+            if not re.search(rf"\b{re.escape(choice)}\b[*_`]*\s*:\s*\S", go):
+                reasons.append(f"Choice {choice} ({os.path.basename(path)}) has no `{choice}: <answer>` line in go.md")
     return reasons
 
 
@@ -116,7 +117,7 @@ def declined_reasons(ticket_dir):
     reasons, in_round = [], False
     for line in read(path).splitlines():
         if line.startswith("## "):
-            in_round = line.startswith("## Round")
+            in_round = not re.match(r"## (Slice\b|Noticed\b)", line)
         elif in_round and DECLINED.search(line):
             reasons.append(f"a finding was declined: {line.strip()[:120]}")
     return reasons
@@ -139,6 +140,9 @@ def main(argv=None):
     parser.add_argument("--base", required=True, help="BASE_REF")
     args = parser.parse_args(argv)
     try:
+        if args.base.startswith("-"):
+            raise Undecidable(f"{args.base!r} is not a base ref")
+        git(args.wt, "rev-parse", "--verify", "--quiet", "--end-of-options", args.base + "^{commit}")
         reasons = decide(args.job_dir, args.ticket_dir, args.wt, args.base)
     except Undecidable as error:
         print(f"ready: {error}", file=sys.stderr)

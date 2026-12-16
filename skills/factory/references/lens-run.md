@@ -8,4 +8,4 @@ Prove the built change in the running service.
 
 A step whose result differs is a finding with proof `ran`. A step that cannot run (a missing tool, Docker down) is a `## Choice run-N` that cites the command that proves it and its output: the human fixes the machine or accepts the step as not run. A step `go.md` already accepts as not run is written `not run: accepted (run-N)` and does not block.
 
-Write `## Steps` first: each step with its slice, its command and the last lines of its output. A finding names the step and the Then it breaks, in place of `file:line`.
+Write `## Steps` right after the `VERDICT:` and `Reviewed:` lines: each step with its slice, its command and the last lines of its output. A finding names the step and the Then it breaks, in place of `file:line`.

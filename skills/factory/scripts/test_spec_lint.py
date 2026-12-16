@@ -201,6 +201,18 @@ class SpecLintTest(unittest.TestCase):
         spec = SPEC.replace("## Choices", "```java\nvoid reserve(BookId id);\n```\n\n## Choices")
         self.assert_fails(self.lint(spec), "a `java` code block")
 
+    def test_a_ticket_needs_the_word_after_itself(self):
+        self.assert_fails(self.lint(SPEC.replace(" after: none", " Thereafter: nothing.")), "ticket t1 has no `after:` line")
+
+    def test_code_in_a_block_with_no_language_fails(self):
+        spec = SPEC.replace("## Choices", "```\nvoid reserve(BookId id);\n```\n\n## Choices")
+        self.assert_fails(self.lint(spec), "code block")
+
+    def test_a_media_type_is_not_a_path(self):
+        spec = SPEC.replace("- POST /books/{id}/reservations", "- POST /books/{id}/reservations takes application/vnd.api+json and answers text/x.csv")
+        result = self.lint(spec)
+        self.assertEqual((result.returncode, result.stdout), (0, "LINT: PASS\n"), result.stderr)
+
     def test_a_link_and_a_default_source_file_are_not_paths(self):
         spec = SPEC.replace("from research.md Q2", "from config/queue.yml")
         spec = spec.replace("- Email reminders, assumed.", "- Email reminders (https://example.com/docs/queues.html), assumed.")

@@ -13,7 +13,8 @@ gate's question and the human's.
   - no slice follows a ONE-WAY slice of the same ticket unless it is one-way too
   - every item under `## Defaults` is marked `from <source>` or `assumed`
   - with a design: every ticket has an `after:` line, and the design has a `Rejected shape:` line per ticket
-  - the spec holds no file path and no code block, outside `## Defaults` (a source may be a file)
+  - the spec holds no file path and no code block (a block with no language counts when a line reads as
+    code), outside `## Defaults` (a source may be a file)
     and a short job's `## Slices`
 
 Prints `LINT: PASS`, or `LINT: FAIL` and one `- <file>: <problem>. <fix>` line per problem.
@@ -33,7 +34,8 @@ SLICE_START = re.compile(r"^[\s#>*\-]*Slice\s+(\d+)\b", re.IGNORECASE)
 TICKET_START = re.compile(r"^[\s#>*\-`]*t(\d+)\b")
 ITEM_START = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
-PATH = re.compile(r"(?<![\w/:.-])(?:[\w.-]+/)+[\w-][\w.-]*\.[A-Za-z]{1,5}\b")
+CODE_LINE = re.compile(r"[;{}]\s*$|^\s*(import|package|class|def|function|public|private|const|let|var|return)\b|=>|\)\s*\{")
+PATH = re.compile(r"(?<![\w/:.+-])(?!(?:application|audio|font|image|message|model|multipart|text|video)/)(?:[\w.-]+/)+[\w-][\w.-]*\.[A-Za-z]{1,5}\b(?![+\w])")
 
 
 def sections(text):
@@ -156,7 +158,7 @@ def lint_tickets(spec_parts, design_text):
     if not found:
         return [f"{SPEC}: no ticket under `## Tickets`. Start each ticket with `t1`, `t2` …"]
     problems = [f"{SPEC}: ticket t{number} has no `after:` line. Add `after: none` or the tickets that merge first"
-                for number, body in found if not any("after:" in line for line in body)]
+                for number, body in found if not any(re.search(r"(?<![\w-])after:", line) for line in body)]
     shapes = len(re.findall(r"Rejected shape:", design_text))
     if shapes < len(found):
         problems.append(f"{DESIGN}: {shapes} `Rejected shape:` line(s) for {len(found)} ticket(s). Add one per ticket: the other design you weighed and why")
@@ -165,10 +167,14 @@ def lint_tickets(spec_parts, design_text):
 
 def lint_no_code(spec_text, short):
     """The spec is behaviour only: file paths and code belong in the design."""
-    problems, fenced, heading = [], False, ""
+    problems, fenced, heading, untagged = [], False, "", False
     for n, line in enumerate(spec_text.splitlines(), 1):
         fence = FENCE.match(line)
+        if fenced and untagged and not fence and CODE_LINE.search(line):
+            problems.append(f"{SPEC}:{n}: a code block with no language. Move code to {DESIGN}")
+            untagged = False
         if fence:
+            untagged = not fenced and fence.group(2) == ""
             if not fenced and fence.group(2).lower() not in PROSE_FENCES:
                 problems.append(f"{SPEC}:{n}: a `{fence.group(2)}` code block. Move code to {DESIGN}")
             fenced = not fenced

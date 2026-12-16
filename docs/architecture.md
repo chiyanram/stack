@@ -138,7 +138,7 @@ The skill and agent text name no host tool; files carry every hand-off, so eithe
 ## How it grows
 
 The retro step proposes changes after each job: a finding with evidence in the job, fixed at the highest level that
-works, and routed to the kit, a ticket for the human's tracker or the human's gotchas file. A job is done only
+works, and routed to the kit, a ticket for the human's tracker or the human's gotchas file. A job that builds is done only
 when its retro is written. Each accepted finding is also one line in `~/.factory/lessons.md`, which lists the jobs
 that showed it, so a finding that keeps coming back is visible across jobs and repos. The human applies the changes;
 the kit never edits itself. A rule is added only when jobs showed it was needed, and deleted when no job needs it.

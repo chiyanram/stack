@@ -68,13 +68,14 @@ class RunChecksTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("AC-n that no test or check cites: AC-2", text)
 
-    def test_red_when_an_ac_is_cited_only_in_an_untracked_file(self):
-        self.write("src/test/HoldTest.java", "// AC-1 — should hold a book when it is out\n")
-        self.commit()
-        self.write("build/test-results/old.xml", "AC-2 — should refuse a second hold\n")
-        code, text = self.run_checks("true")
+    def test_red_before_any_command_when_the_worktree_is_not_the_commit(self):
+        self.write("src/test/NewTest.java", "// not committed\n")
+        code, text = self.run_checks("touch ran")
         self.assertEqual(code, 1)
-        self.assertIn("AC-n that no test or check cites: AC-2", text)
+        self.assertTrue(text.startswith("RESULT: RED"))
+        self.assertFalse(os.path.exists(os.path.join(self.wt, "ran")))
+        self.assertIn("uncommitted or untracked files", text)
+        self.assertIn("NewTest.java", text)
 
     def test_a_check_file_with_no_test_in_its_path_counts(self):
         self.write("src/test/HoldTest.java", "// AC-1 — should hold a book when it is out\n")

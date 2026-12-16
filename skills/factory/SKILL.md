@@ -49,7 +49,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 
 1. **Input.** Read the input in full. A Jira key: fetch the issue and its comments with the Atlassian MCP. A link: fetch it and list it under `## Sources`. Write `feature.md`: the input verbatim, then `## Sources`.
 2. **Repos.** The work repo is `HOME`, unless the input touches another repo: then follow [multi-repo.md](multi-repo.md). For each repo with no `FACTORY/repos/<repo>.md`, write its profile yourself ([references/profile.md](references/profile.md)).
-3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts.
+3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts, then set `repos` to the job's repo names.
 4. **Sort.** First the end. A job ends at the merge, unless the human asked for less: `research` (how today's code works), `design` (a spec and a design, to hand on or to build later) or `prototype` (throwaway code that answers one question). Record it in `path.end` and say it in your one line. Such a job takes the normal path. When the human asks for more after it ended, set `path.end=null` and go on from that step.
 
    Then run `python3 SKILL_DIR/scripts/sort.py FACTORY <repo> ...` with the job's repos, decide one, and tell the human which and why in one line:
@@ -75,7 +75,7 @@ A stop is a question you ask in this chat, never a command the human must type. 
 - **The answer** can be "yes" (take your recommendation), an option (`b`), or free text. Free text that changes a Choice: restate it in one line and confirm before you act.
 - **Not a yes:** "sure, I guess", "whatever you think", "looks fine?". Ask again, naming what is still open.
 - **One-way Choices and the push** are each asked alone. A "yes all" never covers them.
-- Record each answer in `go.md` (Go) or the stop's file as it comes, so a new session can resume.
+- Record each answer in `go.md` (Go) or the stop's file as it comes, so a new session can resume. A Choice's answer is a line of its own, `<id>: <answer>` (`spec-2: b`): `JOB` reads it.
 
 ## `/factory go <job>`
 
@@ -87,6 +87,7 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 | `awaiting-go` | write `go.md`: each Choice with its answer, and "accepted recommendation" where none was named. An answer that differs from the recommendation changes the spec: rewrite it (step 7), then step 9 again, with step 8 first when the gate has not run. Otherwise start the tickets |
 | `awaiting-slice` | spawn the ticket's builder for the next slice only |
 | `awaiting-push` | push and open the PR ([ship.md](ship.md)) |
+| none: the job ended at its `path.end` | set `path.end=null` and go on from that step (step 4) |
 | `needs-human` with a Choice | write the answer to `go.md`; for a `build-N` Choice resume the builder; for a reviewer Choice run the next round and reset `roundLimit` to `round + 2` |
 
 ## Tickets
@@ -103,7 +104,7 @@ From Go to a reviewed ticket: [tickets.md](tickets.md). Read it before you start
 ## Rules
 
 - **One writer per file.** [job-files.md](job-files.md) names the files the agents and scripts write. Every other job file is yours, and job state goes through `JOB`. An agent writes only its own file; the builder also changes code in its worktree.
-- **Verdicts are first lines.** Read only the first line of a review or the gate to pick the next step. A malformed first line: spawn that agent again. Never guess a verdict.
+- **Verdicts are first lines.** Read only the first line of a review to pick the next step. A malformed first line: spawn that agent again. Never guess a verdict.
 - **Precedence.** `go.md` > `interview.md` > `spec.md` and `design.md` > `research.md`. The later artifact wins; live code beats any summary.
 - **Choices are the human's.** A Choice is added scope, changed behaviour, an accepted risk, a one-way step, or a pick between real options. Its id names its source: `spec-1`, `build-1`, `code-1`. Write it with options and your recommendation; never settle it yourself.
 - **Hands off the code.** You never edit a ticket's worktree, never push without the human's yes in this conversation, and never merge.

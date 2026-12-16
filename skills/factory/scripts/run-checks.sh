@@ -7,12 +7,21 @@
 # Exit 0 only when every command passed and every AC-n is cited.
 # Exit 2 (RESULT: BLOCKED) when a command could not run at all (exit 126 or 127: not executable or not found):
 # a tool that did not run is never reported as clean or as a code failure.
+# Exit 1 (RESULT: RED), before any command runs, when the worktree has uncommitted or untracked files: the
+# result would be stamped with a commit that is not what ran, and the builder is the one who commits.
 set -u
 WT=$1; OUT=$2; SPEC=$3; shift 3
 [ "${1:-}" = "--" ] && shift
 fail=0
 blocked=0
 SHA=$(git -C "$WT" rev-parse --short HEAD)
+dirty=$(git -C "$WT" status --porcelain | head -n 5)
+if [ -n "$dirty" ]; then
+  { echo 'RESULT: RED'; echo; echo "# Checks at $SHA"; echo
+    echo "The worktree has uncommitted or untracked files, so the checks would not test this commit. Commit or remove them:"
+    echo; echo '```'; echo "$dirty"; echo '```'; } > "$OUT"
+  exit 1
+fi
 {
   echo "# Checks at $SHA"
   echo

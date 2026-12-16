@@ -10,6 +10,7 @@
   --profile                the repo profile; its `stack:` line gives the versions
   --lens                   keep only rules with this lens (default: all)
   --stack                  versions decided in the job, over the profile's (a new repo has no build file yet)
+  --out                    a rules.md or rules-<name>.md inside a .factory folder; no other file is written
 
 A rule applies when its pack's `Load when:` globs match a file, its `[lens: …]` is the lens asked for,
 and every condition in its `[applies: …]` holds for the profile's `stack:` line. A condition on a tool
@@ -229,7 +230,7 @@ def render(chosen, rules, notes, unknown, built, lens, stack_missing):
     return "\n".join(out) + "\n"
 
 
-def main(argv=None):
+def main(argv=None, stack_dir=STACK_DIR, standards_dir=None):
     parser = argparse.ArgumentParser(description="Select the stack-pack rules for one change.")
     parser.add_argument("--profile")
     source = parser.add_mutually_exclusive_group(required=True)
@@ -240,9 +241,10 @@ def main(argv=None):
     parser.add_argument("--lens", default="all", choices=LENSES + ("all",))
     parser.add_argument("--stack", default="")
     parser.add_argument("--out")
-    parser.add_argument("--stack-dir", default=STACK_DIR, help=argparse.SUPPRESS)
-    parser.add_argument("--standards-dir", default=STANDARDS_DIR, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    args.stack_dir, args.standards_dir = stack_dir, STANDARDS_DIR if standards_dir is None else standards_dir
+    if args.out and not (".factory" in os.path.abspath(args.out).split(os.sep) and re.fullmatch(r"rules(-[\w.-]+)?\.md", os.path.basename(args.out))):
+        parser.error("--out writes only rules.md or rules-<name>.md inside a .factory folder")
     if not args.check and not args.profile:
         parser.error("--profile is required")
     try:

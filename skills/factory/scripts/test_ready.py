@@ -25,7 +25,7 @@ class ReadyTest(unittest.TestCase):
         self.git("tag", "base")
         self.reviewed = self.commit_file("a.txt", "base\nchange\n")
         self.write(self.job, "spec.md", "# Spec\n\n## Choice spec-1\n\nRetry limit\n")
-        self.write(self.job, "go.md", "- Go 1 — spec-1 retry limit. Answer: a\n")
+        self.write(self.job, "go.md", "- spec-1: a (retry limit 3)\n")
         self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n")
         self.write(self.ticket, "checks-1.md", "RESULT: GREEN\n")
         self.review("code", "PASS", self.reviewed)
@@ -71,7 +71,7 @@ class ReadyTest(unittest.TestCase):
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice build-1 (build.md) has no answer in go.md", out)
+        self.assertIn("Choice build-1 (build.md) has no `build-1: <answer>` line in go.md", out)
 
     def test_should_escalate_when_a_review_is_not_pass(self):
         self.review("security", "CHANGES", self.reviewed)
@@ -129,7 +129,7 @@ class ReadyTest(unittest.TestCase):
         code, _, err = self.run_ready(base="no-such-ref")
 
         self.assertEqual(code, 2)
-        self.assertIn("ready: git diff", err)
+        self.assertIn("ready: git rev-parse", err)
 
     def test_should_be_ready_with_no_go_file_when_nothing_was_asked(self):
         os.remove(os.path.join(self.job, "go.md"))
@@ -146,7 +146,7 @@ class ReadyTest(unittest.TestCase):
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-1 (spec.md) has no answer in go.md", out)
+        self.assertIn("Choice spec-1 (spec.md) has no `spec-1: <answer>` line in go.md", out)
 
     def test_should_escalate_when_a_spec_choice_written_as_a_list_item_has_no_answer(self):
         self.write(self.job, "spec.md", "# Spec\n\n## Choices\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
@@ -154,8 +154,38 @@ class ReadyTest(unittest.TestCase):
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-2 (spec.md) has no answer in go.md", out)
+        self.assertIn("Choice spec-2 (spec.md) has no `spec-2: <answer>` line in go.md", out)
         self.assertNotIn("spec-1", out)
+
+    def test_should_escalate_when_a_choice_is_named_in_go_but_not_answered(self):
+        self.write(self.job, "go.md", "Open: spec-1, the retry limit.\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Choice spec-1", out)
+
+    def test_should_escalate_when_a_finding_was_declined_in_a_ci_round(self):
+        self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n\n## CI round 1\n\n- the flaky test: declining, it is not ours\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("a finding was declined", out)
+
+    def test_should_refuse_a_base_that_is_an_option(self):
+        target = os.path.join(self.root, "written")
+
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "--job-dir", self.job, "--ticket-dir", self.ticket, "--wt", self.wt, f"--base=--output={target}"],
+            capture_output=True,
+            text=True,
+        )
+        code, err = result.returncode, result.stderr
+
+        self.assertEqual(code, 2)
+        self.assertIn("is not a base ref", err)
+        self.assertFalse(os.path.exists(target))
 
     def test_should_ignore_the_word_declined_outside_a_round_section(self):
         self.write(self.ticket, "build.md", "## Slice 1\n\nAC-2: shouldReturnDeclinedWhenTheCardIsDeclined, the bank declined it.\n")

@@ -1,4 +1,5 @@
 """Tests for checkout-guard.py: run with `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'`."""
+import json
 import os
 import shutil
 import subprocess
@@ -72,6 +73,34 @@ class CheckoutGuardTest(unittest.TestCase):
         result = self.check_after(lambda: self.write(self.repo, "Stray.java", "class Stray {}\n"))
         self.assertEqual(result.returncode, 1)
         self.assertIn("- Stray.java: new or changed", result.stdout)
+
+    def test_a_changed_git_config_or_hook_is_reported(self):
+        result = self.check_after(lambda: self.git(self.wt, "config", "core.hooksPath", "/tmp/hooks"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("- .git/config: git config or hook changed", result.stdout)
+
+        def hook():
+            self.write(os.path.join(self.repo, ".git", "hooks"), "pre-push", "#!/bin/sh\n")
+
+        result = self.check_after(hook)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("- .git/hooks/pre-push: git config or hook changed", result.stdout)
+
+    def test_fsmonitor_in_the_config_does_not_run(self):
+        marker = os.path.join(self.root, "ran")
+        self.git(self.repo, "config", "core.fsmonitor", f"touch {marker}; false")
+        self.assertEqual(self.check_after(lambda: None).returncode, 0)
+        self.assertFalse(os.path.exists(marker))
+
+    def test_accept_records_what_the_human_accepted_and_starts_again_from_there(self):
+        self.check_after(lambda: self.write(self.repo, "a.txt", "stray\n"))
+        result = self.guard("accept")
+        self.assertEqual(result.stdout, "CHECKOUT: ACCEPTED\n- a.txt: new or changed\n")
+        self.assertEqual(self.guard("check").stdout, "CHECKOUT: SAME\n")
+        self.write(self.repo, "b.txt", "stray\n")
+        self.assertEqual(self.guard("accept").stdout, "CHECKOUT: ACCEPTED\n- b.txt: new or changed\n")
+        with open(self.state) as f:
+            self.assertEqual(json.load(f)["accepted"], ["a.txt: new or changed", "b.txt: new or changed"])
 
     def test_a_deleted_file_is_reported(self):
         result = self.check_after(lambda: os.remove(os.path.join(self.repo, "b.txt")))

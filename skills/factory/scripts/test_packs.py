@@ -75,8 +75,13 @@ class PacksTest(unittest.TestCase):
         other = tempfile.mkdtemp()
         profile = os.path.join(other, "profile.md")
         write(profile, "## Factory\n\n- stack: java=unknown, micronaut=unknown\n")
-        out = os.path.join(other, "out.md")
-        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--stack-dir", self.dir, "--standards-dir", tempfile.mkdtemp(), "--out", out]))
+        os.makedirs(os.path.join(other, ".factory"))
+        out = os.path.join(other, ".factory", "rules.md")
+        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--out", out], self.dir, tempfile.mkdtemp()))
+        for bad in (os.path.join(other, "rules.md"), os.path.join(other, ".factory", "job.json")):
+            with self.assertRaises(SystemExit):
+                packs.main(["--profile", profile, "--files", "host.json", "--out", bad], self.dir, tempfile.mkdtemp())
+            self.assertFalse(os.path.exists(bad))
         text = read(out)
         self.assertIn("Micronaut 5 only", text)
         self.assertNotIn("Before Java 24", text)
@@ -115,12 +120,12 @@ class PacksTest(unittest.TestCase):
 
     def test_check_names_the_line_of_a_standard_that_does_not_parse(self):
         standards, profile = tempfile.mkdtemp(), os.path.join(self.dir, "p.md")
-        self.assertEqual(0, packs.main(["--check", "--stack-dir", self.dir, "--standards-dir", standards]))
+        self.assertEqual(0, packs.main(["--check"], self.dir, standards))
         write(os.path.join(standards, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\n- A rule with no lens.\n")
         with self.assertRaises(packs.PackError) as raised:
             packs.load_packs(self.dir, standards)
         self.assertIn("bad.md:5: rule has no [lens: …] tag", str(raised.exception))
-        self.assertEqual(2, packs.main(["--check", "--stack-dir", self.dir, "--standards-dir", standards]))
+        self.assertEqual(2, packs.main(["--check"], self.dir, standards))
 
     def test_the_kit_packs_parse(self):
         self.assertGreater(len(packs.load_packs()), 0)
