@@ -18,7 +18,7 @@ After a round with all PASS:
 
 1. Check the diff: `git -C WT diff --name-only BASE_REF...HEAD`. A file under `.github/workflows/`, `.gitlab-ci.yml` or what it includes → `needs-human`, reason "touches CI config: make this change in your own commit". Stop.
 2. Write `TICKET_DIR/pr.md` (PR body, below).
-3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Manual run` from `09-build.md`, the review verdicts, the checks line, the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?"
+3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Steps` of the last round's `review-run.md` (or "no slice has a manual step"), the review verdicts, the checks line, the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?"
 4. On the human's yes to this question, asked alone (SKILL.md, Stops are questions): `git -C WT push -u origin BRANCH` (the ticket's `branch` in `job.json`). Then `gh pr view --repo <owner/name> BRANCH`: an open PR for the branch is reused; otherwise `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md`. Never `--draft`. Save the number and URL.
 
 ## PR body

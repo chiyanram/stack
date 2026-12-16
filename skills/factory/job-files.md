@@ -43,7 +43,7 @@ A job with one ticket still uses `tickets/t1/`.
       "branch": "factory/003-retry-queue-t1", "worktree": "/abs/export-infra.factory/003-retry-queue-t1",
       "stage": "build", "slice": 1, "slices": 2,
       "round": 0, "roundLimit": 2, "checks": ["GREEN"],
-      "rounds": [{"n": 1, "reviews": {"code": "PASS", "security": "PASS", "observability": "pending"}}],
+      "rounds": [{"n": 1, "reviews": {"code": "PASS", "security": "PASS", "observability": "pending", "run": "pending"}}],
       "ci": [{"n": 1, "sha": "abc123", "result": "red"}],
       "pr": {"number": 412, "url": "https://…", "state": "open"},
       "decision": null } ],

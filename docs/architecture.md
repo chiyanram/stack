@@ -30,9 +30,9 @@ flowchart LR
   F -- PASS --> G{{Go}}
   G --> H[Build a slice]
   H -- next slice --> H
-  H -- last slice: run the service --> J[Checks]
+  H -- last slice --> J[Checks]
   J -- RED --> H
-  J -- GREEN --> K[Review: code, security, observability]
+  J -- GREEN --> K[Review: code, security, observability, run]
   K -- CHANGES --> H
   K -- PASS --> L{{Push}}
   L --> M[CI and ready check]
@@ -56,7 +56,7 @@ reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 | Go | the human | `08-go.md` | `SKILL.md` stops |
 | Build a slice | builder | code in the worktree, `09-build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
 | Checks | orchestrator | `checks-N.md` | `run-checks.sh` |
-| Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `code-review.md`, `security.md`, `observability.md` |
+| Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `code-review.md`, `security.md`, `observability.md`; the `run` lens starts the service and tries each slice's manual step |
 | Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md`, `10-decision.md` | `ship.md` |
 | Retro | orchestrator | `11-retro.md` | `retro.md` |
 

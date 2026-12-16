@@ -29,8 +29,9 @@ never commits. Run it again after you pull a new kit, between jobs, not during o
 2. Answer the interview: one question at a time, each with a recommendation. "yes" takes it. The factory never asks
    what the repo or your machine can answer.
 3. Read the Go page and answer each Choice. One-way items are asked alone. Nothing is built before your yes.
-4. The builder builds every slice and then runs the service and each slice's manual step. To read each slice before the
-   next, say "stop per slice" at Go.
+4. The builder builds every slice. Then the checks run and fresh reviewers judge the branch, one per lens: code,
+   security, observability, and a run of the service against each slice's manual step. To read each slice before
+   the next, say "stop per slice" at Go.
 5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check.
 6. Merge on the forge. The factory never merges. It then writes a retro with what to change; you decide.
 

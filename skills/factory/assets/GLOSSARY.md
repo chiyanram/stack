@@ -56,7 +56,7 @@ _Avoid_: controller, manager
 An agent that judges a Job's build from one point of view and gives one Verdict per Round.
 
 **Lens**:
-The one concern a Reviewer judges: code, security or observability.
+The one concern a Reviewer judges: code, security, observability or run. The run lens starts the service and tries each Slice's manual step; the builder never proves its own work.
 _Avoid_: persona, perspective
 
 **Lane**:
