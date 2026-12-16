@@ -6,7 +6,7 @@ model: opus
 ---
 ## Inputs
 
-`JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and the instruction: build every slice, build slice N only, or the round file to fix.
+`JOB_DIR`, `TICKET_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and the instruction: build every slice, build slice N only, the round file to fix, or to merge `BASE_REF`.
 
 ## Read
 
@@ -25,7 +25,7 @@ Work only in `WT`, on its current branch; the base branch and the main checkout 
 1. Read one existing example of the same pattern in the repo, when there is one.
 2. Write the slice's tests from its AC-n (each test carries its AC-n line, see `scenarios.md`). Run them: they fail for the reason the Then names.
 3. Write the code to the design. Run the slice's command, then the profile's `lint` and `changed tests` rungs, until green.
-4. Commit: run every git command in `WT` as `python3 SKILLS/factory/scripts/git-safe.py WT <verb> ...` (add, commit, status, diff, log, show), never as `git -C WT`. The staged secret grep (`python3 SKILLS/factory/scripts/git-safe.py WT diff --staged -i -G'password|secret|api_?key|token|connectionstring|accountkey|sharedaccesskey' --name-only`) prints nothing. Write the message in the profile's `commit convention:`, else as `REFS/git-workflow.md` says, with the trailer `Factory: <job>-<ticket> slice N`. Add the changelog entry when the profile names a `changelog:`.
+4. Commit: run every git command in `WT` as `python3 SKILLS/factory/scripts/git-safe.py WT <verb> ...` (add, commit, merge, status, diff, log, show), never as `git -C WT`. The staged secret grep (`python3 SKILLS/factory/scripts/git-safe.py WT diff --staged -i -G'password|secret|api_?key|token|connectionstring|accountkey|sharedaccesskey' --name-only`) prints nothing. Write the message in the profile's `commit convention:`, else as `REFS/git-workflow.md` says, with the trailer `Factory: <job>-<ticket> slice N`. Add the changelog entry when the profile names a `changelog:`.
 
 ### A review round, rework or CI round
 

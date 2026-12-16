@@ -3,10 +3,11 @@
 
 It escalates when:
   - a Choice in the spec, the build log or a review has no answer in 08-go.md
+    (a job with nothing to ask at Go has no 08-go.md; that is no answer to any Choice)
   - the last review round is missing, or a review in it is not PASS
   - the patch changed after review: the patch-id of BASE...<Reviewed SHA> differs from BASE...HEAD
   - the last checks file is not GREEN
-  - the build log says a finding was declined
+  - a `## Round N` section of the build log says a finding was declined
 
 Writes TICKET_DIR/10-decision.md: the first line READY or ESCALATE, then one line per reason.
 Exit 0 READY, 1 ESCALATE, 2 when it cannot decide (missing files, git failure).
@@ -19,7 +20,7 @@ import subprocess
 import sys
 
 CHOICE = re.compile(r"^## Choice ([a-z]+-\d+)", re.MULTILINE)
-DECLINED = re.compile(r"\bdeclin", re.IGNORECASE)
+DECLINED = re.compile(r"\bdeclined?\b", re.IGNORECASE)
 
 
 class Undecidable(Exception):
@@ -52,7 +53,8 @@ def patch_id(wt, base, rev):
 
 
 def unanswered_choices(job_dir, ticket_dir):
-    go = read(os.path.join(job_dir, "08-go.md"))
+    go_path = os.path.join(job_dir, "08-go.md")
+    go = read(go_path) if os.path.exists(go_path) else ""
     sources = [os.path.join(job_dir, "05-spec.md"), os.path.join(ticket_dir, "09-build.md")]
     sources += sorted(glob.glob(os.path.join(ticket_dir, "round-*", "review-*.md")))
     reasons = []
@@ -105,7 +107,13 @@ def declined_reasons(ticket_dir):
     path = os.path.join(ticket_dir, "09-build.md")
     if not os.path.exists(path):
         return []
-    return [f"a finding was declined: {line.strip()[:120]}" for line in read(path).splitlines() if DECLINED.search(line)]
+    reasons, in_round = [], False
+    for line in read(path).splitlines():
+        if line.startswith("## "):
+            in_round = line.startswith("## Round")
+        elif in_round and DECLINED.search(line):
+            reasons.append(f"a finding was declined: {line.strip()[:120]}")
+    return reasons
 
 
 def decide(job_dir, ticket_dir, wt, base):

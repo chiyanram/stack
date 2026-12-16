@@ -6,7 +6,7 @@ model: sonnet
 ---
 ## Inputs
 
-`LENS` (`code`, `security`, `observability` or `run`), `JOB_DIR`, `TICKET_DIR`, `ROUND_DIR`, `REPO`, `WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and `SIBLINGS`: the id, repo and worktree of each other ticket of the job, or none.
+`LENS` (`code`, `security`, `observability` or `run`), `JOB_DIR`, `TICKET_DIR`, `ROUND_DIR`, `REPO`, `WT`, `BASE_WT`, `BASE_REF`, `PROFILE`, `REFS`, `SKILLS`, and `SIBLINGS`: the id, repo and worktree of each other ticket of the job, or none.
 
 ## Read
 

@@ -132,13 +132,36 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("ready: git diff", err)
 
-    def test_should_exit_two_when_the_go_file_is_missing(self):
+    def test_should_be_ready_with_no_go_file_when_nothing_was_asked(self):
+        os.remove(os.path.join(self.job, "08-go.md"))
+        self.write(self.job, "05-spec.md", "# Spec\n\n## Choices\n\nNone.\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "READY\n")
+
+    def test_should_escalate_with_no_go_file_when_a_choice_is_open(self):
         os.remove(os.path.join(self.job, "08-go.md"))
 
-        code, _, err = self.run_ready()
+        code, out, _ = self.run_ready()
 
-        self.assertEqual(code, 2)
-        self.assertIn("cannot read", err)
+        self.assertEqual(code, 1)
+        self.assertIn("Choice spec-1 (05-spec.md) has no answer in 08-go.md", out)
+
+    def test_should_ignore_the_word_declined_outside_a_round_section(self):
+        self.write(self.ticket, "09-build.md", "## Slice 1\n\nAC-2: shouldReturnDeclinedWhenTheCardIsDeclined, the bank declined it.\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 0)
+
+    def test_should_ignore_a_name_that_only_contains_declined(self):
+        self.write(self.ticket, "09-build.md", "## Round 1\n\n- code-1: fixed abc1234 (CardDeclinedTest now asserts the status)\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":

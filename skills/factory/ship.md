@@ -31,9 +31,9 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 
 1. Wait for the newest pipeline of the pushed head SHA: `gh pr checks <n> --repo <owner/name> --watch`. Never re-run a job. Never mark a job flaky.
 2. Green → the ready check.
-3. Red → write `TICKET_DIR/ci-N.md` (each failed job: name, `gh run view <id> --log-failed` tail). Resume the builder: "CI round N is red. Read `ci-N.md`. Find the root cause and fix it." Then Checks. If the fix changes more than 20 lines (`git diff --shortstat` against the pushed SHA; the profile's `## Factory` may set another number), run a full review round first. Then the push stop again.
+3. Red → write `TICKET_DIR/ci-N.md` (each failed job: name, `gh run view <id> --log-failed` tail). Resume the builder: "CI round N is red. Read `ci-N.md`. Find the root cause and fix it." Then Checks, a review round with the `code` lens only, and the push stop again.
 4. A second red CI round → `needs-human` with both `ci-*.md` files.
-5. A conflict with BASE: the builder runs `git -C WT merge BASE_REF` and resolves it in the worktree. Then Checks and the push stop.
+5. A conflict with BASE: resume the builder: "Merge `BASE_REF` into the branch and resolve the conflicts." Then Checks, a review round with the `code` lens only, and the push stop.
 6. No pipeline in the repo: the local full gate counts as CI; the push screen says "CI: none in repo, local full gate GREEN at <sha>".
 
 ## Approve and merge
@@ -41,7 +41,7 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 1. Run `python3 SKILL_DIR/scripts/ready.py --job-dir JOB_DIR --ticket-dir TICKET_DIR --wt WT --base BASE_REF`. It writes `TICKET_DIR/10-decision.md`: `READY`, or `ESCALATE` with its reasons. Exit 2 → `needs-human` with its message.
 2. READY → stage `ready`. Show the human: the PR link, `05-spec.md` ACs, `08-go.md`, the Path, the verdicts, the review Notes, and `10-decision.md`. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
 3. ESCALATE → `needs-human` with its reasons.
-4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
+4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
 
 ## No remote
 

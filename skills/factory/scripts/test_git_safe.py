@@ -40,6 +40,19 @@ class GitSafeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("a.txt", result.stdout)
 
+    def test_merge_of_another_branch_runs(self):
+        self.safe(self.wt, "add", "a.txt")
+        self.safe(self.wt, "commit", "-q", "-m", "feat: a")
+        self.git(self.wt, "checkout", "-q", "-b", "base-moved")
+        with open(os.path.join(self.wt, "b.txt"), "w") as f:
+            f.write("b\n")
+        self.git(self.wt, "add", "b.txt")
+        self.git(self.wt, "commit", "-q", "-m", "feat: b on the base")
+        self.git(self.wt, "checkout", "-q", "main")
+        result = self.safe(self.wt, "merge", "-q", "base-moved")
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(os.path.exists(os.path.join(self.wt, "b.txt")))
+
     def test_push_is_refused(self):
         result = self.safe(self.wt, "push", "origin", "commit")
         self.assertEqual(result.returncode, 2)

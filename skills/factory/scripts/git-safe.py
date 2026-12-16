@@ -4,7 +4,8 @@
   git-safe.py <worktree> <verb> [args ...]
 
 <worktree> is the top of a git worktree inside a folder named <repo>.factory (the build's worktrees).
-<verb> is one of: add, commit, status, diff, log, show. No push, no fetch, no reset, no checkout.
+<verb> is one of: add, commit, merge, status, diff, log, show. No push, no fetch, no reset, no checkout.
+`merge` is there so the builder can merge the base branch into the ticket's branch and resolve a conflict.
 An argument that writes a file outside git (--output) is refused.
 
 A wildcard permission rule such as `Bash(git -C *.factory/* commit *)` also matches
@@ -17,7 +18,7 @@ import os
 import subprocess
 import sys
 
-VERBS = ("add", "commit", "status", "diff", "log", "show")
+VERBS = ("add", "commit", "merge", "status", "diff", "log", "show")
 
 
 def refuse(message):
