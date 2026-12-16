@@ -76,7 +76,7 @@ class PacksTest(unittest.TestCase):
         profile = os.path.join(other, "profile.md")
         write(profile, "## Factory\n\n- stack: java=unknown, micronaut=unknown\n")
         out = os.path.join(other, "out.md")
-        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--stack-dir", self.dir, "--standards-dir", other, "--out", out]))
+        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--stack-dir", self.dir, "--standards-dir", tempfile.mkdtemp(), "--out", out]))
         text = read(out)
         self.assertIn("Micronaut 5 only", text)
         self.assertNotIn("Before Java 24", text)
