@@ -316,6 +316,8 @@ class JobTest(unittest.TestCase):
         self.checks_file(n=3)
         self.moved("t1", "ready")
         self.moved("t1", "merged")
+        self.refused("done", says="retro.md is missing")
+        self.file("retro.md", "No change needed.\n")
         self.moved("done")
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 
 1. Set the ticket stage `ready`: `JOB` runs the ready check. Refused → `needs-human` with its lines.
 2. Moved → show the human: the PR link, `spec.md` ACs, `go.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
-3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: job stage `done`, backlog line `[x]`.
+3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: the retro (SKILL.md, Other commands), then job stage `done`.
 
 ## No remote
 

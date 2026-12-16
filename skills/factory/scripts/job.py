@@ -21,7 +21,7 @@
           go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
           tickets     as go, and go.md names every `spec-N` of the spec; only a short job with
                       no `spec-N` and no ONE-WAY mark needs no go.md
-          done        every ticket is merged
+          done        every ticket is merged; retro.md
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
           checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
@@ -162,7 +162,9 @@ def job_problems(job_dir, job, stage):
         open_ = [t.get("id") for t in job.get("tickets", []) if t.get("stage") != "merged"]
         if not job.get("tickets"):
             return ["the job has no ticket"]
-        return [f"{', '.join(open_)} not merged. Finish every ticket first"] if open_ else []
+        if open_:
+            return [f"{', '.join(open_)} not merged. Finish every ticket first"]
+        return [] if has("retro.md") else ["retro.md is missing. Run the retro first (references/retro.md)"]
     return []
 
 def head(wt):
