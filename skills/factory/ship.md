@@ -18,8 +18,8 @@ After a round with all PASS:
 
 1. Check the diff: `git -C WT diff --name-only BASE_REF...HEAD`. A file under `.github/workflows/`, `.gitlab-ci.yml` or what it includes → `needs-human`, reason "touches CI config: make this change in your own commit". Stop.
 2. Write `TICKET_DIR/pr.md` (PR body, below).
-3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Steps` of the last round's `review-run.md` (or "no slice has a manual step"), the review verdicts, the checks line, the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?"
-4. On the human's yes to this question, asked alone (SKILL.md, Stops are questions): `git -C WT push -u origin BRANCH` (the ticket's `branch` in `job.json`). Then `gh pr view --repo <owner/name> BRANCH`: an open PR for the branch is reused; otherwise `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md`. Never `--draft`. Save the number and URL.
+3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Steps` of the last round's `review-run.md` (or "no slice has a manual step"), the review verdicts, the checks line, the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?" When the branch was pushed before, run `git -C WT fetch origin BRANCH` first. If `git -C WT merge-base --is-ancestor origin/BRANCH HEAD` then fails, the push replaces pushed commits (a rebase or an amend): show them (`git -C WT log --oneline HEAD..origin/BRANCH`) with the `origin/BRANCH` SHA, and ask instead: "Force-push `BRANCH` to `<repo>` with lease? It replaces the pushed commits above."
+4. On the human's yes to this question, asked alone (SKILL.md, Stops are questions): `git -C WT push -u origin BRANCH` (the ticket's `branch` in `job.json`); on a yes to the force-push question, `git -C WT push --force-with-lease=BRANCH:<the origin/BRANCH SHA you showed> origin BRANCH`, so the push fails if the branch moved after the human saw it. Plain `--force` never, and never a force push on a yes to the plain question. Then `gh pr view --repo <owner/name> BRANCH`: an open PR for the branch is reused; otherwise `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md`. Never `--draft`. Save the number and URL.
 
 ## PR body
 
@@ -35,7 +35,7 @@ After a round with all PASS:
 2. Green → the ready check.
 3. Red → write `TICKET_DIR/ci-N.md` (each failed job: name, `gh run view <id> --log-failed` tail). Resume the builder: "CI round N is red. Read `ci-N.md`. Find the root cause and fix it." Then Checks. If the fix changes more than 20 lines (`git diff --shortstat` against the pushed SHA; the profile's `## Factory` may set another number), run a full review round first. Then the push stop again.
 4. A second red CI round → `needs-human` with both `ci-*.md` files.
-5. A conflict with BASE: the builder runs `git -C WT merge BASE_REF` and resolves it in the worktree. A push after it, or after a rebase or an amend on the ticket's branch, uses `--force-with-lease`; plain `--force` never. Then Checks and the push stop.
+5. A conflict with BASE: the builder runs `git -C WT merge BASE_REF` and resolves it in the worktree. Then Checks and the push stop; after a rebase or an amend on the ticket's branch that stop asks for a force push by name (Push, step 3).
 6. No pipeline in the repo: the local full gate counts as CI; the push screen says "CI: none in repo, local full gate GREEN at <sha>".
 
 ## Approve and merge
