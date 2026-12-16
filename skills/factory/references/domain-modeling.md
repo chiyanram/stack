@@ -54,4 +54,14 @@ When the user states how something works, check whether the code agrees. If you 
 
 ### Record terms as they resolve
 
-When a term is resolved, write it into `interview.md` right there, in the format of [glossary-format.md](glossary-format.md). Don't batch these up: capture them as they happen.
+When a term is resolved, write it into `interview.md` right there, in this format. Don't batch these up: capture them as they happen.
+
+```md
+**Order**:
+{A one or two sentence description of the term}
+_Avoid_: Purchase, transaction
+```
+
+- **Be opinionated.** When multiple words exist for the same concept, pick the best one and list the others under `_Avoid_`.
+- **Keep definitions tight.** One or two sentences max. Define what it IS, not what it does.
+- **Only include terms specific to this project's context.** General programming concepts (timeouts, error types, utility patterns) don't belong even if the project uses them extensively. Before adding a term, ask: is this a concept unique to this context, or a general programming concept? Only the former belongs.
