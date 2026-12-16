@@ -12,7 +12,7 @@ Run before every review round and after every CI fix.
 
 ## Push (a human stop)
 
-When every ticket built with this one is `passed` (SKILL.md, Tickets), for each of them in the spec's order:
+When every ticket built with this one is `passed` ([tickets.md](tickets.md)), for each of them in the spec's order:
 
 1. Check the diff: `git -C WT diff --name-only BASE_REF...HEAD`. A file under `.github/workflows/`, `.gitlab-ci.yml` or what it includes → `needs-human`, reason "touches CI config: make this change in your own commit". Stop.
 2. Write `TICKET_DIR/pr.md` (PR body, below).
@@ -40,7 +40,7 @@ When every ticket built with this one is `passed` (SKILL.md, Tickets), for each 
 
 1. Set the ticket stage `ready`: `JOB` runs the ready check. Refused → `needs-human` with its lines.
 2. Moved → show the human: the PR link, `spec.md` ACs, `go.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
-3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it (SKILL.md, Tickets). When every ticket is merged: the retro (SKILL.md, Other commands), then job stage `done`.
+3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove` for `WT` and `BASE_WT`, start every ticket that waited on it ([tickets.md](tickets.md)). When every ticket is merged: the retro (SKILL.md, Other commands), then job stage `done`.
 
 ## No remote
 

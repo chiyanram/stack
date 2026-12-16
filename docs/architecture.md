@@ -56,7 +56,7 @@ reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 | Design twice (a contested design) | designer, once per option | `designs/option-N.md` | `codebase-design-twice.md` |
 | Gate (a contested design) | spec reviewer | `gate.md` | the agent file |
 | Go | the human | `go.md` | `SKILL.md` stops |
-| Build a slice | builder | code in the worktree, `build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
+| Build a slice | builder | code in the worktree, `build.md`, `rules.md` | `tickets.md`, `tdd.md`, `git-workflow.md` |
 | Checks | orchestrator | `checks-N.md` | `run-checks.sh` |
 | Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `lens-code.md` with `code-review.md`, `security.md`, `observability.md`, `lens-run.md` (starts the service and tries each slice's manual step) |
 | Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md` | `ship.md` |
