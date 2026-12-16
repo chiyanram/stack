@@ -149,6 +149,15 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Choice spec-1 (05-spec.md) has no answer in 08-go.md", out)
 
+    def test_should_escalate_when_a_spec_choice_written_as_a_list_item_has_no_answer(self):
+        self.write(self.job, "05-spec.md", "# Spec\n\n## Choices\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Choice spec-2 (05-spec.md) has no answer in 08-go.md", out)
+        self.assertNotIn("spec-1", out)
+
     def test_should_ignore_the_word_declined_outside_a_round_section(self):
         self.write(self.ticket, "09-build.md", "## Slice 1\n\nAC-2: shouldReturnDeclinedWhenTheCardIsDeclined, the bank declined it.\n")
 

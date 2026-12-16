@@ -68,7 +68,7 @@ skills/factory/                the skill (source)
   interview.md · ship.md · job-files.md · multi-repo.md · new-repo.md · guardrail-checks.md (the last three load only when a job needs them)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
-  scripts/                     job.py (job state) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)
+  scripts/                     job.py (job state and the stage gate) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)
   assets/                      GLOSSARY.md
   THIRD_PARTY_NOTICES.md       the projects the references adapt material from, and their licences
 skills/java-guardrails/        the Java build checks a job adds to a repo: base, mutation, contracts, deps

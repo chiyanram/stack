@@ -2,7 +2,8 @@
 """Decide whether a ticket is ready for the human's merge: READY or ESCALATE.
 
 It escalates when:
-  - a Choice in the spec, the build log or a review has no answer in 08-go.md
+  - a Choice has no answer in 08-go.md: a `spec-N` the spec names, or a `## Choice <id>` heading
+    in the build log or a review
     (a job with nothing to ask at Go has no 08-go.md; that is no answer to any Choice)
   - the last review round is missing, or a review in it is not PASS
   - the patch changed after review: the patch-id of BASE...<Reviewed SHA> differs from BASE...HEAD
@@ -20,6 +21,7 @@ import subprocess
 import sys
 
 CHOICE = re.compile(r"^## Choice ([a-z]+-\d+)", re.MULTILINE)
+SPEC_CHOICE = re.compile(r"\bspec-\d+\b")
 DECLINED = re.compile(r"\bdeclined?\b", re.IGNORECASE)
 
 
@@ -61,7 +63,10 @@ def unanswered_choices(job_dir, ticket_dir):
     for path in sources:
         if not os.path.exists(path):
             continue
-        for choice in CHOICE.findall(read(path)):
+        found = CHOICE.findall(read(path))
+        if path.endswith("05-spec.md"):
+            found += [c for c in SPEC_CHOICE.findall(read(path)) if c not in found]
+        for choice in found:
             if not re.search(rf"\b{re.escape(choice)}\b", go):
                 reasons.append(f"Choice {choice} ({os.path.basename(path)}) has no answer in 08-go.md")
     return reasons
