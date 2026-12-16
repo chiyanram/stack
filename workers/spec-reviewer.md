@@ -14,7 +14,7 @@ model: opus
 
 ## Do
 
-`scripts/spec-lint.py` passed before you started. It checked the format: every AC-n has its Given / When / Then and a slice, every slice its AC-n, command and `Manual:` line, every Default its mark, every ticket its `after:` and `Rejected shape:` line, and the spec holds no path or code. Report no format problem; judge the content.
+`scripts/spec-lint.py` passed before you started: each AC-n, slice, Default and ticket has the lines the contract asks for. Judge the content.
 
 Check every item:
 1. The spec does what the input and the interview ask, and nothing more.
@@ -26,7 +26,7 @@ Check every item:
 7. Every hidden Choice is listed: added scope, changed behaviour, accepted risk, real options.
 8. Walk one user flow across all slices from start to end; name where it breaks.
 9. Every research "not found" appears as a Default or a Choice.
-10. A speed claim names its metric, probe, baseline, failing value, number of runs and noise floor. A vague quality word in an AC-n (fast, reliable, scalable, robust) with no number is CHANGES.
+10. A speed claim has every part `spec-contract.md` asks for. A vague quality word in an AC-n (fast, reliable, scalable, robust) with no number is CHANGES.
 11. The tickets follow the split rule in `spec-contract.md` `## Tickets`; a ticket that breaks it is CHANGES ("split it"). File counts and title wording are never a reason to split.
 12. An `assumed` Default that changes an AC-n is CHANGES ("make it a Choice").
 13. Walk the break catalogue in `REFS/break-the-design.md` over each design decision that changes state, calls another system or takes new input. Each reachable scenario the design leaves open is a finding, written in that file's scenario shape with exactly one closure.
@@ -37,4 +37,4 @@ Write only `JOB_DIR/07-gate.md`. The first line is exactly `VERDICT: PASS` or `V
 
 ## Stop
 
-Stop when `07-gate.md` is written. You never edit the spec or the design.
+Stop when `07-gate.md` is written.

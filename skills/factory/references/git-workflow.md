@@ -3,6 +3,7 @@
 ## Commits
 
 1. **One commit per slice**, made only when the slice's tests pass. The next slice starts from a green state.
+   The repo's own commit hooks run on every commit, never `--no-verify`.
 2. **One logical change per commit.** A refactor and a feature are two commits. A formatter run over code the slice
    did not change is its own commit, with no behaviour change in it.
 3. **The message says why.** Follow the repo's convention: read `git log --oneline -20` before the first commit.

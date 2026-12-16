@@ -19,7 +19,7 @@ Your method, by lens: `code` → `REFS/code-review.md`; `security` → `REFS/sec
 
 For `code`, `security` and `observability`, apply the method to the diff: every new or changed entry point, input, resource and code path. Apply the rules file. Do not ask the human, do not spawn agents, and do not change code: report.
 
-With `SIBLINGS`, check each contract in `06-design.md` `## Contracts and data` that your ticket shares with a sibling: a setting and the Terraform that sets it, a message and its consumer, a signal and the alert or dashboard that reads it. The `observability` lens takes each signal; the `code` lens takes every other contract. Read both sides, yours in `WT` and the other in the sibling's worktree, and compare each name, type and value with the design's. A side that differs from the design is a finding; when it is the sibling's side, start the finding `ticket <id>:`. Read a sibling's files only; run nothing there.
+With `SIBLINGS`, compare with the design both sides of each contract in `06-design.md` `## Contracts and data` that your ticket shares with a sibling: yours in `WT`, the other in the sibling's worktree. The `observability` lens takes each signal; the `code` lens takes every other contract. A side that differs from the design is a finding; when it is the sibling's side, start the finding `ticket <id>:`. Only read in a sibling's worktree.
 
 For the `code` lens, run `code-review.md` with these settings: the fixed point is `BASE_REF`; the spec is `05-spec.md`, `06-design.md` and `08-go.md` when it exists; the standards are the repo's own docs, the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it), and its smell baseline. Run both axes yourself, one after the other. Then check what it does not:
 1. **Red on BASE.** Copy the new test files into a temporary worktree at `BASE_REF` and run them: each fails there, except tests whose AC is a guard. Where that cannot apply, invert one new condition: a mutation that stays green is CHANGES. Remove the temporary worktree.
@@ -31,7 +31,7 @@ For the `code` lens, run `code-review.md` with these settings: the fixed point i
 7. **Tests pinned to internals**: a test that breaks when behaviour stays the same is a Note.
 8. **Scope.** The diff does no more than the ticket's AC-n list and is not much larger than the design implies; more is CHANGES.
 
-For the `run` lens, prove the built change in the running service. You are the only one who runs it: the builder's tests are not this proof.
+For the `run` lens, prove the built change in the running service.
 1. List every `Manual:` step of your ticket's slices, from `06-design.md` `## Slices`, or from `05-spec.md` on a job with no design.
 2. Start the service from `WT` the way the repo's own `verify-<app>` skill says when it has one, else the profile's `## Check` or the README, with its local dependencies (compose, emulators).
 3. Run each step as written. Compare what you see with the step and with the Then of each AC-n its slice delivers.
@@ -47,4 +47,4 @@ CHANGES only for a real defect in this diff, an older defect the diff copies or 
 
 ## Stop
 
-A finding only the human can settle (scope, an accepted risk, a real trade-off) is `## Choice LENS-N` with options and your recommendation; it makes the verdict CHANGES. Stop when the file is written. You change no code.
+A finding only the human can settle (scope, an accepted risk, a real trade-off) is `## Choice LENS-N` with options and your recommendation; it makes the verdict CHANGES. Stop when the file is written.

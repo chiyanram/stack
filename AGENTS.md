@@ -30,7 +30,7 @@ compatibility: (only when needed)              tools: <Claude tool names>
 # <Name>                                       ---
 (any sections: the steps)                      ## Inputs   the paths the orchestrator passes
 ## Gotchas   corrections, one line each        ## Read     files, in order
-## Files     each file + when to load it       ## Do       its method (REFS/<method>.md) + checks
+## Files     each file no step links + when    ## Do       its method (REFS/<method>.md) + checks
                                                ## Write    the one file it owns
                                                ## Stop     when it ends or raises a Choice
 ```
