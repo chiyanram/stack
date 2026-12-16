@@ -41,12 +41,16 @@ Ask for less and the job ends earlier: a question about the code ends after rese
 only" ends at Go with the spec and the design, and a prototype ends at your pick of its variants. Ask for more later
 and the same job goes on from there.
 
+An idea too big or too foggy for one job becomes a map: the factory asks where it should end up, lists the open
+decisions, and settles one per session (`/factory go <job>`) by asking you, by research or by a prototype. When
+none is left it lists the changes in order, each a `/factory` line. The map is a local file in `.factory/`.
+
 Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
 
 ## Commands
 
 ```
-/factory <input>                         start a job (text, @file, Jira key, wayfinder map, spec)
+/factory <input>                         start a job (text, @file, Jira key, spec)
 /factory go <job>                        resume a job in a new session (inside a session, just answer)
 /factory rework <job> <ticket> <note>    send a ticket back to its builder with your note
 /factory profile <repo>                  profile a repo again
@@ -70,7 +74,7 @@ profile lists the tools under `guardrails:`; from then on, agents no longer read
 ```
 skills/factory/                the skill (source)
   SKILL.md                     the orchestrator: the line, commands, stops, rules
-  interviewing.md · tickets.md · ship.md · job-files.md · multi-repo.md · new-repo.md · guardrail-checks.md · standards.md (the last four load only when needed)
+  interviewing.md · tickets.md · ship.md · job-files.md (the steps) · mapping.md · multi-repo.md · new-repo.md · guardrail-checks.md · standards.md (load only when needed)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
   scripts/                     job.py (job state and the stage gate) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)

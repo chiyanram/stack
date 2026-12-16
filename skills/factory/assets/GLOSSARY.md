@@ -7,7 +7,7 @@ A kit that turns one agent session (Claude Code or Copilot), started in a repo, 
 ### Work
 
 **Feature**:
-The input for one change: text, a file, a Jira issue, a cleared wayfinder map or a finished spec.
+The input for one change: text, a file, a Jira issue, a line of a Map's route or a finished spec.
 _Avoid_: ticket, item, task
 
 **Job**:
@@ -35,16 +35,16 @@ The path of a small, clear Job: no Research, no Interview and no Go. The orchest
 _Avoid_: oneshot, tiny lane
 
 **Path**:
-The route a Job takes, set by the Interview's last questions: bug, prototype first, split into Tickets, or sent to wayfinder.
+The route a Job takes, set by the Interview's last questions: bug, prototype first, split into Tickets, or charted as a Map.
 _Avoid_: lane, workflow
 
 **End**:
-Where a Job stops when the human asked for less than a merged change: research, design or prototype.
+Where a Job stops short of a merged change: research, design, prototype or Map.
 _Avoid_: mode, job type
 
-**End**:
-Where a Job stops when the human asked for less than a merged change: research, design or prototype.
-_Avoid_: mode, job type
+**Map**:
+The plan for an input too big or too foggy for one Job: a destination, the decisions made, the open questions and, when none is left, the route of changes. It settles one question per session and builds nothing.
+_Avoid_: roadmap, epic, backlog
 
 **Stop**:
 A point where the factory waits for the human: answers, Go, the next Slice, a push, or needs-human.

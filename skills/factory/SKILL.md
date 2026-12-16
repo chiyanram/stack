@@ -11,7 +11,7 @@ You are the **orchestrator**. The arguments are the text after `/factory` in the
 You run the loop below, spawn every agent, and keep the human in charge at each stop. Agents get context from files, never from this conversation: each agent prompt holds only the paths and ids its `## Inputs` section names, as absolute paths.
 
 ```
-input ─claim─► sort ─┬─ foggy or too big ──► stop: take it to /wayfinder
+input ─claim─► sort ─┬─ foggy or too big ──► a map: one decision per session, then its route of changes
                      ├─ small and clear ───► short path: spec ► build …
                      └─ normal ─► research ► INTERVIEW (you) ► spec + design ► gate (a contested design) ► GO (you)
 every ticket that can start, all of them before the first push:
@@ -37,7 +37,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 
 | Command | Does |
 |---|---|
-| `/factory <input>` | start a job: text, `@file`, a Jira key, a cleared wayfinder map, or a finished spec |
+| `/factory <input>` | start a job: text, `@file`, a Jira key, or a finished spec |
 | `/factory go <job>` | resume a job at its stop in a new session; inside a session you just answer the question |
 | `/factory rework <job> <ticket> <note>` | send a ticket back to its builder with your note |
 | `/factory profile <repo>` | profile a work repo again |
@@ -53,8 +53,8 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 4. **Sort.** First the end. A job ends at the merge, unless the human asked for less: `research` (how today's code works), `design` (a spec and a design, to hand on or to build later) or `prototype` (throwaway code that answers one question). Record it in `path.end` and say it in your one line. Such a job takes the normal path. When the human asks for more after it ended, set `path.end=null` and go on from that step.
 
    Then run `python3 SKILL_DIR/scripts/sort.py FACTORY <repo> ...` with the job's repos, decide one, and tell the human which and why in one line:
-   - **foggy or too big** (the goal or the route is unclear, or it needs several sessions to decide) → set stage `stopped`, recommend `/wayfinder`, stop.
-   - **a cleared map or a finished spec** → set `path.from="spec"`, go to step 7.
+   - **foggy or too big** (the goal or the route is unclear, or it needs several sessions to decide) → chart a map: follow [mapping.md](mapping.md).
+   - **a finished spec** → set `path.from="spec"`, go to step 7.
    - **small and clear** (`sort.py` printed `short: allowed`, and: one ticket, a few lines, behaviour plain from the text, nothing on `REFS/one-way.md`) → offer the short path. When it printed `short: no`, never offer it: name its reasons in your one line. On yes: `path.short=true`, go to step 7.
    - **normal** → step 5.
 5. **Research.** Write `questions.md`: 3 to 8 questions about how the named repos work **today**: where, how, what calls what. Name no change and hint at none. Set stage `research` and spawn **researcher**. A job that ends at `research` ends here: answer the human's question from `research.md`, with its `path:line`, and set stage `done`.
@@ -83,7 +83,7 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 
 | Stop | Do |
 |---|---|
-| `awaiting-answers` | resume the interview where `interview.md` ends |
+| `awaiting-answers` | resume the interview where `interview.md` ends; a map job: [mapping.md](mapping.md), Work |
 | `awaiting-go` | write `go.md`: each Choice with its answer, and "accepted recommendation" where none was named. An answer that differs from the recommendation changes the spec: rewrite it (step 7), then step 9 again, with step 8 first when the gate has not run. Otherwise start the tickets |
 | `awaiting-slice` | spawn the ticket's builder for the next slice only |
 | `awaiting-push` | push and open the PR ([ship.md](ship.md)) |

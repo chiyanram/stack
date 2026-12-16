@@ -189,9 +189,24 @@ class JobTest(unittest.TestCase):
         self.moved("interview")
         self.refused("done", says="the job has no ticket")
 
+    def test_a_map_needs_no_research_and_is_done_when_the_way_is_clear(self):
+        self.refused("interview", says="research.md is missing")
+        self.job("set", self.job_dir, 'path.end="map"')
+        self.moved("interview")
+        self.refused("done", says="map.md is missing")
+        head = "## Destination\n\nA spec for retries.\n\n## Decisions\n\n- Limit: 3 (interview.md)\n\n"
+        self.file("map.md", head + "## Open\n\n- [ask] Which queue?\n\n## Not yet clear\n\n- alerting\n")
+        self.refused("done", says="1 item(s) under `## Open`")
+        self.file("map.md", head + "## Open\n\nnone\n\n## Not yet clear\n\n- alerting\n")
+        self.refused("done", says="under `## Not yet clear`")
+        self.file("map.md", head + "## Open\n\n- none\n\n## Not yet clear\n\n## Out of scope\n\n- UI: later\n")
+        self.refused("done", says="no line under `## Route`")
+        self.file("map.md", head + "## Open\n\n## Not yet clear\n\n## Route\n\n- /factory @map.md add the retry queue\n")
+        self.moved("done")
+
     def test_an_unknown_end_is_refused(self):
         self.job("set", self.job_dir, 'path.end="reserch"')
-        self.refused("done", says="It is one of research, design, prototype")
+        self.refused("done", says="It is one of research, design, prototype, map")
 
     def test_needs_human_and_stopped_need_no_evidence(self):
         self.moved("needs-human")

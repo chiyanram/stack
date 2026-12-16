@@ -11,6 +11,7 @@ HOME/.factory/
     questions.md         research questions (normal path only)
     research.md          researcher
     interview.md         the interview's answers + ## Path
+    map.md               a map job only: destination, decisions, open questions, route (mapping.md)
     spec.md              orchestrator: behaviour, ACs with Given/When/Then, Choices, Defaults, Seams, Tickets
     design.md            orchestrator: rejected shape, contracts, file tree, call tree, signatures, slices
                          (scripts/spec-lint.py checks the format of both)
@@ -50,7 +51,7 @@ It holds only what no job file says. A verdict, a checks result or an answer is 
 
 ## Stages
 
-Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (sent to /wayfinder) or `needs-human`. A job with `path.end` (`research`, `design` or `prototype`) is `done` at that step, with no ticket.
+Job `stage`: `queued` → `research` → `interview` → `spec` → `gate` → `go` → `tickets` → `done`, or `stopped` (the human stopped it) or `needs-human`. A job with `path.end` (`research`, `design`, `prototype` or `map`) is `done` at that step, with no ticket.
 
 Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `passed` (its round is all PASS; it waits for the tickets built with it) → `pushed` (its PR is open) → `ready` → `merged`, or `needs-human`. A fix round, a rework and a CI fix go back to `build`.
 

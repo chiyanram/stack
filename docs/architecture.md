@@ -42,7 +42,10 @@ flowchart LR
 
 Double-bordered stations stop for the human. A job that asks for less than a merged change ends early on the same
 line: after Research with a cited answer, in the Interview at a prototype pick, or at Go with its spec and design; it
-goes on from there when the human asks for more. The orchestrator runs claim, interview, spec and design, checks and
+goes on from there when the human asks for more. An input too big or too foggy for one job becomes a map
+(`mapping.md`): a local file with a destination, the decisions made and the open questions. Each session settles one
+question, by asking the human or through a job that ends at research or at a prototype, until the map can list its
+route of changes, each one an input for a normal job. The orchestrator runs claim, interview, spec and design, checks and
 retro itself, and writes each repo profile; the researcher, designer, spec reviewer, builder and reviewer are fresh agents. Each is a separate agent because it must not share a context: the researcher does not know the wanted change, the designers do not see each other's options, and the spec reviewer and the reviewers do not take the author's word. The
 reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 

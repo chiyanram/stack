@@ -15,7 +15,7 @@
 `NOT MOVED: <who> <stage>` and one `- <what is missing>. <fix>` line per problem (exit 1). The evidence:
 
   job     research    questions.md
-          interview   research.md
+          interview   research.md, unless path.end is "map"
           spec        interview.md with `## Intent` and `## Path`, unless path.short or path.from is "spec"
           gate        spec-lint.py passes; no gate.md yet
           go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
@@ -23,7 +23,8 @@
                       no `spec-N` and no ONE-WAY mark needs no go.md
           done        every ticket is merged; retro.md. A job with path.end stops earlier, with no ticket
                       and no retro: `research` needs research.md; `prototype` needs interview.md;
-                      `design` needs what go needs, and go.md's answer to every `spec-N`
+                      `design` needs what go needs, and go.md's answer to every `spec-N`; `map` needs a
+                      map.md with nothing under `## Open` and `## Not yet clear` and a line under `## Route`
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
           checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
@@ -46,7 +47,7 @@ import glob, json, os, re, subprocess, sys, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOB_STAGES = ("queued", "research", "interview", "spec", "gate", "go", "tickets", "done", "stopped", "needs-human")
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
-ENDS = ("research", "design", "prototype")
+ENDS = ("research", "design", "prototype", "map")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():
@@ -145,11 +146,30 @@ def go_answered(job_dir, job):
         return ["go.md is missing. Ask the Go questions and record each answer in it"]
     return choices_answered(job_dir)
 
+def map_problems(job_dir):
+    """A map is done when no question is open, nothing is unclear and the route is written."""
+    parts, name = {}, None
+    for line in text(os.path.join(job_dir, "map.md")).splitlines():
+        if line.startswith("## "):
+            name = line[3:].strip().lower()
+            parts[name] = []
+        elif name and re.match(r"\s*[-*]\s+\S", line) and not re.match(r"\s*[-*]\s+(none|nothing)\b", line, re.IGNORECASE):
+            parts[name].append(line.strip())
+    if not parts:
+        return ["map.md is missing. Chart the map first"]
+    problems = [f"map.md has {len(parts[h])} item(s) under `## {t}`. Settle one question per session until none is left"
+                for h, t in (("open", "Open"), ("not yet clear", "Not yet clear")) if parts.get(h)]
+    if not problems and not parts.get("route"):
+        problems.append("map.md has no line under `## Route`. Write the changes in order")
+    return problems
+
 def job_problems(job_dir, job, stage):
     has = lambda name: os.path.exists(os.path.join(job_dir, name))
     if stage == "research":
         return [] if has("questions.md") else ["questions.md is missing. Write the research questions"]
     if stage == "interview":
+        if job.get("path", {}).get("end") == "map":
+            return []
         return [] if has("research.md") else ["research.md is missing. Spawn the researcher"]
     if stage == "spec":
         path = job.get("path", {})
@@ -172,6 +192,8 @@ def job_problems(job_dir, job, stage):
             return [] if has("interview.md") else ["interview.md is missing. Record the question, the pick and the branch in it"]
         if end == "design":
             return lint(job_dir) + gate_ran(job_dir) + choices_answered(job_dir)
+        if end == "map":
+            return map_problems(job_dir)
         if end:
             return [f"path.end is {end!r}. It is one of {', '.join(ENDS)}, or not set"]
         open_ = [t.get("id") for t in job.get("tickets", []) if t.get("stage") != "merged"]
