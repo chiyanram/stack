@@ -10,7 +10,7 @@ tools: ['read', 'search', 'execute', 'edit']
 
 ## Read
 
-`JOB_DIR/questions.md`, the profile of each repo it names (`HOME/.factory/repos/<repo>.md`), and the code in those repos. Read nothing else in `JOB_DIR`.
+`JOB_DIR/questions.md`, the profile of each repo it names (`HOME/.ship/repos/<repo>.md`), and the code in those repos. Read nothing else in `JOB_DIR`.
 
 ## Do
 

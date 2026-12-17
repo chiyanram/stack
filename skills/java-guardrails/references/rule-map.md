@@ -40,14 +40,14 @@ testing: no skipped tests                                        → ArchUnit:no
 testing: Mockito only stubs and verifies; code under test calls  → ErrorProne:DirectInvocationOnMock
 testing: tests that cannot fail                                  → pitest:SURVIVED on changed classes
                                                                    (mutation, maxSurviving = 0)
-api: no unapproved breaking HTTP change                          → oasdiff:breaking (factory scripts/api-diff.sh, exit 1)
+api: no unapproved breaking HTTP change                          → oasdiff:breaking (Ship scripts/api-diff.sh, exit 1)
 api: spec matches code                                           → openapi:snapshot (checkOpenApiSnapshot)
 events: body matches the committed contract                      → golden:event (<Event>ContractTest)
 gradle: strict locks                                             → locking:STRICT (all configurations and the
                                                                    plugin classpath; *.lockfile)
 gradle: no unused or undeclared dependency                       → dependency-analysis:buildHealth (in check)
 gate: a branch never loosens a gate (suppression, baseline,
-      config, deleted test)                                      → factory scripts/gate-diff.py (exit 1)
+      config, deleted test)                                      → Ship scripts/gate-diff.py (exit 1)
 ```
 
 Not enforced, review only: `final` on package-private and public fields, lambda parameters, a comment that restates

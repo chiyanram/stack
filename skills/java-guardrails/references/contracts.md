@@ -7,7 +7,7 @@ An HTTP API or event change is one-way. These checks put each change in the diff
 1. Paste block 10 of `assets/contracts/build.gradle.kts.snippet` and replace `__SERVICE__` with the service name.
 2. Add `micronaut.openapi.filename=<service>` to `openapi.properties` at the repo root, and `@OpenAPIDefinition(info = @Info(title = …, version = …))` on the application class.
 3. Run `./gradlew updateOpenApiSnapshot` and commit `src/main/openapi/<service>.yml`.
-4. Breaking changes: the factory's `scripts/api-diff.sh --repo <dir> --base origin/main --spec src/main/openapi/<service>.yml [--err-ignore src/main/openapi/accepted-breaks.txt]`. Exit 0 no break, 1 a break, 2 unknown.
+4. Breaking changes: Ship's `scripts/api-diff.sh --repo <dir> --base origin/main --spec src/main/openapi/<service>.yml [--err-ignore src/main/openapi/accepted-breaks.txt]`. Exit 0 no break, 1 a break, 2 unknown.
 5. A break the human approved at Go gets one line in `accepted-breaks.txt`: `<METHOD> <path> <oasdiff message>`, for example `GET /orders/{id} api removed without deprecation`. Never add a line to make the check pass.
 
 ## Apply: events

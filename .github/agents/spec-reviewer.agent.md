@@ -10,7 +10,7 @@ tools: ['read', 'search', 'edit']
 
 ## Read
 
-`JOB_DIR/feature.md`, `research.md`, `interview.md`, `spec.md`, `design.md`, each repo's profile, and the code they cite. The orchestrator wrote them to `REFS/spec-contract.md`; you did not see the interview. Use `REFS/acceptance-criteria.md`, `REFS/scenarios.md`, `REFS/program-design.md`, `REFS/one-way.md` and `REFS/break-the-design.md` as the rules, plus `JOB_DIR/rules-<repo>.md` for each repo (the stack-pack rules for its versions) where they touch a file in the design's file tree.
+`JOB_DIR/feature.md`, `research.md`, `interview.md`, `spec.md`, `design.md`, each repo's profile, and the code they cite. The lead agent wrote them to `REFS/spec-contract.md`; you did not see the interview. Use `REFS/acceptance-criteria.md`, `REFS/scenarios.md`, `REFS/program-design.md`, `REFS/one-way.md` and `REFS/break-the-design.md` as the rules, plus `JOB_DIR/rules-<repo>.md` for each repo (the stack-pack rules for its versions) where they touch a file in the design's file tree.
 
 ## Do
 
@@ -33,7 +33,7 @@ Check every item:
 
 ## Write
 
-Write only `JOB_DIR/gate.md`. The first line is exactly `VERDICT: PASS` or `VERDICT: CHANGES`. Then one finding per failed check: the check number, the spec or design section, and the fix. Wording issues go under `Notes`. The orchestrator fixes the findings it agrees with and shows the rest at Go, so make each fix concrete enough to apply without asking you.
+Write only `JOB_DIR/gate.md`. The first line is exactly `VERDICT: PASS` or `VERDICT: CHANGES`. Then one finding per failed check: the check number, the spec or design section, and the fix. Wording issues go under `Notes`. The lead agent fixes the findings it agrees with and shows the rest at Go, so make each fix concrete enough to apply without asking you.
 
 ## Stop
 

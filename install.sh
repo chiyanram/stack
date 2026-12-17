@@ -1,10 +1,10 @@
 #!/bin/sh
-# Install the factory for Claude Code and GitHub Copilot, for you (all repos, the default) or into a project (committed with it).
+# Install Ship for Claude Code and GitHub Copilot, for you (all repos, the default) or into a project (committed with it).
 #   install.sh                      ask: user (the default) or project (the git repo you are in)
 #   install.sh --project <dir>      into the git repo at <dir>: .agents/skills, .claude/skills (links),
 #                                   .claude/agents, .github/agents. You review and commit the new files.
 #   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills
-#   install.sh --add-safe-rules     also let the factory read its worktrees and run its own scripts without asking (Claude Code)
+#   install.sh --add-safe-rules     also let Ship read its worktrees and run its own scripts without asking (Claude Code)
 #   install.sh --clean <dir>        also remove an older install that lived inside <dir> (its job files stay)
 # Installs every skill in skills/. Never overwrites a skill or agent it did not write.
 # Never touches a repo's code or job files. Never commits. Never pushes.
@@ -73,13 +73,14 @@ SAFE_SCRIPTS="git-safe.py job.py sort.py packs.py spec-lint.py"
 # Copy a generated agent file, but never overwrite a file someone else wrote under the same name.
 put_agent() {
   if [ -e "$2" ] && ! grep -qsE "$BANNER" "$2"; then
-    echo "skipped $2: a file with this name exists and was not written by the factory" >&2
+    echo "skipped $2: a file with this name exists and was not written by Ship" >&2
   else
     cp "$1" "$2"
   fi
 }
 
-# A skill folder is the factory's when it holds MARKER, or when a host link from an older install points at it.
+# A skill folder is Ship's when it holds MARKER, or when a host link from an older install points at it.
+# The marker keeps the kit's first name, so installs made before the rename are still recognised.
 MARKER=.installed-by-factory-kit
 ours_skill() {
   [ ! -e "$SKILL_HOME/$1" ] || [ -e "$SKILL_HOME/$1/$MARKER" ] ||
@@ -96,7 +97,7 @@ for src in "$KIT"/skills/*/; do
   [ -f "$src/SKILL.md" ] || continue
   dest="$SKILL_HOME/$name"
   if ! ours_skill "$name"; then
-    echo "skipped $dest: a skill with this name exists and was not installed by the factory" >&2
+    echo "skipped $dest: a skill with this name exists and was not installed by Ship" >&2
     continue
   fi
   rm -rf "$dest"
@@ -109,7 +110,7 @@ for src in "$KIT"/skills/*/; do
     if [ "$(readlink "$host/$name" 2>/dev/null)" = "$LINK_PREFIX$name" ]; then
       :
     elif [ -e "$host/$name" ] || [ -L "$host/$name" ]; then
-      echo "skipped $host/$name: it exists and is not the factory's link" >&2
+      echo "skipped $host/$name: it exists and is not Ship's link" >&2
     else
       ln -s "$LINK_PREFIX$name" "$host/$name"
     fi
@@ -140,7 +141,7 @@ for f in "$CLAUDE_AGENTS"/*.md "$COPILOT_AGENTS"/*.agent.md; do
 done
 
 # The old wildcard commit rules also matched `git -C x.factory/y push origin commit`. Remove them always.
-# With --add-safe-rules: read the worktrees (../<repo>.factory/...), and run the factory's own scripts
+# With --add-safe-rules: read the worktrees (../<repo>.ship/...), and run Ship's own scripts
 # at their exact paths. git in a worktree goes through git-safe.py, which allows no push.
 if [ -f "$HOME/.claude/settings.json" ] || [ "$SAFE_RULES" = yes ]; then
   python3 - "$HOME/.claude/settings.json" "$SAFE_RULES" "$SAFE_SCRIPTS" $SKILL_HOME $LINK_HOSTS <<'PY'
@@ -153,21 +154,21 @@ for rule in old:
     allow.remove(rule)
     print(f"removed the unsafe rule {rule} from {path}")
 if add:
-    wanted = ["Read(//**/*.factory/**)"] + [f"Bash(python3 {h}/factory/scripts/{s} *)" for h in homes if "/.copilot/" not in h + "/" for s in scripts]
+    wanted = ["Read(//**/*.ship/**)"] + [f"Bash(python3 {h}/ship/scripts/{s} *)" for h in homes if "/.copilot/" not in h + "/" for s in scripts]
     allow.extend(r for r in wanted if r not in allow)
 if old or add:
     open(path, "w").write(json.dumps(settings, indent=2) + "\n")
 PY
 fi
 
-# An older install put the kit inside one repo. Remove only what the factory wrote there.
+# An older install put the kit inside one repo. Remove only what Ship wrote there.
 if [ -n "$CLEAN" ]; then
   CLEAN=$(cd "$CLEAN" && pwd)
   rm -rf "$CLEAN/.agents/skills/factory" "$CLEAN/.claude/skills/factory" "$CLEAN/.github/skills/factory"
   for f in "$CLEAN"/.claude/agents/*.md "$CLEAN"/.github/agents/*.agent.md; do
     if [ -e "$f" ] && grep -qsE "$BANNER" "$f"; then rm "$f"; fi
   done
-  echo "cleaned the old install in $CLEAN (its factory/ job files were left in place)"
+  echo "cleaned the old install in $CLEAN (its .factory/ job files were left in place)"
 fi
 
 if [ "$MODE" = project ]; then
@@ -177,8 +178,8 @@ else
   echo "installed skills:$SKILLS (in ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills), and the agents"
 fi
 if [ "$SAFE_RULES" = yes ]; then
-  echo "Claude Code: the factory reads its worktrees and runs its scripts without asking (~/.claude/settings.json). Push still asks."
+  echo "Claude Code: Ship reads its worktrees and runs its scripts without asking (~/.claude/settings.json). Push still asks."
 else
-  echo "The factory asks before each script and each commit. To skip that in Claude Code, run install.sh --add-safe-rules."
+  echo "Ship asks before each script and each commit. To skip that in Claude Code, run install.sh --add-safe-rules."
 fi
-echo "Use: cd <your repo>, start Claude Code or Copilot agent mode, type /factory <what you want>."
+echo "Use: cd <your repo>, start Claude Code or Copilot agent mode, type /ship <what you want>."

@@ -4,7 +4,7 @@
       "Bash(python3 scripts/sync.py)",
       "Bash(python3 scripts/sync.py check)",
       "Bash(python3 -m unittest discover:*)",
-      "Bash(python3 skills/factory/scripts/packs.py --check)"
+      "Bash(python3 skills/ship/scripts/packs.py --check)"
     ]
   },
   "hooks": {

@@ -5,7 +5,7 @@
 
 Reads the version catalog fragments as one catalog (default: every
 skills/java-guardrails/assets/**/libs.versions.toml.fragment); a name in two fragments is an error. It also
-reads the oasdiff image that the factory's scripts/api-diff.sh pins. Each library is looked up on Maven Central by its
+reads the oasdiff image that Ship's scripts/api-diff.sh pins. Each library is looked up on Maven Central by its
 `module`, each plugin on the Gradle Plugin Portal by its `id`, and each version that no library or plugin uses (a
 tool version) by its entry in TOOLS. The newest stable release is the highest version in `maven-metadata.xml` that is
 not a prerelease (-rc, -M1, -beta, -alpha, -SNAPSHOT and the like).
@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ElementTree
 
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 DEFAULT_CATALOGS = os.path.join(SKILLS, "java-guardrails", "assets", "**", "libs.versions.toml.fragment")
-DEFAULT_SCRIPT = os.path.join(SKILLS, "factory", "scripts", "api-diff.sh")
+DEFAULT_SCRIPT = os.path.join(SKILLS, "ship", "scripts", "api-diff.sh")
 MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
 OASDIFF_RELEASE = "https://api.github.com/repos/oasdiff/oasdiff/releases/latest"
 IMAGE_LINE = re.compile(r'^OASDIFF_IMAGE="[^":]+:v?([^"]+)"', re.MULTILINE)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the factory's agent assets for each host from one source.
+"""Render Ship's agent assets for each host from one source.
 
   sync.py          write the files
   sync.py check    exit 1 when any file is stale or missing; write nothing
@@ -7,7 +7,7 @@
 Both first check the house structure (AGENTS.md ## Structure) and stop on any problem.
 
 Sources (edit these only):
-  workers/<name>.md             one role agent: frontmatter name, description, tools, model + prompt body
+  workers/<name>.md             one subagent: frontmatter name, description, tools, model + prompt body
   skills/<name>/                one skill, per agentskills.io
 Outputs:
   .claude/agents/<name>.md            Claude Code subagent
@@ -66,7 +66,7 @@ def h2(body):
 
 
 def lint_agent(path):
-    """House structure for a role agent. Returns a list of problems."""
+    """House structure for a subagent. Returns a list of problems."""
     meta, body = frontmatter(path)
     errors = []
     if list(meta) != AGENT_FIELDS:
@@ -125,11 +125,11 @@ def lint_skill(folder):
 
 def lint_packs():
     """Stack packs: a Load when line, a lens tag on every rule, and each pack listed in index.md."""
-    folder = os.path.join(SKILLS, "factory", "references", "stack")
+    folder = os.path.join(SKILLS, "ship", "references", "stack")
     if not os.path.isdir(folder):
         return []
     errors = []
-    sys.path.insert(0, os.path.join(SKILLS, "factory", "scripts"))
+    sys.path.insert(0, os.path.join(SKILLS, "ship", "scripts"))
     import packs
     try:
         packs.load_packs(folder)
@@ -153,7 +153,7 @@ def lint_packs():
 
 def lint_refs():
     """Every REFS/<file> an agent names exists; every file THIRD_PARTY_NOTICES.md credits exists."""
-    skill = os.path.join(SKILLS, "factory")
+    skill = os.path.join(SKILLS, "ship")
     errors = []
     for f in sorted(os.listdir(AGENTS)):
         for name in re.findall(r"REFS/([\w./-]+?\.md)", open(os.path.join(AGENTS, f)).read()):

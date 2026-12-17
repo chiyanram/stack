@@ -10,7 +10,7 @@ the bug is flaky or slow, or it shows only in one environment. An easy bug keeps
 - **Redact** every secret in a command, output or captured payload you show: write `<REDACTED>`. Pass a credential in
   a command as `$VAR`, never as its value.
 - Drive the surface the bug names (the API, the screen, the job) yourself, as far as it goes. When the surface is out
-  of reach, stop and ask the person, with the reason and how far you got; in the factory, the builder writes a Choice.
+  of reach, stop and ask the person, with the reason and how far you got; in Ship, the builder writes a Choice.
 - Build the loop from the first of these that reaches the bug: a failing unit test at the owning seam; `curl`
   against the running app; the CLI with a fixture, diffed against a known-good output; a Playwright spec; a captured
   payload replayed through the code path; a Testcontainers harness of one service; a property loop over many inputs;
@@ -20,7 +20,7 @@ the bug is flaky or slow, or it shows only in one environment. An easy bug keeps
 - For a flaky bug, raise the reproduction rate (loop the trigger, add load, narrow the timing) and state it as 1 in N
   runs, because at a low rate a green run after a fix cannot be told from luck. This loop runs on your machine; a red
   CI check still follows `code`'s verify notes and is never re-run.
-- When no loop can be built, stop and ask the person (in the factory, `needs-human`): list what you tried, and ask for one
+- When no loop can be built, stop and ask the person (in Ship, `needs-human`): list what you tried, and ask for one
   of: access to the environment that shows it, a redacted captured artifact, or a yes for temporary instrumentation.
 
 Done when one command, already run and shown with its output, drives the bug's code path, asserts the symptom the
