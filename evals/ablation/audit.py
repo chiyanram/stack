@@ -12,13 +12,18 @@ import re
 import sys
 
 PATH_ARGS = ("file_path", "path", "notebook_path")
-READ_CMD = re.compile(r"(?:cat|head|tail|sed -n [^ ]+|less|grep [^|;]*?)\s+((?:[\w./-]+/)?[\w.-]+\.(?:md|py|sh|java|kts|toml|xml|yml|json))")
+READER = re.compile(r"\b(?:cat|head|tail|sed|less|nl|awk)\b")
+PATHISH = re.compile(r"(?<![\w*])((?:[\w.-]+/)*[\w.-]+\.(?:md|py|sh|java|kts|toml|xml|yml|json))\b")
 
 
 def events(paths):
     for path in paths:
-        raw = json.load(open(path))
-        text = raw[0]["text"] if isinstance(raw, list) else json.dumps(raw)
+        text = open(path).read()
+        try:
+            raw = json.loads(text)
+            text = raw[0]["text"] if isinstance(raw, list) else text
+        except ValueError:
+            pass
         yield from json.loads(text[text.index("{"):text.rindex("}") + 1])["ccr"]["data"]
 
 
@@ -49,7 +54,9 @@ def main(paths):
                 if name == "Skill":
                     skills.append(args.get("skill"))
                 if name == "Bash":
-                    opened.update(READ_CMD.findall(args.get("command", "")))
+                    for part in re.split(r"&&|;|\|", args.get("command", "")):
+                        if READER.search(part):
+                            opened.update(PATHISH.findall(part))
     print("\nSKILLS INVOKED", skills)
     print("OPENED", len(opened))
     for path in sorted(opened):
