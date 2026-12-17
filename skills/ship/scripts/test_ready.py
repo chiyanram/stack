@@ -166,7 +166,7 @@ class ReadyTest(unittest.TestCase):
         self.assertIn("Decision spec-1", out)
 
     def test_should_escalate_when_a_finding_was_declined_in_a_ci_round(self):
-        self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n\n## CI round 1\n\n- the flaky test: declining, it is not ours\n")
+        self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n\n## CI round 1\n\n- the flaky test: declined: it is not ours\n")
 
         code, out, _ = self.run_ready()
 
@@ -200,6 +200,13 @@ class ReadyTest(unittest.TestCase):
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 0)
+
+    def test_should_ignore_the_word_declined_in_running_text_of_a_round(self):
+        self.write(self.ticket, "build.md", "## Round 1\n\n- code-1: fixed abc1234, so a declined card now keeps AC-3's order unpaid\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

@@ -135,9 +135,9 @@ class GateDiffTest(unittest.TestCase):
         self.commit("new base")
         self.git("tag", "-f", "base")
 
-    def run_check(self, base="base", repo=None):
+    def run_check(self, base="base", repo=None, extra=()):
         result = subprocess.run(
-            [sys.executable, SCRIPT, "--repo", repo or self.repo, "--base", base], capture_output=True, text=True
+            [sys.executable, SCRIPT, "--repo", repo or self.repo, "--base", base, *extra], capture_output=True, text=True
         )
         return result.returncode, result.stdout, result.stderr
 
@@ -161,6 +161,31 @@ class GateDiffTest(unittest.TestCase):
 
     def add_to_test(self, line):
         self.replace("src/test/java/demo/FooTest.java", "        assertThat", f"        {line}\n        assertThat")
+
+    # findings the human accepted
+
+    def test_an_accepted_finding_passes_and_a_new_one_still_fails(self):
+        self.add_to_foo("@SuppressWarnings(\"unused\")")
+        self.commit()
+        accepted = os.path.join(self.repo, "..", os.path.basename(self.repo) + "-accepted.txt")
+        self.addCleanup(lambda: os.path.exists(accepted) and os.remove(accepted))
+        code, out, _ = self.run_check(extra=("--accept-into", accepted))
+        self.assertEqual(code, 0, out)
+        self.assertIn("recorded 1 accepted finding", out)
+        code, out, _ = self.run_check(extra=("--accepted", accepted))
+        self.assertEqual(code, 0, out)
+        self.assertIn("Loosened gates the human accepted", out)
+        self.add_to_test("@Disabled")
+        self.commit()
+        code, out, _ = self.run_check(extra=("--accepted", accepted))
+        self.assertEqual(code, 1, out)
+        self.assertIn("added @Disabled", out)
+
+    def test_a_missing_accepted_file_accepts_nothing(self):
+        self.add_to_foo("@SuppressWarnings(\"unused\")")
+        self.commit()
+        code, out, _ = self.run_check(extra=("--accepted", os.path.join(self.repo, "no-such-file")))
+        self.assertEqual(code, 1, out)
 
     # added lines
 

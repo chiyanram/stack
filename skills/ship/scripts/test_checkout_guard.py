@@ -86,6 +86,26 @@ class CheckoutGuardTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("- .git/hooks/pre-push: git config or hook changed", result.stdout)
 
+    def test_a_second_tickets_worktree_is_not_reported(self):
+        self.git(self.repo, "remote", "add", "origin", self.repo)
+        self.git(self.repo, "fetch", "-q", "origin")
+
+        def second_ticket():
+            self.git(self.repo, "worktree", "add", "-q", self.wt + "-t2", "-b", "ticket-2", "origin/main")
+
+        result = self.check_after(second_ticket)
+        self.assertIn("ticket-2", self.git(self.repo, "config", "--get-regexp", r"^branch\."))
+        self.assertEqual(result.stdout, "CHECKOUT: SAME\n")
+
+    def test_a_config_line_after_a_branch_section_is_reported(self):
+        def stray():
+            self.git(self.repo, "config", "branch.main.remote", "origin")
+            self.git(self.repo, "config", "core.sshCommand", "touch /tmp/x")
+
+        result = self.check_after(stray)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("- .git/config: git config or hook changed", result.stdout)
+
     def test_fsmonitor_in_the_config_does_not_run(self):
         marker = os.path.join(self.root, "ran")
         self.git(self.repo, "config", "core.fsmonitor", f"touch {marker}; false")
