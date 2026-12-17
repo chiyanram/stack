@@ -27,7 +27,6 @@ The installer also adds these skills. Each one works on its own, without `/ship`
 | `code`, `testing` | follow the code and test standards the builder and the code reviewer read |
 | `agent` | write code that calls a language model or runs an agent |
 | `verify` | create and keep a repo-local skill that drives your running app |
-| `deslop` | clean a finished branch's diff without changing its behaviour |
 | `correct` | stop an agent from repeating a mistake it has made before |
 | `explain-pr` | explain one pull request: why, what changed, what to watch |
 | `worktree-audit` | find the git worktrees that are safe to remove |

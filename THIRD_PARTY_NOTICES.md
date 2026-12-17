@@ -12,7 +12,7 @@ or a file, its source is listed here.
 | `agent` | anthropics/skills (`claude-api`): one clause, reworded, in `references/adapter.md` | Apache-2.0 |
 | `explain-pr` | humanlayer/skills (`show-me`); mattpocock/skills; cursor/plugins (pstack) | MIT |
 | `verify` | cursor/plugins (pstack): `create-verification-skill`, its feature-map example copied | MIT |
-| `deslop`, `correct`, `worktree-audit` | cursor/plugins (pstack); `worktree-audit.sh` adapted from its script | MIT |
+| `correct`, `worktree-audit` | cursor/plugins (pstack); `worktree-audit.sh` adapted from its script | MIT |
 
 Changes under Apache-2.0 §4(b): `skills/agent/references/adapter.md` keeps one clause of the anthropics/skills file
 skills/claude-api/shared/tool-use-concepts.md, that truncated tool-call arguments parse as a valid partial object,

@@ -40,6 +40,31 @@ verification concentrate in one place.
 - **Internal seams stay internal.** A deep module may have seams its own tests use; don't expose them through the
   interface.
 
-## Going deeper
+## Deepening a cluster: its dependencies
 
-- **Deepening a cluster given its dependencies**: [codebase-design-deepening.md](codebase-design-deepening.md) (dependency categories, seam discipline, how each kind is tested).
+When assessing a candidate for deepening, classify its dependencies. The category determines how the deepened module is tested across its seam.
+
+### 1. In-process
+
+Pure computation, in-memory state, no I/O. Always deepenable: merge the modules and test through the new interface directly. No adapter needed.
+
+### 2. Local-substitutable
+
+Dependencies that have local test stand-ins (the Service Bus emulator in Testcontainers, an in-memory filesystem). Deepenable if the stand-in exists. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
+
+### 3. Remote but owned (ports and adapters)
+
+Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP or Service Bus adapter.
+
+Recommendation shape: *"Define a port at the seam, implement an HTTP adapter for production and an in-memory adapter for testing, so the logic sits in one deep module even though it's deployed across a network."*
+
+### 4. True external (Mock)
+
+Third-party services you don't control. The deepened module takes the external dependency as an injected port; tests provide a mock adapter.
+
+## Testing a deepened module: replace, don't layer
+
+- Move each old unit test on the shallow modules to the deepened module's interface; delete one that pins only internals and name it, as [program-design.md](program-design.md) says.
+- Write new tests at the deepened module's interface. The **interface is the test surface**.
+- Tests assert on observable outcomes through the interface, not internal state.
+- Tests should survive internal refactors, since they describe behaviour, not implementation. If a test has to change when the implementation changes, it's testing past the interface.
