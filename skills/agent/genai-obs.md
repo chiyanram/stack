@@ -4,6 +4,8 @@ The spans, attributes, content capture and call records for model calls, tool ca
 write or review a span, metric or log for a model call, a tool call or an agent run, the capture of prompts and
 completions, or the record kept for each model call.
 
+Contents: Rules · Good / Bad (A returned tool error marks the span; Content stays out unless one setting turns it on; A record for every call, not only the ones that worked) · Review.
+
 ## Rules
 
 - Emit one client span per model call, named and attributed per the GenAI semantic conventions (provider, request

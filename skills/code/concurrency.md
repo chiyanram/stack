@@ -3,6 +3,8 @@
 Read this when the change starts threads, submits async work, calls a remote service, retries, locks, builds a pool
 or a cache, or handles a request or message that creates work. The general rules are in [SKILL.md](SKILL.md).
 
+Contents: Threads and async work · Timeouts · Retries · Side effects and idempotency · Concurrent writes · Pools and caches.
+
 ## Threads and async work
 
 - Run blocking I/O fan-out on `Executors.newVirtualThreadPerTaskExecutor()`, one virtual thread per task. Never put

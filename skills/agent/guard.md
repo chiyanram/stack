@@ -5,6 +5,8 @@ model, and how tool risk is decided. Read it when you write or review a guard, a
 approval setting, the tool-call pipeline, an output check, an MCP tool, or how outside content enters the model's
 context.
 
+Contents: Rules · Good / Bad (One pipeline for every tool call; A failing guard blocks; Risk comes from your configuration; Outside content enters as a labelled tool result) · Review.
+
 ## Rules
 
 - Run every tool call through one fixed pipeline: schema check, global guards, agent guards, approval gate, execute,

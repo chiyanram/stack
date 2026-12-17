@@ -32,16 +32,18 @@ notes file and its rule's words, quoted.
 
 ## Files
 
-- `adapter.md`: a provider adapter, stop reason, model error or retry, streamed reply, tool-call arguments, usage
+Read every note the change touches, in full:
+
+- [adapter.md](adapter.md): a provider adapter, stop reason, model error or retry, streamed reply, tool-call arguments, usage
   record, output-token cap or fallback model.
-- `loop.md`: the agent loop, a step result, a tool result or tool error, a call cap, an approval pause or a resume path.
-- `context.md`: the code that builds a model request, a memory window, compaction, a prompt cache breakpoint, or how a
+- [loop.md](loop.md): the agent loop, a step result, a tool result or tool error, a call cap, an approval pause or a resume path.
+- [context.md](context.md): the code that builds a model request, a memory window, compaction, a prompt cache breakpoint, or how a
   tool result enters context.
-- `guard.md`: a guard, an approval gate, a tool's risk, the tool-call pipeline, an output check, an MCP tool, or outside
+- [guard.md](guard.md): a guard, an approval gate, a tool's risk, the tool-call pipeline, an output check, an MCP tool, or outside
   content entering context.
-- `genai-obs.md`: a span, metric or log for a model call, tool call or run, content capture, or the record of each model
+- [genai-obs.md](genai-obs.md): a span, metric or log for a model call, tool call or run, content capture, or the record of each model
   call.
-- `evals.md`: an eval harness, a golden set, an eval case or its status, a grader or LLM judge, a trajectory assertion,
+- [evals.md](evals.md): an eval harness, a golden set, an eval case or its status, a grader or LLM judge, a trajectory assertion,
   or an eval sandbox.
-- `cost.md`: a run, workspace or tenant budget, a spend limit, or the usage checks around a model call.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.
+- [cost.md](cost.md): a run, workspace or tenant budget, a spend limit, or the usage checks around a model call.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the authors and licences of the material adapted here; read only when asked.

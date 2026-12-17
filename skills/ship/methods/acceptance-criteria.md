@@ -6,6 +6,8 @@ How a ticket's acceptance criteria are written in its spec as numbered AC-n line
 paths, tables and words. Read it when you write or review the acceptance criteria of a spec. How each AC becomes its
 tests is owned by `scenarios.md`.
 
+Contents: Rules · Good / Bad (Several inputs: one AC and a table; An observable outcome, and a failure AC; A constant column moves into the AC line; Glossary words in AC text) · Review.
+
 ## Rules
 
 - Write a ticket's ACs only in its spec's acceptance-criteria section, as numbered lines. A design, a test or a PR

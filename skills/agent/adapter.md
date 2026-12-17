@@ -5,6 +5,8 @@ and how fallback to another model wraps it. Read it when you write or review a m
 error or retry policy, a streamed reply, a tool call's arguments, a usage record, an output-token cap or a fallback
 model.
 
+Contents: Rules · Good / Bad (Tool calls run only on a tool-call stop; No retry after the first chunk reached the user; A rate limit is back-pressure; an overload counts once retries give up; Fallback is a decorator with a model mapping) · Review.
+
 ## Rules
 
 - Map each provider's stop reason onto one closed set (end, truncated, tool call, refused, context exceeded, paused,
