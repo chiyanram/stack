@@ -1,0 +1,1 @@
+There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
