@@ -13,6 +13,8 @@ design review's question and the human's.
   - no slice follows a ONE-WAY slice of the same ticket unless it is one-way too
   - every item under `## Defaults` is marked `from <source>` or `assumed`
   - with a design: every ticket has an `after:` line, and the design has a `Rejected shape:` line per ticket
+  - the spec has a `## Goal` and a `## Seams` with text; a design has a `## File tree` with text
+  - every ONE-WAY mark names its Decision (`spec-N`), and that Decision is under the spec's `## Decisions`
   - the spec holds no file path and no code block (a block with no language counts when a line reads as
     code), outside `## Defaults` (a source may be a file)
     and a short job's `## Slices`
@@ -189,6 +191,36 @@ def lint_no_code(spec_text, short):
     return problems
 
 
+def filled(lines):
+    return lines is not None and any(line.strip() for line in lines)
+
+
+def lint_required(spec_parts, design_parts):
+    """The sections a later step reads: the Goal, the Seams the builder tests at, the design's File tree."""
+    problems = [f"{SPEC}: no `## {name}` section, or it is empty. {fix}" for name, fix in (
+        ("Goal", "Write one sentence, from the user's side"),
+        ("Seams", "Name the public boundaries the tests will use"),
+    ) if not filled(section(spec_parts, name.lower()))]
+    if design_parts is not None and not filled(section(design_parts, "file tree")):
+        problems.append(f"{DESIGN}: no `## File tree` section, or it is empty. Add a `diff` tree of every file the tickets touch")
+    return problems
+
+
+def lint_one_way(spec_parts, texts):
+    """Every ONE-WAY mark names its Decision, `spec-N`, and that Decision is under `## Decisions`."""
+    decided = set(re.findall(r"\bspec-\d+\b", "\n".join(section(spec_parts, "decisions") or [])))
+    problems = []
+    for where, text in texts:
+        for line in text.splitlines():
+            if not ONE_WAY.search(line):
+                continue
+            named = set(re.findall(r"\bspec-\d+\b", line))
+            if not named & decided:
+                problems.append(f"{where}: a ONE-WAY mark names no Decision under `## Decisions`: \"{line.strip()[:70]}\". "
+                                "End it with its `spec-N` and add that Decision to the spec")
+    return problems
+
+
 def lint(job_dir):
     spec_text = open(os.path.join(job_dir, SPEC)).read()
     design_path = os.path.join(job_dir, DESIGN)
@@ -205,6 +237,9 @@ def lint(job_dir):
     problems += lint_named(spec_text, SPEC, defined)
     problems += lint_defaults(spec_parts)
     problems += lint_no_code(spec_text, short)
+    problems += lint_required(spec_parts, None if short else sections(design_text))
+    one_way_texts = [(SPEC, "\n".join(section(spec_parts, "slices") or []))] if short else [(DESIGN, design_text)]
+    problems += lint_one_way(spec_parts, one_way_texts)
     return problems
 
 

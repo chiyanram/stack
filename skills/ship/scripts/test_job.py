@@ -153,6 +153,15 @@ class JobTest(unittest.TestCase):
         self.file("approval.md", "spec-1: accepted recommendation\nspec-10: a\n")
         self.moved("tickets")
 
+    def test_an_answer_against_the_recommendation_needs_the_spec_rewritten(self):
+        spec = SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1: Retry limit? a) 3 b) 5. Recommend a.")
+        self.file("spec.md", spec)
+        self.file("design.md", DESIGN)
+        self.file("approval.md", "spec-1: b\n")
+        self.refused("tickets", says="Rewrite the spec and design for `b`")
+        self.file("spec.md", spec.replace("Recommend a.", "Recommend a.\n  Decided: b"))
+        self.moved("tickets")
+
     def test_a_short_job_with_nothing_to_ask_needs_no_go_file(self):
         self.file("spec.md", SPEC)
         self.file("design.md", DESIGN)
@@ -409,18 +418,21 @@ class JobTest(unittest.TestCase):
         self.job("set", self.job_dir, "tickets.t1.pr.number=412")
         self.refused("t1", "pushed", says="t2 is `build`")
         self.moved("t2", "waiting")
+        self.refused("t1", "pushed", says="t2 is `waiting` and can start")
+        self.job("set", self.job_dir, 'tickets.t2.after=["t1"]')
         self.moved("t1", "pushed")
 
     def test_ready_runs_the_ready_check(self):
         self.checked()
         self.review("code")
         self.moved("t1", "passed")
-        self.refused("t1", "ready", says="no PR number is recorded")
+        self.refused("t1", "ready", says="Only a pushed ticket gets the ready check")
         self.job("set", self.job_dir, "tickets.t1.pr.number=412")
+        self.moved("t1", "pushed")
         self.refused("t1", "ready", says="the base is not recorded")
         self.job("set", self.job_dir, 'tickets.t1.base="main"')
         self.checks_file(n=2, result="RESULT: RED")
-        self.refused("t1", "ready", says="checks-2.md is RESULT: RED")
+        self.refused("t1", "ready", says="checks-2.md is `RESULT: RED`")
         self.checks_file(n=3)
         self.moved("t1", "ready")
         self.moved("t1", "merged")
@@ -439,6 +451,62 @@ class JobTest(unittest.TestCase):
         self.moved("t1", "passed")
         self.job("set", self.job_dir, "tickets.t1.pr.number=412")
         self.moved("t1", "pushed")
+
+    def test_ready_needs_a_pushed_ticket_with_no_open_builder_turn(self):
+        self.pushed()
+        self.job("set", self.job_dir, 'tickets.t1.base="main"')
+        self.moved("t1", "build")
+        self.refused("t1", "ready", says="Only a pushed ticket")
+
+    def test_check_runs_the_push_gate_before_the_push(self):
+        self.checked()
+        self.review("code")
+        self.moved("t1", "passed")
+        result = self.job("check", self.job_dir, "t1", "pushed")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout, "READY TO PUSH: t1\n")
+        self.commit("late.txt")
+        result = self.job("check", self.job_dir, "t1", "pushed")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("did not run at the worktree's HEAD", result.stdout)
+
+    def test_an_open_build_or_review_decision_blocks_passed(self):
+        self.checked()
+        self.review("code")
+        self.write(os.path.join(self.ticket_dir, "build.md"), "## Slice 1\n\ndone\n\n## Decision build-1\n\nUse the old client?\n")
+        self.refused("t1", "passed", says="build-1 has no `build-1: <answer>` line")
+        self.file("approval.md", "Start the build: yes\nbuild-1: b, keep the new client\n")
+        self.moved("t1", "passed")
+
+    def test_a_blank_answer_line_is_no_answer(self):
+        self.file("spec.md", SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1: Retry limit? a) 3 b) 5\n- spec-2: Queue? a) x b) y"))
+        self.file("design.md", DESIGN)
+        self.file("approval.md", "spec-1:\nspec-2: a\n")
+        self.refused("tickets", says="spec-1 has no")
+        self.file("approval.md", "spec-1: Retry limit? a) 3 b) 5\nspec-2: a\n")
+        self.refused("tickets", says="spec-1 has no")
+
+    def test_later_stages_check_the_spec_again(self):
+        self.checked()
+        self.file("spec.md", SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1: Retry limit? a) 3 b) 5"))
+        self.refused("t1", "review", says="The spec changed after the tickets started")
+
+    def test_a_turn_that_skips_build_and_changes_the_main_checkout_is_caught(self):
+        self.checked()
+        self.write(os.path.join(self.repo, "stray.txt"), "x\n")
+        self.refused("t1", "checks", says="stray.txt")
+
+    def test_a_big_diff_needs_the_security_and_observability_lenses(self):
+        self.at_tickets()
+        self.job("set", self.job_dir, 'tickets.t1.base="main"')
+        self.moved("t1", "build")
+        for name in ("b.txt", "c.txt", "d.txt"):
+            self.commit(name)
+        self.write(os.path.join(self.ticket_dir, "build.md"), "## Slice 1\n\ndone\n")
+        self.moved("t1", "checks")
+        self.checks_file()
+        self.review("code")
+        self.refused("t1", "passed", says="review-security.md is missing")
 
     def test_merged_needs_a_pushed_ticket(self):
         self.at_tickets()

@@ -26,6 +26,7 @@ HOME/.ship/
       checks-N.md        one run of the full gate, numbered per run (scripts/run-checks.sh)
       rules.md           stack rules for the builder (scripts/packs.py)
       checkout.json      the main checkout before a builder turn, until the checks (scripts/job.py)
+      checked.json       the main checkout as the last checks left it, until the next builder turn (scripts/job.py)
       accepted-gates.txt loosened gates the human approved (scripts/gate-diff.py --accept-into)
       round-N/           review-<lens>.md (reviewer, one per lens) · fixes.md (lead agent: the CHANGES items to fix, merged by root cause, each tagged with its lens) · rules-<lens>.md (scripts/packs.py)
       rework.md          human notes (/ship rework)
@@ -58,6 +59,6 @@ Job `stage`: `queued` → `research` → `interview` → `spec` → `design-revi
 
 Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `checks` → `review` → `passed` (its round is all PASS; it waits for the tickets built with it) → `pushed` (its PR is open) → `ready` → `merged`, or `needs-human`. A fix round, a rework and a CI fix go back to `build`.
 
-`JOB to` sets a stage only when its evidence is on disk, and runs `spec-lint.py` and `checkout-guard.py` itself. Run `JOB` with no arguments to see each stage's evidence.
+`JOB to` sets a stage only when its evidence is on disk, and runs `spec-lint.py` and `checkout-guard.py` itself. `JOB check <ticket> pushed` runs the push gate before `git push`. Run `JOB` with no arguments to see each stage's evidence.
 
 `stop` is set whenever Ship waits for the human, and cleared when it moves on. Kinds: `awaiting-answers`, `awaiting-approval`, `awaiting-slice`, `awaiting-push`, `needs-human`. Its `text` says in one line what the human does next.

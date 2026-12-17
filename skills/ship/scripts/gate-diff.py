@@ -17,7 +17,9 @@ Reads `git diff BASE...HEAD` (committed changes since the merge base) and report
                  removed <rule ref>, in a PMD ruleset; a Checkstyle module removed, a suppression filter added,
                  a numeric property raised, a property removed or changed, a severity lowered
   baseline       added lines in src/test/resources/archunit_store/** or test-layout-baseline.txt
-  test file      a deleted file under src/test/
+  build file     a task turned off (enabled = false), tests excluded from the run (excludeTestsMatching, an
+                 exclude pattern naming Test or IT)
+  test file      a deleted file under src/test/, or one renamed so that it is no longer a test source
 
 A baseline that shrinks, and a change that touches no gate, pass. Each finding is one line:
 `file:line: <what loosened> — <how to fix>`, then a summary line. Comment lines added to *.java files are listed
@@ -83,6 +85,18 @@ LINE_RULES = (
         "declare, scope or remove the dependency instead; an exclusion needs the human's approval",
     ),
     (
+        (".gradle", ".kts"),
+        re.compile(r"^(?!.*errorprone).*\b(is)?[eE]nabled\s*(=\s*false|\.set\(\s*false\s*\))"),
+        "a task turned off",
+        FIX_BUILD,
+    ),
+    (
+        (".gradle", ".kts"),
+        re.compile(r"\bexcludeTestsMatching\b|\bexclude\s*\(?\s*[\"'][^\"':]*(Test|IT)[^\"':]*[\"']"),
+        "tests excluded from the run",
+        "make the tests pass, or delete them with the behaviour they cover",
+    ),
+    (
         LINE_SUFFIXES,
         re.compile(r"\bratchetFrom\s*\("),
         "Spotless ratchetFrom added",
@@ -121,7 +135,7 @@ class FileChange:
 
 def git(repo, *args):
     try:
-        result = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+        result = subprocess.run(["git", "-c", "core.quotePath=false", "-C", repo, *args], capture_output=True, text=True)
     except OSError as error:
         raise GitError(f"cannot run git: {error}") from error
     if result.returncode != 0:
@@ -140,6 +154,7 @@ def show(repo, rev, path):
 
 
 def strip_prefix(path):
+    path = path.rstrip("\t")  # git ends a ---/+++ path that holds a space with a tab
     if path == "/dev/null":
         return None
     return path[2:] if path[:2] in ("a/", "b/") else path
@@ -218,7 +233,7 @@ def is_baseline(path):
 
 
 def is_test_source(path):
-    return "src/test/" in path and path.endswith(CODE_SUFFIXES)
+    return bool(path) and "src/test/" in path and path.endswith(CODE_SUFFIXES)
 
 
 def line_findings(change):
@@ -233,6 +248,10 @@ def file_findings(change):
     path = change.path
     if change.deleted and is_test_source(change.old_path):
         yield change.old_path, 1, "deleted a test file", "keep the test; if its behaviour is gone, a human approves the deletion"
+    elif is_test_source(change.old_path) and change.new_path and not is_test_source(change.new_path):
+        yield change.new_path, 1, f"test file {change.old_path} renamed so it no longer runs", (
+            "keep the test where the build runs it; if its behaviour is gone, a human approves the deletion"
+        )
     if is_baseline(path):
         for number, text in change.added:
             if text.strip():

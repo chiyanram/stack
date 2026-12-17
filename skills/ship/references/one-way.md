@@ -20,7 +20,7 @@ Before a breaking contract change, look for the additive route: add the new fiel
 
 ## In the design
 
-Mark the slice: `ONE-WAY: <what> — <why it cannot be undone>`. Each mark is also a Decision `spec-N` in the spec, with a recommendation. The slice comes last, alone.
+Mark the slice: `ONE-WAY: <what> — <why it cannot be undone> (spec-N)`, naming its Decision `spec-N` in the spec, which has a recommendation. `spec-lint.py` refuses a mark with no Decision. The slice comes last, alone.
 
 ## In the build
 

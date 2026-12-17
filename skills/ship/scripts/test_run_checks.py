@@ -99,6 +99,21 @@ class RunChecksTest(unittest.TestCase):
                     "- **t1** — library-api, Holds: AC-1, AC-2. after: none\n"
                     "- **t2** — library-mail, Notify:\n  AC-3\n  after: t1\n")
 
+    def test_blocked_when_no_command_is_given(self):
+        code, text = self.run_checks()
+        self.assertEqual(code, 2, text)
+        self.assertTrue(text.startswith("RESULT: BLOCKED\n"))
+
+    def test_blocked_when_the_spec_is_missing(self):
+        os.remove(self.spec)
+        code, text = self.run_checks("true")
+        self.assertEqual(code, 2, text)
+        self.assertIn("No spec at", text)
+
+    def test_red_when_a_command_in_a_pipe_fails(self):
+        code, text = self.run_checks("false | true")
+        self.assertEqual(code, 1, text)
+
     def test_a_ticket_needs_only_its_own_acs(self):
         self.write_two_ticket_spec()
         code, text = self.run_checks("true", ticket="t1")

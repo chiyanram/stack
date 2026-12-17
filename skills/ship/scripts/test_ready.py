@@ -208,6 +208,33 @@ class ReadyTest(unittest.TestCase):
 
         self.assertEqual(code, 0, out)
 
+    def test_should_escalate_when_a_review_names_head_and_not_a_sha(self):
+        self.review("code", "PASS", "HEAD")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("not a commit SHA", out)
+
+    def test_should_escalate_when_an_answer_line_is_blank(self):
+        self.write(self.job, "spec.md", "# Spec\n\n## Decisions\n\nspec-1: Which retry limit? a) 3 b) 5\nspec-2: Which queue?\n")
+        self.write(self.job, "approval.md", "spec-1:\nspec-2: b\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Decision spec-1", out)
+        self.assertNotIn("Decision spec-2", out)
+
+    def test_should_escalate_when_the_answer_copies_the_question(self):
+        self.write(self.job, "spec.md", "# Spec\n\n## Decisions\n\n- spec-1: Which retry limit? a) 3 b) 5\n")
+        self.write(self.job, "approval.md", "- spec-1: Which retry limit? a) 3 b) 5\n")
+
+        code, out, _ = self.run_ready()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Decision spec-1", out)
+
 
 if __name__ == "__main__":
     unittest.main()

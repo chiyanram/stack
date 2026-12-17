@@ -7,9 +7,10 @@
 (the build's worktrees).
 <verb> is one of: add, commit, merge, status, diff, log, show. No push, no fetch, no reset, no checkout.
 `merge` is there so the builder can merge the base branch into the ticket's branch and resolve a conflict.
-Refused: an argument that writes a file outside git (--output); a commit or a merge that skips the repo's
+Refused: an argument that writes a file outside git (--output); a path outside the worktree (absolute, ~ or
+through `..`), which `git diff` would read with no repo around it; a commit or a merge that skips the repo's
 hooks (--no-verify, or -n on a commit); a merge strategy by name (-s runs a `git-merge-<name>` program from
-PATH); and --no-index and --ext-diff, which read files or run a program outside the repo.
+PATH; a strategy option such as -Xtheirs is allowed); and --no-index and --ext-diff, which read files or run a program outside the repo.
 git runs with core.fsmonitor off, so a config line cannot run a command through this script.
 
 A wildcard permission rule such as `Bash(git -C *.ship/* commit *)` also matches
@@ -63,7 +64,7 @@ def main(argv):
         return refuse(f"verb {verb!r} is not allowed; allowed: {', '.join(VERBS)}")
     if any(a.startswith("--output") for a in args):
         return refuse("--output writes a file outside git; not allowed")
-    if verb == "merge" and any(a == "--strategy" or a.startswith("--strategy=") or re.match(r"-[A-Za-rt-z]*s", a) for a in args):
+    if verb == "merge" and any(a == "--strategy" or a.startswith("--strategy=") or (re.match(r"-[A-Za-rt-z]*s", a) and not a.startswith("-X")) for a in args):
         return refuse("a merge strategy by name runs a program from PATH; not allowed")
     if any(a in ("--no-index", "--ext-diff") for a in args):
         return refuse("--no-index and --ext-diff reach outside the repo; not allowed")
@@ -78,7 +79,19 @@ def main(argv):
     main = os.path.realpath(listed[0][len("worktree "):]) if listed and listed[0].startswith("worktree ") else ""
     if not main or os.path.dirname(path) != main + ".ship":
         return refuse(f"{worktree} is not a worktree in the <repo>.ship folder beside its repo")
+    # commit and merge take a message, not a path, so only the verbs that take paths are checked
+    outside = [a for a in args if verb not in ("commit", "merge") and not a.startswith("-") and reaches_outside(path, a)]
+    if outside:
+        return refuse(f"{outside[0]} is outside the worktree; name files inside it")
     return subprocess.run([*git, verb, *args]).returncode
+
+
+def reaches_outside(top, arg):
+    """True when an argument names a path outside the worktree: absolute, ~, or through `..`."""
+    if not (os.path.isabs(arg) or arg.startswith("~") or ".." in arg.replace("\\", "/").split("/")):
+        return False
+    target = os.path.realpath(os.path.join(top, os.path.expanduser(arg)))
+    return target != top and not target.startswith(top + os.sep)
 
 
 if __name__ == "__main__":
