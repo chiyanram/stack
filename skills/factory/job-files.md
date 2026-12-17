@@ -26,7 +26,7 @@ HOME/.factory/
       checks-N.md        one run of the full gate, numbered per run (scripts/run-checks.sh)
       rules.md           stack rules for the builder (scripts/packs.py)
       checkout.json      the main checkout before a builder turn, until the checks (scripts/job.py)
-      round-N/           review-<lens>.md (reviewer, one per lens) · fixes.md (orchestrator: the CHANGES items to fix, merged by root cause) · rules-<lens>.md (scripts/packs.py)
+      round-N/           review-<lens>.md (reviewer, one per lens) · fixes.md (orchestrator: the CHANGES items to fix, merged by root cause, each tagged with its lens) · rules-<lens>.md (scripts/packs.py)
       rework.md          human notes (/factory rework)
       pr.md              the PR body
       ci-N.md            a red pipeline's failed jobs and log tail

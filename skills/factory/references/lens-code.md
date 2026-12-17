@@ -2,7 +2,7 @@
 
 Review the diff on two axes, one after the other, each as its own pass with its own inputs, so one axis does not colour the other. Tag each finding `Standards` or `Spec`; do not merge or rerank findings across the axes.
 
-- **Standards**: does the code conform to this repo's documented coding standards? The sources are every file in the repo that documents how code should be written (`CODING_STANDARDS.md` and `CONTRIBUTING.md` when they exist), the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it). Report every place the diff violates a documented standard: cite the standard (file + the rule). A documented repo standard always wins. Skip anything tooling enforces.
+- **Standards**: does the code conform to this repo's documented coding standards? The sources are every file in the repo that documents how code should be written (`CODING_STANDARDS.md` and `CONTRIBUTING.md` when they exist), the rules file, `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md` (a note they list only when the diff matches it). Report each documented standard the diff violates once: cite the standard (file + the rule), at its first place, with the other places on an `Also at:` line. A documented repo standard always wins. Skip anything tooling enforces.
 - **Spec**: does the code faithfully implement `spec.md`, `design.md` and `go.md` when it exists? Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for; (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding.
 
 Then check what the two passes do not:
