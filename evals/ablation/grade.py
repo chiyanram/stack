@@ -13,10 +13,13 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Paths that only record process, never the change: left out of the judge's diff.
-NOT_THE_CHANGE = [":(exclude)DECISIONS.md", ":(exclude).ship", ":(exclude)build", ":(exclude).gradle"]
+NOT_THE_CHANGE = [":(exclude)DECISIONS.md", ":(exclude).ship", ":(exclude)build", ":(exclude).gradle",
+                  # Edits to the installed kit would name the condition; the audit reports them instead.
+                  ":(exclude).agents", ":(exclude).claude", ":(exclude).github/agents"]
 MASKS = [(re.compile(r"\b[0-9a-f]{7,40}\b"), "<sha>"), (re.compile(r"claude/[\w./-]+"), "<branch>"),
          (re.compile(r"\b\d{3}-[a-z0-9-]+\b"), "<id>")]
 T1_TARGETS = {"test_a_second_tickets_worktree_is_not_reported",
@@ -61,14 +64,23 @@ def t1(repo):
                              "failed": failed}
 
 
+def gradle(repo, *args):
+    """Run Gradle, retrying when Maven Central rate-limits the download (a grader fault, not the run's)."""
+    for attempt in range(4):
+        done = subprocess.run(["./gradlew", "-q", *args, "--console=plain"], cwd=repo, capture_output=True, text=True)
+        if done.returncode == 0 or "status code 429" not in done.stdout + done.stderr:
+            return done
+        time.sleep(30 * (attempt + 1))
+    return done
+
+
 def t2(repo):
-    own = subprocess.run(["./gradlew", "-q", "build", "--console=plain"], cwd=repo, capture_output=True, text=True)
+    own = gradle(repo, "build")
     if own.returncode != 0:
         return 0.0, {"build": "failed", "tail": own.stdout[-2000:] + own.stderr[-2000:]}
     dest = os.path.join(repo, "src/test/java/example/orders")
     shutil.copy(os.path.join(HERE, "probes/t2/IdempotentCreateProbeTest.java"), dest)
-    subprocess.run(["./gradlew", "-q", "test", "--tests", "example.orders.IdempotentCreateProbeTest", "--console=plain"],
-                   cwd=repo, capture_output=True, text=True)
+    gradle(repo, "test", "--tests", "example.orders.IdempotentCreateProbeTest")
     report = glob.glob(os.path.join(repo, "build/test-results/test/TEST-example.orders.IdempotentCreateProbeTest.xml"))
     if not report:
         return 0.0, {"build": "ok", "probes": "did not compile against the run's code"}
