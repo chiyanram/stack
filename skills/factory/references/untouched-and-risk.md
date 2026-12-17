@@ -4,14 +4,6 @@
 Produce a short report whose value is in the *gaps*, not the diff. The diff is already
 visible in the PR — never restate it.
 
-## Gather
-
-```text
-base = BASE_REF                              (the ticket's base, from the orchestrator)
-git diff --stat $base...HEAD                 # what changed
-git log --oneline $base..HEAD                # in what order
-```
-
 The work item is the job's ticket key. The PR does not exist yet when you write its body.
 
 ## Report format
@@ -63,9 +55,6 @@ line; a check you skipped is listed here.
 
 ## Rules
 
-- Never write a number bare. `#246` and `!81` always carry 2-6 words of context, every
-  time they appear.
-- Lead with the work item (`#246`), never the MR (`!81`). The MR is one attempt at it.
 - Assertions need evidence. Run the grep before claiming a call site is unaffected.
 - A gap you found and chose not to close is a *finding*, not a failure — report it.
   Silently closing it instead is worse: that is scope you took without asking.

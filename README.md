@@ -26,25 +26,37 @@ never commits. Run it again after you pull a new kit, between jobs, not during o
 1. `cd` into the repo, start Claude Code or Copilot agent mode, and type `/factory <what you want>` or a Jira key.
    The first run creates `.factory/` (kept out of git) and, in a repo
    with no commit, offers an empty first commit.
-2. Answer the interview: one question at a time, each with a recommendation. "yes" takes it. The factory never asks
-   what the repo or your machine can answer.
+2. Answer the interview: the questions come in rounds, each with a recommendation. "yes" takes it. Ask for one
+   question at a time when you prefer that. The factory never asks what the repo or your machine can answer.
 3. Read the Go page and answer each Choice. One-way items are asked alone. Nothing is built before your yes.
-4. The builder builds every slice and then runs the service and each slice's manual step. To read each slice before the
-   next, say "stop per slice" at Go.
-5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check.
+4. The builder builds every slice. Then the checks run and fresh reviewers judge the branch, one per lens: code,
+   security, observability, and a run of the service against each slice's manual step. To read each slice before
+   the next, say "stop per slice" at Go.
+5. Say yes to each push. The factory opens the pull request, watches CI, and runs the ready check. A job with
+   several tickets builds and reviews them all first, side by side when they are in different repos, and only then
+   asks for the pushes, one at a time.
 6. Merge on the forge. The factory never merges. It then writes a retro with what to change; you decide.
+
+Ask for less and the job ends earlier: a question about the code ends after research with a cited answer, "design
+only" ends at Go with the spec and the design, and a prototype ends at your pick of its variants. Ask for more later
+and the same job goes on from there.
+
+An idea too big or too foggy for one job becomes a map: the factory asks where it should end up, lists the open
+decisions, and settles one per session (`/factory go <job>`) by asking you, by research or by a prototype. When
+none is left it lists the changes in order, each a `/factory` line. The map is a local file in `.factory/`.
 
 Watch progress: `/factory status`, or read `.factory/jobs/<id>/job.json`.
 
 ## Commands
 
 ```
-/factory <input>                         start a job (text, @file, Jira key, wayfinder map, spec)
+/factory <input>                         start a job (text, @file, Jira key, spec)
 /factory go <job>                        resume a job in a new session (inside a session, just answer)
 /factory rework <job> <ticket> <note>    send a ticket back to its builder with your note
 /factory profile <repo>                  profile a repo again
 /factory status                          open jobs, their stops, the next command
 /factory retro <job>                     look back over a job and suggest what to change
+/factory standard <link>                 save a company standard as rules for every job (kept in ~/.factory/standards/)
 ```
 
 ## Add the build guardrails to a Java repo
@@ -62,10 +74,10 @@ profile lists the tools under `guardrails:`; from then on, agents no longer read
 ```
 skills/factory/                the skill (source)
   SKILL.md                     the orchestrator: the line, commands, stops, rules
-  interview.md · ship.md · multi-repo.md · job-files.md
+  interviewing.md · tickets.md · ship.md · job-files.md (the steps) · mapping.md · multi-repo.md · new-repo.md · guardrail-checks.md · standards.md (load only when needed)
   references/                  the methods each station follows, and the spec contract
   references/stack/            stack packs: checkable rules per technology, with sources
-  scripts/                     job.py (job state) · packs.py (rule selection) · run-checks.sh (the gate)
+  scripts/                     job.py (job state and the stage gate) · packs.py (rule selection) · spec-lint.py (spec format) · checkout-guard.py (the builder stayed in its worktree) · run-checks.sh (the gate)
   assets/                      GLOSSARY.md
   THIRD_PARTY_NOTICES.md       the projects the references adapt material from, and their licences
 skills/java-guardrails/        the Java build checks a job adds to a repo: base, mutation, contracts, deps

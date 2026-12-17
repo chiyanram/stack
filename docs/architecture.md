@@ -1,9 +1,20 @@
 # Architecture
 
-The factory is one skill (`/factory`), four sibling guardrail skills, four role agents, a few scripts and a set of reference files. The skill's
+The factory is one skill (`/factory`), four sibling guardrail skills, five role agents, a few scripts and a set of reference files. The skill's
 orchestrator runs a fixed line of stations in the repo the session started in. Fresh agents do the work at each
 station, markdown files carry every hand-off, build checks enforce what a tool can check, and the human decides at
 every stop.
+
+## Aim
+
+The factory is attended: a person is in the conversation for every job, and decides by answering each stop. Between
+stops the factory works without asking: it builds every slice, runs the service, runs the checks and the reviews,
+watches CI and makes the ready check.
+
+## What it is not
+
+- Not an unattended runner. It starts no job while the person is away, and it holds no sandbox, spend cap or queue
+  for runs that nobody watches.
 
 ## The line
 
@@ -13,41 +24,46 @@ flowchart LR
   B --> C[Research]
   C --> D{{Interview}}
   D --> E[Spec and design]
-  E -- one-way item --> F[Gate]
+  E -- contested --> F[Gate]
   E -- else --> G
-  F -- CHANGES --> E
-  F -- PASS --> G{{Go}}
+  F --> G{{Go}}
   G --> H[Build a slice]
   H -- next slice --> H
-  H -- last slice: run the service --> J[Checks]
+  H -- last slice --> J[Checks]
   J -- RED --> H
-  J -- GREEN --> K[Review: code, security, observability]
+  J -- GREEN --> K[Review: code, security, observability, run]
   K -- CHANGES --> H
-  K -- PASS --> L{{Push}}
+  K -- every ticket PASS --> L{{Push}}
   L --> M[CI and ready check]
   M -- red --> H
   M -- READY --> N{{Merge}}
   N --> O[Retro]
 ```
 
-Double-bordered stations stop for the human. The orchestrator runs claim, interview, spec and design, checks and
-retro itself, and writes each repo profile; the researcher, spec reviewer, builder and reviewer are fresh agents. The
+Double-bordered stations stop for the human. A job that asks for less than a merged change ends early on the same
+line: after Research with a cited answer, in the Interview at a prototype pick, or at Go with its spec and design; it
+goes on from there when the human asks for more. An input too big or too foggy for one job becomes a map
+(`mapping.md`): a local file with a destination, the decisions made and the open questions. Each session settles one
+question, by asking the human or through a job that ends at research or at a prototype, until the map can list its
+route of changes, each one an input for a normal job. The orchestrator runs claim, interview, spec and design, checks and
+retro itself, and writes each repo profile; the researcher, designer, spec reviewer, builder and reviewer are fresh agents. Each is a separate agent because it must not share a context: the researcher does not know the wanted change, the designers do not see each other's options, and the spec reviewer and the reviewers do not take the author's word. The
 reviewer runs once per lens, and `scripts/ready.py` makes the last check.
 
 | Station | Who | Writes | Follows |
 |---|---|---|---|
-| Claim and sort | orchestrator | `01-feature.md`, `job.json` | `SKILL.md` |
+| Claim and sort | orchestrator | `feature.md`, `job.json` | `SKILL.md` |
 | Profile | orchestrator | `repos/<repo>.md` | `profile.md` |
-| Research | researcher | `03-research.md` | the agent file |
-| Interview | orchestrator, with the human | `04-interview.md` | `interview.md`, `grilling.md`, `domain-modeling.md` |
-| Spec and design | orchestrator | `05-spec.md`, `06-design.md`, `rules-<repo>.md` | `to-spec.md`, `spec-contract.md`, `packs.py` |
-| Gate | spec reviewer | `07-gate.md` | the agent file |
-| Go | the human | `08-go.md` | `SKILL.md` stops |
-| Build a slice | builder | code in the worktree, `09-build.md`, `rules.md` | `tdd.md`, `git-workflow.md` |
+| Research | researcher | `research.md` | the agent file |
+| Interview | orchestrator, with the human | `interview.md` | `interviewing.md`, `grilling.md`, `domain-modeling.md` |
+| Spec and design | orchestrator | `spec.md`, `design.md`, `rules-<repo>.md` | `spec-contract.md`, `packs.py`, `spec-lint.py` |
+| Design twice (a contested design) | designer, once per option | `designs/option-N.md` | `codebase-design-twice.md` |
+| Gate (a contested design) | spec reviewer | `gate.md` | the agent file |
+| Go | the human | `go.md` | `SKILL.md` stops |
+| Build a slice | builder | code in the worktree, `build.md`, `rules.md` | `tickets.md`, `tdd.md` |
 | Checks | orchestrator | `checks-N.md` | `run-checks.sh` |
-| Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `code-review.md`, `security.md`, `observability.md` |
-| Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md`, `10-decision.md` | `ship.md` |
-| Retro | orchestrator | `11-retro.md` | `retro.md` |
+| Review | reviewer, once per lens | `round-N/review-*.md`, `rules-<lens>.md` | `lens-code.md`, `security.md`, `observability.md`, `lens-run.md` (starts the service and tries each slice's manual step) |
+| Push, CI, ready | orchestrator, `ready.py` | `pr.md`, `ci-N.md` | `ship.md` |
+| Retro | orchestrator | `retro.md` | `retro.md` |
 
 ## State
 
@@ -58,11 +74,19 @@ All job state lives in the repo's `.factory/` folder, which `job.py init` keeps 
 <repo>/.factory/
   repos/<repo>.md          one profile per repo
   repo-list.md             other repos a job may touch
-  jobs/<id>/               one folder per job: 01-feature.md … 11-retro.md, job.json, tickets/<t>/
+  jobs/<id>/               one folder per job: spec.md, design.md and the other job files, job.json, tickets/<t>/
 ```
 
-`job.json` is written only by `scripts/job.py`. Every other file has one writer. A ticket is built in its own
+`job.json` is written only by `scripts/job.py`, which moves a job or a ticket to a stage only when that stage's evidence is on disk: the spec passes its lint, each slice has its build section, the checks are green at the reviewed commit, every review passes. Every other file has one writer. A ticket is built in its own
 worktree, `../<repo>.factory/<job>-<ticket>`, on a branch named by the profile's branch pattern.
+`checkout-guard.py` compares the repo's main checkout before and after each builder turn, so a build that strays
+outside its worktree stops the job. A ticket's slices are built in order in that one worktree, never side by side;
+work that can be built on its own is its own ticket.
+
+A job's tickets are all built and reviewed before the first push, side by side when they are in different repos, so
+a mismatch between two tickets is fixed while both are still local: each reviewer reads the other side of a shared
+contract in the sibling ticket's worktree. A ticket waits only for a ticket it names in `after:`, which must be
+merged first. The pushes are asked one at a time, in the spec's order.
 
 ## Context each agent gets
 
@@ -76,7 +100,9 @@ pack globs  × files in the change      → which packs apply
 ```
 
 The result is one small rules file per agent. Method references (`references/*.md`) describe how to do a step;
-stack packs (`references/stack/*.md`) hold checkable rules per technology, each with a source.
+stack packs (`references/stack/*.md`) hold checkable rules per technology, each with a source. A company standard
+is kept the same way in `~/.factory/standards/`, outside every repo: `/factory standard <link>` reads the page,
+writes its rules and saves them on the human's yes, and `packs.py` selects from that folder too.
 
 ## Where trust comes from
 
@@ -112,5 +138,7 @@ The skill and agent text name no host tool; files carry every hand-off, so eithe
 ## How it grows
 
 The retro step proposes changes after each job: a finding with evidence in the job, fixed at the highest level that
-works, and routed to the kit, a ticket for the human's tracker or the human's gotchas file. The human applies them. A rule is
-added only when a job showed it was needed, and deleted when no job needs it.
+works, and routed to the kit, a ticket for the human's tracker or the human's gotchas file. A job that builds is done only
+when its retro is written. Each accepted finding is also one line in `~/.factory/lessons.md`, which lists the jobs
+that showed it, so a finding that keeps coming back is visible across jobs and repos. The human applies the changes;
+the kit never edits itself. A rule is added only when jobs showed it was needed, and deleted when no job needs it.

@@ -6,47 +6,44 @@ From a built ticket to a merged PR: checks, push, PR, CI, the ready check, merge
 
 Run before every review round and after every CI fix.
 
-1. Take the commands from the profile's `## Check`: lint, then the full gate.
-2. Run `SKILL_DIR/scripts/run-checks.sh WT TICKET_DIR/checks-N.md JOB_DIR/05-spec.md -- "<lint>" "<full gate>" "python3 SKILL_DIR/scripts/gate-diff.py --repo . --base BASE_REF"`, and, when the profile's `guardrails:` names `pitest`, one more command: `T=$(python3 SKILL_DIR/scripts/changed-classes.py --repo . --base BASE_REF); [ -z "$T" ] || ./gradlew pitest -PpitTargets="$T"`. It mutates only the classes the branch changed; one surviving mutant fails it, so a test that cannot fail sends the ticket back to the builder. An empty list skips it. When `guardrails:` names `oasdiff`, add `bash SKILL_DIR/scripts/api-diff.sh --repo . --base BASE_REF --spec <the profile's OpenAPI spec path> --err-ignore src/main/openapi/accepted-breaks.txt`: a breaking HTTP change is RED. A break the human accepts goes into `accepted-breaks.txt` only with the human's yes, and `gate-diff.py` flags the new line. The last command fails when the branch loosens a gate (a new suppression, a growing baseline, a looser threshold, a deleted test). In the job that adopts the guardrails, its new baselines fail it by design: set `needs-human`, and the human approves them.
-3. The script's first line is `RESULT: GREEN`, `RESULT: RED` or `RESULT: BLOCKED`. GREEN → the review round. RED → resume the builder with the checks file. A second RED in a row → `needs-human`. BLOCKED (exit 2: a tool could not run, such as a missing command or Docker down) → `needs-human` with the row; never treat it as green and never send it to the builder.
-
-The repo's own commit hooks always run. A commit with `--no-verify` is a RED.
+1. Set the ticket stage `checks`. Take the commands from the profile's `## Check`: lint, when the profile has one, then the full gate.
+2. N = one more than the ticket's last checks file. Run `SKILL_DIR/scripts/run-checks.sh WT TICKET_DIR/checks-N.md JOB_DIR/spec.md -- "<lint>" "<full gate>" "python3 SKILL_DIR/scripts/gate-diff.py --repo . --base BASE_REF"`. When the profile's `guardrails:` names `pitest` or `oasdiff`, or the job adopts the guardrails, add what [guardrail-checks.md](guardrail-checks.md) says.
+3. The script's first line is `RESULT: GREEN`, `RESULT: RED` or `RESULT: BLOCKED`. GREEN → the review round. RED → resume the builder with the checks file, and with `SKILLS/java-guardrails` when a guardrail check fails (its SKILL.md picks the part). A second RED in a row → `needs-human`. BLOCKED (exit 2: a tool could not run, such as a missing command or Docker down) → `needs-human` with the row; never treat it as green and never send it to the builder.
 
 ## Push (a human stop)
 
-After a round with all PASS:
+When every ticket built with this one is `passed` ([tickets.md](tickets.md)), for each of them in the spec's order:
 
 1. Check the diff: `git -C WT diff --name-only BASE_REF...HEAD`. A file under `.github/workflows/`, `.gitlab-ci.yml` or what it includes → `needs-human`, reason "touches CI config: make this change in your own commit". Stop.
 2. Write `TICKET_DIR/pr.md` (PR body, below).
-3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Manual run` from `09-build.md`, the review verdicts, the checks line, the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?"
-4. On the human's yes to this question, asked alone (SKILL.md, Stops are questions): `git -C WT push -u origin BRANCH` (the ticket's `branch` in `job.json`). Then `gh pr view --repo <owner/name> BRANCH`: an open PR for the branch is reused; otherwise `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md`. Never `--draft`. Save the number and URL.
+3. Set the stop `awaiting-push` and show one screen: `git -C WT log --oneline BASE_REF..HEAD` (every slice), `git -C WT diff --stat BASE_REF...HEAD`, the `## Steps` of the last round's `review-run.md` (or "no slice has a manual step"), the review verdicts, the checks line, the ticket's `acceptedCheckout` lines when it has any (changes to the main checkout the human accepted), the PR title, and `pr.md`. Ask: "Push `BRANCH` to `<repo>` and open a ready PR?" For a branch pushed before, run `git -C WT fetch origin BRANCH`; when `git -C WT merge-base --is-ancestor origin/BRANCH HEAD` then fails, show `git -C WT log --oneline HEAD..origin/BRANCH` and the `origin/BRANCH` SHA, and ask instead: "Force-push `BRANCH` to `<repo>` with lease? It replaces the pushed commits above."
+4. On the human's yes to this question, asked alone (SKILL.md, Stops are questions): `git -C WT push -u origin BRANCH` (the ticket's `branch` in `job.json`); on a yes to the force-push question, `git -C WT push --force-with-lease=BRANCH:<that SHA> origin BRANCH`, never plain `--force`. A yes to the plain question covers no force push. Then `gh pr view --repo <owner/name> BRANCH`: an open PR for the branch is reused; otherwise `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md`. Never `--draft`. Record the number and URL in the ticket's `pr` and set the stage `pushed`.
 
 ## PR body
 
+<!-- Sections adapted from mattpocock/skills@5863806 skills/engineering/pr/SKILL.md (MIT, Matt Pocock; template credited to Dex Horthy, HumanLayer show-me). See THIRD_PARTY_NOTICES.md. -->
+
 1. If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `.gitlab/merge_request_templates/`), fill it, and put the sections of step 2 inside it.
-2. Follow `REFS/pr-template.md`: `## Summary` (the smallest visual, from `06-design.md`), `## Evidence` (before: the new tests failing on BASE, from `09-build.md`; after: the checks run), `## Merge Danger` (door: one-way if any `ONE-WAY` slice, else two-way; blast radius in one word).
+2. Write `## Summary` (the smallest visual, from `design.md`), `## Evidence` (**Before:** the new tests failing on BASE, from `build.md`; **After:** the checks run) and `## Merge Danger` (**Door:** one-way if any `ONE-WAY` slice, else two-way; **Blast Radius:** one word). Skip all preambles and keep prose brief.
 3. Under `## Merge Danger`, add **Rollback**: what triggers a rollback, what happens to data written meanwhile, and how long it takes (a slot swap, a redeploy of the previous build, a Terraform revert).
-4. Add: the ticket key with 2 to 6 words of context, each AC-n with its test name, the sibling PRs (multi-repo), and **Left untouched** from `REFS/untouched-and-risk.md`.
+4. Add: the ticket key with 2 to 6 words of context, each AC-n with its test name, the sibling tickets in merge order, each with its repo and its PR link once it is open (multi-repo), and **Left untouched** from `REFS/untouched-and-risk.md`.
 5. Leave out factory paths and anything shaped like a secret.
 
 ## CI
 
 1. Wait for the newest pipeline of the pushed head SHA: `gh pr checks <n> --repo <owner/name> --watch`. Never re-run a job. Never mark a job flaky.
 2. Green → the ready check.
-3. Red → write `TICKET_DIR/ci-N.md` (each failed job: name, `gh run view <id> --log-failed` tail). Resume the builder: "CI round N is red. Read `ci-N.md`. Find the root cause and fix it." Then Checks. If the fix changes more than 20 lines (`git diff --shortstat` against the pushed SHA; the profile's `## Factory` may set another number), run a full review round first. Then the push stop again.
+3. Red → write `TICKET_DIR/ci-N.md` (each failed job: name, `gh run view <id> --log-failed` tail). Resume the builder: "CI round N is red. Read `ci-N.md`. Find the root cause and fix it." Then set `roundLimit` to `round + 2`, run Checks and a review round ([tickets.md](tickets.md), step 4), and go to the push stop again.
 4. A second red CI round → `needs-human` with both `ci-*.md` files.
-5. A conflict with BASE: the builder runs `git -C WT merge BASE_REF` and resolves it in the worktree. A push after it, or after a rebase or an amend on the ticket's branch, uses `--force-with-lease`; plain `--force` never. Then Checks and the push stop.
+5. A conflict with BASE: run `git -C REPO fetch origin` and `git -C BASE_WT checkout -f --detach BASE_REF`, then resume the builder: "Merge `BASE_REF` into the branch and resolve the conflicts." Then go on as step 3 does after its fix.
 6. No pipeline in the repo: the local full gate counts as CI; the push screen says "CI: none in repo, local full gate GREEN at <sha>".
 
 ## Approve and merge
 
-1. Run `python3 SKILL_DIR/scripts/ready.py --job-dir JOB_DIR --ticket-dir TICKET_DIR --wt WT --base BASE_REF`. It writes `TICKET_DIR/10-decision.md`: `READY`, or `ESCALATE` with its reasons (an unanswered Choice, a review not PASS, the patch changed after review, checks not GREEN, a declined finding). Exit 2 → `needs-human` with its message. It can stop a ticket; it never approves one.
-2. READY → stage `ready`. Show the human: the PR link, `05-spec.md` ACs, `08-go.md`, the Path, the verdicts, the review Notes, and `10-decision.md`. Say: "Merge it on GitHub when you agree."
-3. ESCALATE → `needs-human` with its reasons.
-4. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT`, start the next ticket. When every ticket is merged: job stage `done`, backlog line `[x]`.
-
-The factory never merges.
+1. Set the ticket stage `ready`: `JOB` runs the ready check. Refused → `needs-human` with its lines.
+2. Moved → show the human: the PR link, `spec.md` ACs, `go.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." When another ticket is `passed`, go on to its push stop in the same reply.
+3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT` and `git -C REPO worktree remove --force BASE_WT` (it holds no work), start every ticket that waited on it ([tickets.md](tickets.md)). When every ticket is merged: the retro (SKILL.md, Other commands), then job stage `done`.
 
 ## No remote
 
-A repo with no `origin` remote cannot ship: the profile records it, and the factory stops at the push stop with "no remote". Show `pr.md` so the human can see what would be sent.
+A repo with no `origin` remote cannot ship: the profile records it, and the factory stops at the push stop with "no remote". Show `pr.md` so the human can see what would be sent. The ticket stays `passed`, which counts as merged when the job is set `done`. Then write the retro and set the job `done`.

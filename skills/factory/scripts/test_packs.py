@@ -75,8 +75,13 @@ class PacksTest(unittest.TestCase):
         other = tempfile.mkdtemp()
         profile = os.path.join(other, "profile.md")
         write(profile, "## Factory\n\n- stack: java=unknown, micronaut=unknown\n")
-        out = os.path.join(other, "out.md")
-        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--stack-dir", self.dir, "--out", out]))
+        os.makedirs(os.path.join(other, ".factory"))
+        out = os.path.join(other, ".factory", "rules.md")
+        self.assertEqual(0, packs.main(["--profile", profile, "--files", "host.json", "--stack", "java=25, micronaut=5.2.9", "--out", out], self.dir, tempfile.mkdtemp()))
+        for bad in (os.path.join(other, "rules.md"), os.path.join(other, ".factory", "job.json")):
+            with self.assertRaises(SystemExit):
+                packs.main(["--profile", profile, "--files", "host.json", "--out", bad], self.dir, tempfile.mkdtemp())
+            self.assertFalse(os.path.exists(bad))
         text = read(out)
         self.assertIn("Micronaut 5 only", text)
         self.assertNotIn("Before Java 24", text)
@@ -99,6 +104,42 @@ class PacksTest(unittest.TestCase):
         write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\n- R. [lens: code] [applies: spring>=3] [source: x]\n")
         with self.assertRaises(packs.PackError):
             packs.load_packs(self.dir)
+
+    def test_a_pack_applies_line_holds_for_every_rule_of_the_pack(self):
+        write(os.path.join(self.dir, "otel.md"), "# Otel\n\nLoad when: `**/*.java`.\n\nApplies: `telemetry=host|agent|otel`.\n\n- Any path. [lens: code] [source: x]\n- Agent only. [lens: code] [applies: telemetry=agent] [source: x]\n")
+        loaded = packs.load_packs(self.dir)
+        names = lambda stack: [r["text"].split(".")[0][2:] for n, r in packs.select(loaded, ["A.java"], stack, "all", False)[1] if n == "otel"]
+        self.assertEqual(names({"java": "21"}), [])
+        self.assertEqual(names({"telemetry": "host"}), ["Any path"])
+        self.assertEqual(names({"telemetry": "agent"}), ["Any path", "Agent only"])
+        self.assertEqual(packs.select(loaded, ["A.java"], {"telemetry": "unknown"}, "all", False)[3], {"telemetry": 2})
+
+    def test_a_bad_pack_applies_line_is_a_parse_error(self):
+        write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\nApplies: `spring>=3`.\n\n- R. [lens: code] [source: x]\n")
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
+    def test_a_company_standard_is_selected_with_the_packs(self):
+        standards = tempfile.mkdtemp()
+        write(os.path.join(standards, "logging.md"), "# Logging standard\n\nLoad when: `**/*.java`.\nSource: https://wiki.example/logging, read 2026-12-16\n\n- Log the correlation id on every request. [lens: observability]\n- Never log a token. [lens: security]\n")
+        loaded = packs.load_packs(self.dir, standards)
+        chosen, rules, _, _, _ = packs.select(loaded, ["src/main/java/A.java"], {}, "observability", False)
+        self.assertEqual(chosen, ["demo", "standards/logging"])
+        self.assertEqual([name for name, r in rules if "correlation id" in r["text"]], ["standards/logging"])
+        self.assertFalse(any("token" in r["text"] for _, r in rules))
+        self.assertEqual(packs.select(loaded, ["main.tf"], {}, "all", False)[0], [])
+
+    def test_no_standards_folder_is_no_error(self):
+        self.assertEqual(len(packs.load_packs(self.dir, os.path.join(self.dir, "missing"))), 1)
+
+    def test_check_names_the_line_of_a_standard_that_does_not_parse(self):
+        standards, profile = tempfile.mkdtemp(), os.path.join(self.dir, "p.md")
+        self.assertEqual(0, packs.main(["--check"], self.dir, standards))
+        write(os.path.join(standards, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\n- A rule with no lens.\n")
+        with self.assertRaises(packs.PackError) as raised:
+            packs.load_packs(self.dir, standards)
+        self.assertIn("bad.md:5: rule has no [lens: …] tag", str(raised.exception))
+        self.assertEqual(2, packs.main(["--check"], self.dir, standards))
 
     def test_the_kit_packs_parse(self):
         self.assertGreater(len(packs.load_packs()), 0)

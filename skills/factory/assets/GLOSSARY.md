@@ -7,7 +7,7 @@ A kit that turns one agent session (Claude Code or Copilot), started in a repo, 
 ### Work
 
 **Feature**:
-The input for one change: text, a file, a Jira issue, a cleared wayfinder map or a finished spec.
+The input for one change: text, a file, a Jira issue, a line of a Map's route or a finished spec.
 _Avoid_: ticket, item, task
 
 **Job**:
@@ -31,12 +31,20 @@ The mark that a Feature has a Job, so that no second session starts the same wor
 _Avoid_: lock
 
 **Short path**:
-The path of a small, clear Job: no Research, no Interview and no Go. The orchestrator offers it; the human accepts it.
+The path of a small, clear Job: no Research and no Interview, and no Go when nothing is to be asked. The orchestrator offers it; the human accepts it.
 _Avoid_: oneshot, tiny lane
 
 **Path**:
-The route a Job takes, set by the Interview's last questions: bug, prototype first, split into Tickets, or sent to wayfinder.
+The route a Job takes, set by the Interview's last questions: bug, prototype first, split into Tickets, or charted as a Map.
 _Avoid_: lane, workflow
+
+**End**:
+Where a Job stops short of a merged change: research, design, prototype or Map.
+_Avoid_: mode, job type
+
+**Map**:
+The plan for an input too big or too foggy for one Job: a destination, the decisions made, the open questions and, when none is left, the route of changes. It settles one question per session and builds nothing.
+_Avoid_: roadmap, epic, backlog
 
 **Stop**:
 A point where the factory waits for the human: answers, Go, the next Slice, a push, or needs-human.
@@ -52,16 +60,15 @@ _Avoid_: irreversible, breaking
 The agent session (Claude Code or Copilot) that runs `/factory`. It is the only writer of the board.
 _Avoid_: controller, manager
 
+**Designer**:
+An agent that designs one option of a Contested design under one constraint, without seeing the other options.
+
 **Reviewer**:
 An agent that judges a Job's build from one point of view and gives one Verdict per Round.
 
 **Lens**:
-The one concern a Reviewer judges: code, security or observability.
+The one concern a Reviewer judges: code, security, observability or run. The run lens starts the service and tries each Slice's manual step; the builder never proves its own work.
 _Avoid_: persona, perspective
-
-**Lane**:
-One step of the factory that follows a method written by another author (grilling, to-spec, tdd, code review, security, observability), copied into the Kit's references and credited in its third-party notices. The factory adds only its file contract and stops around it.
-_Avoid_: persona, mode
 
 **Verdict**:
 A Reviewer's result for one Round: PASS or CHANGES.
@@ -79,8 +86,12 @@ The ready check's result for one Ticket after CI (`scripts/ready.py`): READY or 
 
 ### Gates
 
+**Contested**:
+A design with a One-way item, a new module boundary or two shapes the Interview could not choose between, or one the human asks to see designed twice. Designers design it twice and the Spec gate attacks it.
+_Avoid_: risky, complex
+
 **Spec gate**:
-The review of a Job's spec before any build starts.
+The attack on a Contested design and its spec by a fresh agent, before Go. Its findings are advice.
 _Avoid_: spec review (the term is ambiguous)
 
 **Go**:
@@ -98,9 +109,6 @@ _Avoid_: technical design, low-level design
 **Research**:
 Facts about the Work repos' current code, gathered without knowledge of the Feature.
 _Avoid_: analysis, discovery
-
-**Conformance**:
-Whether a Job's build meets its spec's acceptance criteria. The code Reviewer checks it.
 
 ### Places
 

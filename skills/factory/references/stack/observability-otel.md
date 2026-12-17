@@ -2,6 +2,8 @@
 
 Load when: `**/src/main/java/**/*.java`, `**/host.json`, `**/applicationinsights.json`, `**/src/main/resources/application*.yml`, `**/src/main/resources/logback*.xml`, `**/pom.xml`, `**/build.gradle*`, `**/*.tf`.
 
+Applies: `telemetry=host|agent|otel`.
+
 Spans, metrics, logs and context propagation in code and config. Telemetry rules depend on the repo's path, which the profile's `stack:` line records as `telemetry=host` (the Functions host only), `telemetry=agent` (the Application Insights Java agent in the worker) or `telemetry=otel` (`telemetryMode: OpenTelemetry`), and `metrics-api=micrometer` or `metrics-api=otel`.
 
 ## Choices

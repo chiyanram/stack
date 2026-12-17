@@ -4,7 +4,7 @@ Shared rules for one technology area each. Facts about one repo belong in its pr
 
 ## Which pack to load
 
-Each pack's first line after its title is `Load when:` with its file globs. Load a pack when a file in the diff (or, for the spec side, in the design's file tree) matches one of them. Load every pack that matches; never load the others.
+Each pack's first line after its title is `Load when:` with its file globs. Load a pack when a file in the diff (or, for the spec side, in the design's file tree) matches one of them. Load every pack that matches; never load the others. A pack with an `Applies:` line under `Load when:` holds only for a repo whose `stack:` line meets it.
 
 - [java-style.md](java-style.md): the operator's style for all Java, tests included
 - [java-micronaut.md](java-micronaut.md): Java code, Micronaut config, build files
@@ -17,7 +17,7 @@ Each pack's first line after its title is `Load when:` with its file globs. Load
 
 ## How agents get the rules
 
-Agents do not read the packs. Before the spec, before slice 1 and before each review round, the orchestrator runs `scripts/packs.py`, which matches the globs, the lens and the profile's `stack:` line (`stack: java=21, micronaut=4.10.2, plan=premium, …`) and writes only the rules that apply. The rules below describe what the script does.
+Agents do not read the packs. Before the spec, before slice 1 and before each review round, the orchestrator runs `scripts/packs.py`, which matches the globs, the lens and the profile's `stack:` line (`stack: java=21, micronaut=4.10.2, plan=premium, …`) and writes only the rules that apply. It also reads the human's company standards in `~/.factory/standards/`, which have this format. The rules below describe what the script does.
 
 ## How to apply a rule
 

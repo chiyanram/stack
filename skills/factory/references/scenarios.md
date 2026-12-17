@@ -22,7 +22,7 @@ AC-2 — should keep a shipped order shipped when the customer tries to cancel i
 
 ## Changed behaviour
 
-A job that changes what users or callers see today has three sections in `05-spec.md`:
+A job that changes what users or callers see today has three sections in `spec.md`:
 
 - `## Current behaviour`: what happens today, from the research.
 - `## New behaviour`: what changes. Each line names its AC-n.
@@ -32,5 +32,4 @@ A job that adds only new behaviour writes `## Current behaviour` with "none".
 
 ## Drift
 
-- Write the slice's tests first and watch them fail before writing the code. Record the failing run in `09-build.md`.
 - A Then that the build needs to change is a spec change: raise a Choice `build-N`. Never edit an assertion to fit the code.

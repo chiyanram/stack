@@ -3,18 +3,24 @@
 
   packs.py --profile PROFILE (--files PATH ... | --files-from FILE | --all)
            [--lens code|security|observability|all] [--stack "tool=value, ..."] [--out FILE]
+  packs.py --check         parse every pack and standard; print `PACKS: OK`, or exit 2 with the line to fix
 
   --files / --files-from   changed paths, relative to the repo root (--files-from - reads stdin)
   --all                    every pack, whatever the files (the spec side, before a design exists)
   --profile                the repo profile; its `stack:` line gives the versions
   --lens                   keep only rules with this lens (default: all)
   --stack                  versions decided in the job, over the profile's (a new repo has no build file yet)
+  --out                    a rules.md or rules-<name>.md inside a .factory folder; no other file is written
 
 A rule applies when its pack's `Load when:` globs match a file, its `[lens: …]` is the lens asked for,
-and every condition in its `[applies: …]` holds for the profile's `stack:` line. A condition on a tool
+and every condition in its `[applies: …]`, and in its pack's `Applies:` line when the pack has one, holds for
+the profile's `stack:` line. A condition on a tool
 the profile marks `unknown` skips the rule and is counted in a Note. Rules under `## Taste` or
 `## Not yet verified` are listed separately, as Notes only. A rule tagged `[enforced: tool:check]` is left out when
 the profile's `guardrails:` line names that tool: the build enforces it, so no agent reads it.
+
+It reads the kit's stack packs and, when the folder exists, the human's company standards in
+~/.factory/standards/*.md: the same format, kept outside every repo. A rule there needs no `[source: …]`.
 
 Exit 0 on success, 2 on a usage or parse error.
 """
@@ -24,6 +30,7 @@ import re
 import sys
 
 STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "stack")
+STANDARDS_DIR = os.path.join(os.path.expanduser("~"), ".factory", "standards")
 LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
 NOTE_SECTIONS = ("Taste", "Not yet verified")
@@ -75,6 +82,8 @@ def parse_pack(path):
     if load is None:
         raise PackError(f"{name}: no 'Load when:' line under the title")
     globs = [glob_to_regex(g) for g in re.findall(r"`([^`]+)`", load)]
+    whole = next((line for line in lines[:6] if line.startswith("Applies: ")), None)
+    pack_conditions = parse_conditions(",".join(re.findall(r"`([^`]+)`", whole)), name) if whole else []
     rules, h2, h3 = [], "", ""
     for number, line in enumerate(lines, 1):
         if line.startswith("## "):
@@ -93,7 +102,7 @@ def parse_pack(path):
             rules.append({
                 "text": line,
                 "lens": lens[1],
-                "conditions": parse_conditions(applies[1], where) if applies else [],
+                "conditions": pack_conditions + (parse_conditions(applies[1], where) if applies else []),
                 "section": h2 + (f" / {h3}" if h3 else ""),
                 "note": h2 in NOTE_SECTIONS,
                 "enforced": enforced[1] if enforced else None,
@@ -101,11 +110,19 @@ def parse_pack(path):
     return name, globs, rules
 
 
-def load_packs(stack_dir=STACK_DIR):
+def load_packs(stack_dir=STACK_DIR, standards_dir=None):
     packs = []
     for f in sorted(os.listdir(stack_dir)):
         if f.endswith(".md") and f != "index.md":
             packs.append(parse_pack(os.path.join(stack_dir, f)))
+    if standards_dir and os.path.isdir(standards_dir):
+        for f in sorted(os.listdir(standards_dir)):
+            if f.endswith(".md"):
+                try:
+                    name, globs, rules = parse_pack(os.path.join(standards_dir, f))
+                except PackError as error:
+                    raise PackError(f"{standards_dir}: {error}") from error
+                packs.append((f"standards/{name}", globs, rules))
     return packs
 
 
@@ -184,9 +201,8 @@ def select(packs, files, stack, lens, every, guardrails=frozenset()):
             if False in results:
                 continue
             if "unknown" in results:
-                for c, r in zip(rule["conditions"], results):
-                    if r == "unknown":
-                        unknown[c[0]] = unknown.get(c[0], 0) + 1
+                for tool in sorted({c[0] for c, r in zip(rule["conditions"], results) if r == "unknown"}):
+                    unknown[tool] = unknown.get(tool, 0) + 1
                 continue
             (notes if rule["note"] else rules).append((name, rule))
     return chosen, rules, notes, unknown, built
@@ -216,19 +232,28 @@ def render(chosen, rules, notes, unknown, built, lens, stack_missing):
     return "\n".join(out) + "\n"
 
 
-def main(argv=None):
+def main(argv=None, stack_dir=STACK_DIR, standards_dir=None):
     parser = argparse.ArgumentParser(description="Select the stack-pack rules for one change.")
-    parser.add_argument("--profile", required=True)
+    parser.add_argument("--profile")
     source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--check", action="store_true")
     source.add_argument("--files", nargs="+")
     source.add_argument("--files-from")
     source.add_argument("--all", action="store_true")
     parser.add_argument("--lens", default="all", choices=LENSES + ("all",))
     parser.add_argument("--stack", default="")
     parser.add_argument("--out")
-    parser.add_argument("--stack-dir", default=STACK_DIR, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    args.stack_dir, args.standards_dir = stack_dir, STANDARDS_DIR if standards_dir is None else standards_dir
+    if args.out and not (".factory" in os.path.abspath(args.out).split(os.sep) and re.fullmatch(r"rules(-[\w.-]+)?\.md", os.path.basename(args.out))):
+        parser.error("--out writes only rules.md or rules-<name>.md inside a .factory folder")
+    if not args.check and not args.profile:
+        parser.error("--profile is required")
     try:
+        if args.check:
+            load_packs(args.stack_dir, args.standards_dir)
+            print("PACKS: OK")
+            return 0
         if args.files_from:
             text = sys.stdin.read() if args.files_from == "-" else read(args.files_from)
             files = [line.strip() for line in text.splitlines() if line.strip()]
@@ -239,7 +264,7 @@ def main(argv=None):
         if stack is None:
             stack = {tool: "unknown" for tool in TOOLS}
         stack.update(parse_stack(args.stack))
-        result = select(load_packs(args.stack_dir), files, stack, args.lens, args.all, read_guardrails(args.profile))
+        result = select(load_packs(args.stack_dir, args.standards_dir), files, stack, args.lens, args.all, read_guardrails(args.profile))
         text = render(*result, args.lens, missing)
     except (PackError, OSError) as error:
         print(f"packs.py: {error}", file=sys.stderr)
