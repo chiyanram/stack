@@ -25,7 +25,7 @@ With `PREV`, apply the method to the new changes only. Check each `PREV/fixes.md
 Report fewer, more useful findings:
 - **A pattern once.** When the same mistake recurs, write one finding at its first place and end it with `Also at:` and the other places on one line, so one fix covers them all.
 - **No nits.** Leave out naming, wording, formatting and style that no documented standard or rules file names, and anything a formatter or linter enforces.
-- **No pre-existing issues.** Leave out a problem in code the diff does not touch, copy or newly call.
+- **Pre-existing issues never block.** A problem in code the diff does not touch, copy or newly call is not a finding. When it sits in a file the diff changes and your proof is `ran` or `read`, add one line under `## Pre-existing`: `file:line` and the failure. Leave out the rest.
 
 With `SIBLINGS`, compare with the design both sides of each contract in `design.md` `## Contracts and data` that your ticket shares with a sibling: yours in `WT`, the other in the sibling's worktree. The `observability` lens takes each signal; the `code` lens takes every other contract. A side that differs from the design is a finding; when it is the sibling's side, start the finding `ticket <id>:`. Only read in a sibling's worktree.
 
@@ -33,7 +33,7 @@ With `SIBLINGS`, compare with the design both sides of each contract in `design.
 
 Write only `ROUND_DIR/review-LENS.md`. Line 1: `VERDICT: PASS` or `VERDICT: CHANGES`. Line 2: `Reviewed: <HEAD SHA>` (check first that `python3 SKILLS/ship/scripts/git-safe.py WT status --porcelain` prints nothing).
 Then one finding per defect: `file:line` (the first place, for a pattern), the failure (a concrete input or state, and the wrong result), the fix, and its proof: `ran`, `read` or `inferred`. A finding with only `inferred` proof is a Note, never CHANGES. Check each finding against its callers, guards and tests before you write it. Zero findings is a valid result.
-CHANGES only for a real defect in this diff, an older defect the diff copies or newly calls, or a sibling's side of a shared contract that differs from the design. The rules file's Notes-only rules, and a finding with only `inferred` proof, go under `Notes`, which do not block. Older problems and preferences go nowhere.
+CHANGES only for a real defect in this diff, an older defect the diff copies or newly calls, or a sibling's side of a shared contract that differs from the design. The rules file's Notes-only rules, and a finding with only `inferred` proof, go under `Notes`, which do not block. Older problems go only under `## Pre-existing`; preferences go nowhere.
 
 ## Stop
 
