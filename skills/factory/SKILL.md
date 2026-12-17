@@ -47,9 +47,9 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 
 ## Start a job
 
-1. **Input.** Read the input in full. A Jira key: fetch the issue and its comments with the Atlassian MCP. A link: fetch it and list it under `## Sources`. Write `feature.md`: the input verbatim, then `## Sources`.
+1. **Input.** Read the input in full. A Jira key: fetch the issue and its comments with the Atlassian MCP. A link: fetch it and list it under `## Sources`.
 2. **Repos.** The work repo is `HOME`, unless the input touches another repo: then follow [multi-repo.md](multi-repo.md). For each repo with no `FACTORY/repos/<repo>.md`, write its profile yourself ([references/profile.md](references/profile.md)).
-3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts, then set `repos` to the job's repo names.
+3. **Claim.** Job id = `NNN-slug` (next number in `FACTORY/jobs/`, slug at most 4 words). Run `JOB new FACTORY <id> <title>` before any agent starts, then set `repos` to the job's repo names. Write `feature.md`: the input verbatim, then `## Sources`.
 4. **Sort.** First the end. A job ends at the merge, unless the human asked for less: `research` (how today's code works), `design` (a spec and a design, to hand on or to build later) or `prototype` (throwaway code that answers one question). Record it in `path.end` and say it in your one line. Such a job takes the normal path. When the human asks for more after it ended, set `path.end=null` and go on from that step.
 
    Then run `python3 SKILL_DIR/scripts/sort.py FACTORY <repo> ...` with the job's repos, decide one, and tell the human which and why in one line:

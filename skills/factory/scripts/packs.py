@@ -13,7 +13,8 @@
   --out                    a rules.md or rules-<name>.md inside a .factory folder; no other file is written
 
 A rule applies when its pack's `Load when:` globs match a file, its `[lens: …]` is the lens asked for,
-and every condition in its `[applies: …]` holds for the profile's `stack:` line. A condition on a tool
+and every condition in its `[applies: …]`, and in its pack's `Applies:` line when the pack has one, holds for
+the profile's `stack:` line. A condition on a tool
 the profile marks `unknown` skips the rule and is counted in a Note. Rules under `## Taste` or
 `## Not yet verified` are listed separately, as Notes only. A rule tagged `[enforced: tool:check]` is left out when
 the profile's `guardrails:` line names that tool: the build enforces it, so no agent reads it.
@@ -81,6 +82,8 @@ def parse_pack(path):
     if load is None:
         raise PackError(f"{name}: no 'Load when:' line under the title")
     globs = [glob_to_regex(g) for g in re.findall(r"`([^`]+)`", load)]
+    whole = next((line for line in lines[:6] if line.startswith("Applies: ")), None)
+    pack_conditions = parse_conditions(",".join(re.findall(r"`([^`]+)`", whole)), name) if whole else []
     rules, h2, h3 = [], "", ""
     for number, line in enumerate(lines, 1):
         if line.startswith("## "):
@@ -99,7 +102,7 @@ def parse_pack(path):
             rules.append({
                 "text": line,
                 "lens": lens[1],
-                "conditions": parse_conditions(applies[1], where) if applies else [],
+                "conditions": pack_conditions + (parse_conditions(applies[1], where) if applies else []),
                 "section": h2 + (f" / {h3}" if h3 else ""),
                 "note": h2 in NOTE_SECTIONS,
                 "enforced": enforced[1] if enforced else None,
@@ -198,9 +201,8 @@ def select(packs, files, stack, lens, every, guardrails=frozenset()):
             if False in results:
                 continue
             if "unknown" in results:
-                for c, r in zip(rule["conditions"], results):
-                    if r == "unknown":
-                        unknown[c[0]] = unknown.get(c[0], 0) + 1
+                for tool in sorted({c[0] for c, r in zip(rule["conditions"], results) if r == "unknown"}):
+                    unknown[tool] = unknown.get(tool, 0) + 1
                 continue
             (notes if rule["note"] else rules).append((name, rule))
     return chosen, rules, notes, unknown, built

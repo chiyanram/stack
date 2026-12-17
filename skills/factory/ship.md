@@ -6,7 +6,7 @@ From a built ticket to a merged PR: checks, push, PR, CI, the ready check, merge
 
 Run before every review round and after every CI fix.
 
-1. Set the ticket stage `checks`. Take the commands from the profile's `## Check`: lint, then the full gate.
+1. Set the ticket stage `checks`. Take the commands from the profile's `## Check`: lint, when the profile has one, then the full gate.
 2. N = one more than the ticket's last checks file. Run `SKILL_DIR/scripts/run-checks.sh WT TICKET_DIR/checks-N.md JOB_DIR/spec.md -- "<lint>" "<full gate>" "python3 SKILL_DIR/scripts/gate-diff.py --repo . --base BASE_REF"`. When the profile's `guardrails:` names `pitest` or `oasdiff`, or the job adopts the guardrails, add what [guardrail-checks.md](guardrail-checks.md) says.
 3. The script's first line is `RESULT: GREEN`, `RESULT: RED` or `RESULT: BLOCKED`. GREEN → the review round. RED → resume the builder with the checks file, and with `SKILLS/java-guardrails` when a guardrail check fails (its SKILL.md picks the part). A second RED in a row → `needs-human`. BLOCKED (exit 2: a tool could not run, such as a missing command or Docker down) → `needs-human` with the row; never treat it as green and never send it to the builder.
 
@@ -46,4 +46,4 @@ When every ticket built with this one is `passed` ([tickets.md](tickets.md)), fo
 
 ## No remote
 
-A repo with no `origin` remote cannot ship: the profile records it, and the factory stops at the push stop with "no remote". Show `pr.md` so the human can see what would be sent. The ticket stays `passed`, which counts as merged when the job is set `done`.
+A repo with no `origin` remote cannot ship: the profile records it, and the factory stops at the push stop with "no remote". Show `pr.md` so the human can see what would be sent. The ticket stays `passed`, which counts as merged when the job is set `done`. Then write the retro and set the job `done`.

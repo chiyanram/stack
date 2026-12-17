@@ -259,9 +259,20 @@ class JobTest(unittest.TestCase):
 
     def test_set_still_writes_other_values(self):
         self.at_tickets()
-        self.assertEqual(self.job("set", self.job_dir, "tickets.t1.slices=2", 'stop={"kind": "awaiting-go"}').returncode, 0)
+        self.assertEqual(self.job("set", self.job_dir, "tickets.t1.slices=2", 'stop={"kind": "awaiting-go", "text": "answer the Go questions"}').returncode, 0)
         self.assertEqual(self.state()["tickets"][0]["slices"], 2)
         self.assertEqual(self.state()["stop"]["kind"], "awaiting-go")
+
+    def test_set_refuses_a_stop_of_another_shape(self):
+        self.at_tickets()
+        for stop in ("awaiting-go", '"awaiting-go"', '{"kind": "awaiting-go"}', '{"kind": "later", "text": "x"}', '{"kind": "awaiting-go", "text": " "}'):
+            result = self.job("set", self.job_dir, f"stop={stop}")
+            self.assertNotEqual(result.returncode, 0, stop)
+            self.assertIn('"kind"', result.stderr)
+            self.assertIsNone(self.state()["stop"])
+        self.assertEqual(self.job("set", self.job_dir, 'stop={"kind": "needs-human", "text": "answer build-1"}').returncode, 0)
+        self.assertEqual(self.job("set", self.job_dir, "stop=null").returncode, 0)
+        self.assertIsNone(self.state()["stop"])
 
     # a ticket
 

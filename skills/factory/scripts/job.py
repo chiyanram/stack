@@ -43,7 +43,8 @@
 `set` and `push` never change a stage; a ticket they add starts at `waiting`. A job or ticket id is letters,
 digits, `.`, `_` and `-`, so it cannot name a folder outside the job.
 <path> is dotted; a ticket is addressed by id: tickets.t1.slices=2.
-A value that is not valid JSON is stored as a string. Every write sets "updated".
+A value that is not valid JSON is stored as a string. `stop` is null or {"kind": …, "text": …};
+job-files.md lists the kinds. Every write sets "updated".
 """
 import glob, json, os, re, subprocess, sys, datetime
 
@@ -52,6 +53,7 @@ JOB_STAGES = ("queued", "research", "interview", "spec", "gate", "go", "tickets"
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENDS = ("research", "design", "prototype", "map")
+STOPS = ("awaiting-answers", "awaiting-go", "awaiting-slice", "awaiting-push", "needs-human")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():
@@ -471,6 +473,10 @@ def main(argv):
     else:
         raise SystemExit(__doc__)
     keep_stages(job, before)
+    stop = job.get("stop")
+    if stop is not None and not (isinstance(stop, dict) and stop.get("kind") in STOPS
+                                 and isinstance(stop.get("text"), str) and stop["text"].strip()):
+        raise SystemExit('job.py: stop must be null or {"kind": "<' + "|".join(STOPS) + '>", "text": "<what the human does next, in one line>"}')
     save(where, job)
 
 if __name__ == "__main__":

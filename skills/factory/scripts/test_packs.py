@@ -105,6 +105,20 @@ class PacksTest(unittest.TestCase):
         with self.assertRaises(packs.PackError):
             packs.load_packs(self.dir)
 
+    def test_a_pack_applies_line_holds_for_every_rule_of_the_pack(self):
+        write(os.path.join(self.dir, "otel.md"), "# Otel\n\nLoad when: `**/*.java`.\n\nApplies: `telemetry=host|agent|otel`.\n\n- Any path. [lens: code] [source: x]\n- Agent only. [lens: code] [applies: telemetry=agent] [source: x]\n")
+        loaded = packs.load_packs(self.dir)
+        names = lambda stack: [r["text"].split(".")[0][2:] for n, r in packs.select(loaded, ["A.java"], stack, "all", False)[1] if n == "otel"]
+        self.assertEqual(names({"java": "21"}), [])
+        self.assertEqual(names({"telemetry": "host"}), ["Any path"])
+        self.assertEqual(names({"telemetry": "agent"}), ["Any path", "Agent only"])
+        self.assertEqual(packs.select(loaded, ["A.java"], {"telemetry": "unknown"}, "all", False)[3], {"telemetry": 2})
+
+    def test_a_bad_pack_applies_line_is_a_parse_error(self):
+        write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `*.x`.\n\nApplies: `spring>=3`.\n\n- R. [lens: code] [source: x]\n")
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
     def test_a_company_standard_is_selected_with_the_packs(self):
         standards = tempfile.mkdtemp()
         write(os.path.join(standards, "logging.md"), "# Logging standard\n\nLoad when: `**/*.java`.\nSource: https://wiki.example/logging, read 2026-12-16\n\n- Log the correlation id on every request. [lens: observability]\n- Never log a token. [lens: security]\n")
