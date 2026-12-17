@@ -12,7 +12,8 @@ This repo is the factory kit. `install.sh` installs it once per user (the defaul
 | `skills/java-guardrails/` | a repo's applied copy | prove each changed check in a repo: a planted violation fails with its message, the clean repo passes the full gate |
 
 - Run `scripts/sync.py check` before you commit. It exits 1 when a generated file is stale.
-- Run `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'` after you change a script in `skills/factory/scripts/`, and `python3 -m unittest discover -s scripts -p 'test_*.py'` after you change `check-versions.py`, `sync.py` or a guardrail catalog fragment.
+- Run `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'` after you change a script in `skills/factory/scripts/`, and `python3 -m unittest discover -s scripts -p 'test_*.py'` after you change a script in `scripts/` or a guardrail catalog fragment.
+- In Claude Code, the hooks in `.claude/settings.json` run `scripts/kit-guard.py`: they refuse edits to generated files, rerun `sync.py` and the matching tests after each edit, block a `git commit` while a check fails, and flag a commit message that breaks the format below. `.github/workflows/check.yml` runs the same checks on each pull request.
 - Agent and skill text names no host tool: no `SendMessage`, no "in one message". Files carry every hand-off.
 - A new tool in an agent's `tools:` needs a Copilot alias in `COPILOT_TOOLS` in `sync.py`.
 
