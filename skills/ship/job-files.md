@@ -8,6 +8,7 @@ HOME/.ship/
   repo-list.md           the other repos a job may touch (multi-repo.md)
   jobs/<id>/
     job.json             state, written only by scripts/job.py
+    job.json.lock        held by scripts/job.py while it writes, so two writers never lose an update
     request.md           the input, verbatim, + ## Sources
     questions.md         research questions (normal path only)
     research.md          researcher

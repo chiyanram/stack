@@ -275,6 +275,23 @@ class JobTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(len(self.state()["tickets"]), 1)
 
+    def test_bad_input_gives_a_message_not_a_traceback(self):
+        for args in (("to", os.path.join(self.root, "nowhere"), "research"),
+                     ("set", self.job_dir, "title.x=1"),
+                     ("set", self.job_dir, "tickets.5.slices=1"),
+                     ("new", os.path.join(self.root, "ship"))):
+            result = self.job(*args)
+            self.assertNotEqual(result.returncode, 0, args)
+            self.assertNotIn("Traceback", result.stderr, args)
+            self.assertIn("job.py", result.stderr, args)
+
+    def test_two_writers_at_once_keep_both_updates(self):
+        writers = [subprocess.Popen([sys.executable, SCRIPT, "push", self.job_dir, f"repos=\"r{n}\""])
+                   for n in range(8)]
+        for writer in writers:
+            writer.wait()
+        self.assertEqual(sorted(self.state()["repos"]), [f"r{n}" for n in range(8)])
+
     def test_set_still_writes_other_values(self):
         self.at_tickets()
         self.assertEqual(self.job("set", self.job_dir, "tickets.t1.slices=2", 'stop={"kind": "awaiting-approval", "text": "answer the approval questions"}').returncode, 0)

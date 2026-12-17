@@ -165,5 +165,52 @@ class TextLintTest(unittest.TestCase):
             self.assertEqual(check(), [], check.__name__)
 
 
+
+AGENT = """---
+name: demo
+description: {description}
+tools: Read
+model: sonnet
+---
+## Inputs
+
+- none
+
+## Read
+
+- none
+
+## Do
+
+- none
+
+## Write
+
+- x.md
+
+## Stop
+
+- none
+"""
+
+
+class AgentLintTest(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore", ResourceWarning)
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def lint(self, description):
+        path = os.path.join(self.dir, "demo.md")
+        with open(path, "w") as f:
+            f.write(AGENT.format(description=description))
+        return sync.lint_agent(path)
+
+    def test_a_description_with_a_colon_must_be_quoted(self):
+        problems = self.lint("Use for one lens: code. Writes x.md.")
+        self.assertTrue(any("description holds ': ', so quote it" in p for p in problems), problems)
+        self.assertEqual(self.lint('"Use for one lens: code. Writes x.md."'), [])
+
+
 if __name__ == "__main__":
     unittest.main()
