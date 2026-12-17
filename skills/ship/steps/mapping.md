@@ -16,7 +16,7 @@ The map is `JOB_DIR/map.md`, and you write it:
 ## Chart: the first session
 
 1. Set `path.end` to `map` and stage `interview`.
-2. Name the destination with the human ([references/grilling.md](references/grilling.md), [references/domain-modeling.md](references/domain-modeling.md)). It fixes the scope, so settle it first.
+2. Name the destination with the human ([grilling.md](../methods/grilling.md), [domain-modeling.md](../methods/domain-modeling.md)). It fixes the scope, so settle it first.
 3. Grill again, across the whole space and not deep on one thread, to find the open decisions. When you find none, the input needs no map: say so, set `path.end=null` and sort it again.
 4. Write `map.md`. A question goes under `## Open` when you can state it sharply now, even if it waits on another. The rest goes under `## Not yet clear`: do not cut it into questions yet.
 5. Set the stop `awaiting-answers`, show the open questions that wait on nothing, and stop. Charting answers none of them.

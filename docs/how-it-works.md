@@ -76,7 +76,7 @@ Before an agent runs, `packs.py` picks the rules it needs into one small rules f
 | each rule's `[applies: …]` × the profile's `stack:` line | which versions hold |
 | each rule's `[enforced: …]` × the profile's `guardrails:` line | rules the build already enforces are left out |
 
-Rule packs live in `skills/ship/references/stack/`. Company standards saved with `/ship standard` are picked the
+Rule packs live in `skills/ship/rules/`. Company standards saved with `/ship standard` are picked the
 same way.
 
 ## Where trust comes from

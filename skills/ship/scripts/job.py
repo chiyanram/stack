@@ -252,7 +252,7 @@ def job_problems(job_dir, job, stage):
             return ["the job has no ticket"]
         if open_:
             return [f"{', '.join(open_)} not merged (or passed, in a repo with no remote). Finish every ticket first"]
-        return [] if has("retro.md") else ["retro.md is missing. Run the retro first (references/retro.md)"]
+        return [] if has("retro.md") else ["retro.md is missing. Run the retro first (methods/retro.md)"]
     return []
 
 def head(wt):
