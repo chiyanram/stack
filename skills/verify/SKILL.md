@@ -1,6 +1,7 @@
 ---
 name: verify
 description: "Use only when the person types /verify create or /verify maintain. Create: write a project-local verification skill that launches the app and drives it the way a user does (HTTP service, CLI, UI), with a feature map, and prove it end to end. Maintain: a periodic pass that keeps that skill and its feature map honest against the code and a live run."
+disable-model-invocation: true
 ---
 
 # Verify

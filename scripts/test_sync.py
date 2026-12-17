@@ -53,6 +53,19 @@ class SkillLintTest(unittest.TestCase):
             self.assertEqual(len(problems), 1, body)
             self.assertIn("must say when to load ship.md", problems[0])
 
+    def test_only_spec_fields_and_disable_model_invocation_are_allowed(self):
+        path = os.path.join(self.folder, "SKILL.md")
+        self.lint(body="Follow [ship.md](ship.md).")
+        text = open(path).read()
+        with open(path, "w") as f:
+            f.write(text.replace("description:", "disable-model-invocation: true\ndescription:", 1))
+        self.assertEqual(sync.lint_skill(self.folder), [])
+        with open(path, "w") as f:
+            f.write(text.replace("description:", "user-invocable: false\ndescription:", 1))
+        problems = sync.lint_skill(self.folder)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("user-invocable", problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()
