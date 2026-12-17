@@ -153,10 +153,10 @@ class TextLintTest(unittest.TestCase):
 
     def test_an_enforced_tag_names_a_listed_check(self):
         self.write("skills/java-guardrails/references/rule-map.md", "x → PMD:ExhaustiveSwitchHasDefault\n")
-        self.write("skills/ship/references/stack/index.md", "- format: [enforced: tool:check]\n")
-        self.write("skills/ship/references/stack/java.md", "- rule [enforced: pmd:ExhaustiveSwitchHasDefault]\n")
+        self.write("skills/ship/rules/index.md", "- format: [enforced: tool:check]\n")
+        self.write("skills/ship/rules/java.md", "- rule [enforced: pmd:ExhaustiveSwitchHasDefault]\n")
         self.assertEqual(sync.lint_enforced_tags(self.root), [])
-        self.write("skills/ship/references/stack/java.md", "- rule [enforced: pmd:NoSuchCheck]\n")
+        self.write("skills/ship/rules/java.md", "- rule [enforced: pmd:NoSuchCheck]\n")
         self.assertIn("[enforced: pmd:NoSuchCheck] is not in", sync.lint_enforced_tags(self.root)[0])
 
     def test_the_kit_itself_passes(self):
@@ -210,6 +210,25 @@ class AgentLintTest(unittest.TestCase):
         problems = self.lint("Use for one lens: code. Writes x.md.")
         self.assertTrue(any("description holds ': ', so quote it" in p for p in problems), problems)
         self.assertEqual(self.lint('"Use for one lens: code. Writes x.md."'), [])
+
+
+class ReviewGuideTest(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore", ResourceWarning)
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        os.makedirs(os.path.join(self.root, "skills", "ship", "assets"))
+
+    def write(self, rel, text):
+        with open(os.path.join(self.root, rel), "w") as f:
+            f.write(text)
+
+    def test_only_the_intro_line_may_differ(self):
+        self.write("skills/ship/assets/REVIEW.md", "# Review\n\nTemplate intro.\n\n- No nits.\n")
+        self.write("REVIEW.md", "# Review\n\nThe kit's intro.\n\n- No nits.\n")
+        self.assertEqual(sync.lint_review_guide(self.root), [])
+        self.write("REVIEW.md", "# Review\n\nThe kit's intro.\n\n- Nits are fine.\n")
+        self.assertEqual(len(sync.lint_review_guide(self.root)), 1)
 
 
 if __name__ == "__main__":

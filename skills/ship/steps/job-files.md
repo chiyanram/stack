@@ -4,7 +4,7 @@ Every job file lives in `HOME/.ship/`, which `JOB init` keeps out of git (`.git/
 
 ```
 HOME/.ship/
-  repos/<repo>.md        repo profile, written by the lead agent (references/profile.md)
+  repos/<repo>.md        repo profile, written by the lead agent (methods/profile.md)
   repo-list.md           the other repos a job may touch (multi-repo.md)
   jobs/<id>/
     job.json             state, written only by scripts/job.py

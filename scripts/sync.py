@@ -15,7 +15,7 @@ House structure:
          tools (each with a Copilot alias in COPILOT_TOOLS), model. Body: exactly ## Inputs (the paths the
          lead agent passes), ## Read (files, in order), ## Do (its method + checks), ## Write (the one file it
          owns), ## Stop (when it ends or raises a decision).
-  pack   skills/ship/references/stack/<name>.md: a "Load when:" line under the title, a [lens: ...] tag and a
+  pack   skills/ship/rules/<name>.md: a "Load when:" line under the title, a [lens: ...] tag and a
          [source: ...] on every rule, and a line in index.md.
 
 Sources (edit these only):
@@ -166,7 +166,7 @@ def lint_skill(folder):
 
 def lint_packs():
     """Rule packs: a Load when line, a lens tag on every rule, and each pack listed in index.md."""
-    folder = os.path.join(SKILLS, "ship", "references", "stack")
+    folder = os.path.join(SKILLS, "ship", "rules")
     if not os.path.isdir(folder):
         return []
     errors = []
@@ -198,40 +198,46 @@ def lint_refs():
     errors = []
     for f in sorted(os.listdir(AGENTS)):
         for name in re.findall(r"REFS/([\w./-]+?\.md)", open(os.path.join(AGENTS, f)).read()):
-            if not os.path.isfile(os.path.join(skill, "references", name)):
+            if not os.path.isfile(os.path.join(skill, "methods", name)):
                 errors.append(f"workers/{f}: names REFS/{name}, which does not exist")
     notices = os.path.join(skill, "THIRD_PARTY_NOTICES.md")
     if os.path.exists(notices):
-        for name in re.findall(r"`(references/[\w./-]+\.md)`", open(notices).read()):
+        for name in re.findall(r"`((?:methods|rules)/[\w./-]+\.md)`", open(notices).read()):
             if not os.path.isfile(os.path.join(skill, name)):
                 errors.append(f"THIRD_PARTY_NOTICES.md credits {name}, which does not exist")
     return errors
 
 
 def lint_orphans():
-    """Every file in a skill's references/ (and one folder down) is named by its SKILL.md, a loop file at the
-    skill root, another reference, or an agent. A file nobody names is never read."""
+    """Every file in a skill's references/, methods/ or rules/ is named by its SKILL.md, a step, another such
+    file, or an agent. A file nobody names is never read."""
     agent_texts = [open(os.path.join(AGENTS, f)).read() for f in sorted(os.listdir(AGENTS)) if f.endswith(".md")]
     errors = []
     for skill in sorted(os.listdir(SKILLS)):
-        refs = os.path.join(SKILLS, skill, "references")
-        if not os.path.isdir(refs):
-            continue
-        files = []
-        for entry in sorted(os.listdir(refs)):
-            path = os.path.join(refs, entry)
-            if os.path.isdir(path):
-                files += [os.path.join(path, f) for f in sorted(os.listdir(path)) if os.path.isfile(os.path.join(path, f))]
-            elif not entry.startswith("."):
-                files.append(path)
         root = os.path.join(SKILLS, skill)
+        files = []
+        for folder in ("references", "methods", "rules"):
+            refs = os.path.join(root, folder)
+            if not os.path.isdir(refs):
+                continue
+            for entry in sorted(os.listdir(refs)):
+                path = os.path.join(refs, entry)
+                if os.path.isdir(path):
+                    files += [os.path.join(path, f) for f in sorted(os.listdir(path)) if os.path.isfile(os.path.join(path, f))]
+                elif not entry.startswith("."):
+                    files.append(path)
+        if not files:
+            continue
+        steps = os.path.join(root, "steps")
         loop = [os.path.join(root, f) for f in sorted(os.listdir(root)) if f.endswith(".md")]
+        if os.path.isdir(steps):
+            loop += [os.path.join(steps, f) for f in sorted(os.listdir(steps)) if f.endswith(".md")]
         texts = {path: open(path).read() for path in loop + [f for f in files if f.endswith(".md")]}
         for path in files:
             pattern = re.compile(r"(?<![\w.-])" + re.escape(os.path.basename(path)) + r"(?![\w-])")
             named = any(pattern.search(text) for other, text in texts.items() if other != path)
             if not (named or any(pattern.search(text) for text in agent_texts)):
-                errors.append(f"{os.path.relpath(path, ROOT)}: orphan reference; no SKILL.md, loop file, reference or agent names it")
+                errors.append(f"{os.path.relpath(path, ROOT)}: orphan reference; no SKILL.md, step, method, rule pack or agent names it")
     return errors
 
 
@@ -318,7 +324,7 @@ def lint_diagrams(root=None):
 def lint_enforced_tags(root=None):
     """A pack rule's [enforced: tool:check] names a check listed in java-guardrails/references/rule-map.md."""
     root = root or ROOT
-    folder = os.path.join(root, "skills", "ship", "references", "stack")
+    folder = os.path.join(root, "skills", "ship", "rules")
     rule_map = os.path.join(root, "skills", "java-guardrails", "references", "rule-map.md")
     if not (os.path.isdir(folder) and os.path.isfile(rule_map)):
         return []
@@ -331,13 +337,25 @@ def lint_enforced_tags(root=None):
             for tool, checks in re.findall(r"\[enforced: ([a-z-]+):([^\]]+)\]", line):
                 for check in (c.strip() for c in checks.split(",")):
                     if check.lower() not in listed:
-                        errors.append(f"skills/ship/references/stack/{f}:{n}: [enforced: {tool}:{check}] is not in "
+                        errors.append(f"skills/ship/rules/{f}:{n}: [enforced: {tool}:{check}] is not in "
                                       "java-guardrails/references/rule-map.md; prove the check there first, or drop the tag")
     return errors
 
 
+def lint_review_guide(root=None):
+    """The kit's own REVIEW.md keeps the template's rules: only its intro paragraph (line 3) may differ."""
+    root = root or ROOT
+    own, template = os.path.join(root, "REVIEW.md"), os.path.join(root, "skills", "ship", "assets", "REVIEW.md")
+    if not (os.path.exists(own) and os.path.exists(template)):
+        return []
+    a, b = open(own).read().splitlines(), open(template).read().splitlines()
+    if a[:2] + a[3:] != b[:2] + b[3:]:
+        return ["REVIEW.md: differs from skills/ship/assets/REVIEW.md beyond its intro line; change both together"]
+    return []
+
+
 def lint():
-    errors = lint_packs() + lint_refs() + lint_orphans()
+    errors = lint_packs() + lint_refs() + lint_orphans() + lint_review_guide()
     errors += lint_links() + lint_host_tools() + lint_job_facts() + lint_diagrams() + lint_enforced_tags()
     for f in sorted(os.listdir(AGENTS)):
         if f.endswith(".md"):

@@ -2,7 +2,7 @@
 
 You run it yourself, in this session, after research and before the spec: never hand it to a subagent. It settles what the code cannot answer.
 
-Follow [references/grilling.md](references/grilling.md) and [references/domain-modeling.md](references/domain-modeling.md), with these Ship rules on top:
+Follow [grilling.md](../methods/grilling.md) and [domain-modeling.md](../methods/domain-modeling.md), with these Ship rules on top:
 
 1. Never ask about versions and tools: follow the build file, or in a new repo the current stable release that runs here, and write it as a Default.
 2. Record as you go in `interview.md`: each question and the human's answer, verbatim.

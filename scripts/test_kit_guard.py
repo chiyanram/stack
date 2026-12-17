@@ -79,7 +79,7 @@ class EditTest(unittest.TestCase):
             self.assertEqual(guard.post_edit("skills/ship/scripts/spec-lint.py"), [])
             self.assertEqual(calls, ["sync", "test_spec_lint.py"])
             calls.clear()
-            guard.post_edit("skills/ship/references/stack/java.md")
+            guard.post_edit("skills/ship/rules/java.md")
             self.assertEqual(calls, ["sync", "packs"])
             calls.clear()
             guard.post_edit("scripts/sync.py")

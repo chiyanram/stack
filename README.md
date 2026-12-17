@@ -38,11 +38,12 @@ The installer also adds these skills. Each one works on its own, without `/ship`
 Read [AGENTS.md](AGENTS.md) first. Edit only the sources; `scripts/sync.py` writes the copies.
 
 ```
-skills/ship/                 the /ship skill: SKILL.md (the loop), its steps, references/, rule packs, scripts/
+skills/ship/                 the /ship skill: SKILL.md (the loop), steps/, methods/ (what subagents read), rules/ (stack rule packs), scripts/
 skills/<other>/              the other skills above
 workers/                     the subagents, one file each
 scripts/                     sync.py (renders and checks the host files), kit-guard.py (the edit and commit hooks)
 docs/                        these pages; diagrams/ holds each Excalidraw source and its SVG
 install.sh                   the installer
+REVIEW.md                    how Claude's review tools review this kit; the template work repos get is skills/ship/assets/
 .claude/ .agents/ .github/   generated for each host: never edit
 ```

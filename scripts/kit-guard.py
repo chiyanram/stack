@@ -23,7 +23,7 @@ PY = sys.executable or "python3"
 # Written by scripts/sync.py. A skill path through a host's link resolves to skills/<name>/ and stays allowed.
 GENERATED = [".claude/agents", ".github/agents", ".claude/skills", ".agents/skills"]
 SHIP_SCRIPTS = "skills/ship/scripts/"
-STACK_PACKS = "skills/ship/references/stack/"
+STACK_PACKS = "skills/ship/rules/"
 CATALOG = re.compile(r"^skills/java-guardrails/assets/.+/libs\.versions\.toml\.fragment$")
 GIT_COMMIT = re.compile(r"(?:^|[;&|(`\s])git(?:\s+-[cC]\s+\S+)*\s+commit(?![\w-])")
 SUBJECT = re.compile(r"^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S")

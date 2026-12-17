@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "stack")
+STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rules")
 STANDARDS_DIR = os.path.join(os.path.expanduser("~"), ".ship", "standards")
 LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
