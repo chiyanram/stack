@@ -3,7 +3,7 @@
 **Build a loop that goes red before you form any theory: the loop finds the cause, and reading the code only guesses
 at it.** Read this file for a hard bug: the premise test of "Fixing a bug" stays green and no other test goes red,
 the bug is flaky or slow, or it shows only in one environment. An easy bug keeps to "Fixing a bug" in
-[SKILL.md](SKILL.md).
+[SKILL.md](../SKILL.md).
 
 ## Build the loop
 
@@ -43,7 +43,7 @@ stated. With no such command, form no theory.
 
 ## Fix and clean up
 
-- Turn the minimised loop into the failing test of "Fixing a bug" step 2 in [SKILL.md](SKILL.md), and go on from
+- Turn the minimised loop into the failing test of "Fixing a bug" step 2 in [SKILL.md](../SKILL.md), and go on from
   there.
 - Done when the original loop runs green N times in a row (N from the rate stated above, once for a bug that always
   reproduced), the regression test passes, `git grep '\[DEBUG-'` prints nothing, `git diff --stat` lists only the fix

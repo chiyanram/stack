@@ -1,6 +1,6 @@
 # Code examples
 
-Good / Bad pairs for the rules in [SKILL.md](SKILL.md) where a model's default is wrong.
+Good / Bad pairs for the rules in [SKILL.md](../SKILL.md) where a model's default is wrong.
 
 ## An interface with one implementation
 

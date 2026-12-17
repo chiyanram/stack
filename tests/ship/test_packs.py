@@ -1,9 +1,11 @@
-"""Tests for packs.py: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for packs.py: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import os
 import tempfile
+import sys
 import unittest
 
-import packs
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts"))
+import packs  # noqa: E402
 
 
 def write(path, text):

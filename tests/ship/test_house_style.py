@@ -1,4 +1,4 @@
-"""Tests for house-style.py: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for house-style.py: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import importlib.util
 import os
 import shutil
@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "house-style.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "house-style.py")
 SPEC = importlib.util.spec_from_file_location("house_style", SCRIPT)
 house_style = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(house_style)

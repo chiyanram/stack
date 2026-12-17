@@ -30,8 +30,6 @@ When every ticket built with this one is `passed` ([tickets.md](tickets.md)), fo
 
 ## PR body
 
-<!-- Sections adapted from mattpocock/skills@5863806 skills/engineering/pr/SKILL.md (MIT, Matt Pocock; template credited to Dex Horthy, HumanLayer show-me). See THIRD_PARTY_NOTICES.md. -->
-
 1. If the repo has a PR template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `.gitlab/merge_request_templates/`), fill it, and put the sections of step 2 inside it.
 2. Write `## Summary` (the smallest visual, from `design.md`), `## Evidence` (**Before:** the new tests failing on BASE, from `build.md`; **After:** the checks run) and `## Merge Danger` (**Door:** one-way if any `ONE-WAY` slice, else two-way; **Blast Radius:** one word; **Risk:** low or high, with the reason from Push step 2). Skip all preambles and keep prose brief.
 3. Under `## Merge Danger`, add **Rollback**: what triggers a rollback, what happens to data written meanwhile, and how long it takes (a slot swap, a redeploy of the previous build, a Terraform revert).

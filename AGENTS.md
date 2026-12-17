@@ -5,7 +5,7 @@ This repo is the Ship kit. `install.sh` installs it once per user (the default) 
 ## Commands
 
 - Render the host copies: `python3 scripts/sync.py`. Check them: `python3 scripts/sync.py check`.
-- Tests: `python3 -m unittest discover -s scripts -p 'test_*.py'` and `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`. One file: `python3 -m unittest skills/ship/scripts/test_job.py`.
+- Tests: `python3 -m unittest discover -s scripts -p 'test_*.py'` and `python3 -m unittest discover -s tests/ship -p 'test_*.py'`. One file: `python3 -m unittest tests/ship/test_job.py`.
 - Packs: `python3 skills/ship/scripts/packs.py --check`.
 - Scripts are Python 3.11+ standard library only; add no dependency.
 
@@ -16,7 +16,7 @@ The hooks in `.claude/settings.json` (`scripts/kit-guard.py`) and `.github/workf
 Edit `skills/<name>/` and `workers/<name>.md`, then run `sync.py`. `.claude/`, `.agents/` and `.github/agents/` are generated.
 
 - A change to `skills/java-guardrails/` is proven in a repo: a planted violation fails with its message, and the clean repo passes the full gate.
-- When you adapt more of another author's work, keep their licence text in `skills/ship/THIRD_PARTY_NOTICES.md`.
+- When you adapt more of another author's work, add their source, copyright line and licence text to the root `THIRD_PARTY_NOTICES.md`.
 - A wording change to a skill or agent is a behaviour change: test it like code.
 
 ## Rules

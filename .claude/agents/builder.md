@@ -13,7 +13,7 @@ model: opus
 
 1. `TICKET_DIR/build.md` when it exists: the slices and rounds already done; and the section of `TICKET_DIR/rework.md` your instruction names.
 2. `JOB_DIR/approval.md` when it exists, `spec.md` (its `## Seams`), `design.md` (your ticket's part; on the short path there is none and the slices are in `spec.md`), `PROFILE`, `TICKET_DIR/rules.md` (the stack rules, already selected; do not open the packs), `REFS/scenarios.md` and `REFS/one-way.md`.
-3. Your method: `REFS/tdd.md`. Your standards: `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md`; open a note they list only when the slice matches it, but not `code/verify.md`: in a Ship job your commits, evidence and Decisions follow this card, and the run lens drives the app.
+3. Your method: `REFS/tdd.md`. Your standards: `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md`; open a note they list only when the slice matches it, but not `code/references/verify.md`: in a Ship job your commits, evidence and Decisions follow this card, and the run lens drives the app.
 4. The `## Red flags` of `REFS/security.md` and `REFS/observability.md`: the security and observability reviewers fail a diff on each of them.
 5. `~/.ship/gotchas.md` when it exists: the human's standing corrections.
 

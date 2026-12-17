@@ -107,6 +107,7 @@ for src in "$KIT"/skills/*/; do
   fi
   rm -rf "$dest"
   cp -R "$src" "$dest"
+  cp "$KIT/LICENSE" "$KIT/THIRD_PARTY_NOTICES.md" "$dest/"   # the licences travel with each installed copy
   ( git -C "$KIT" rev-parse --short HEAD 2>/dev/null || echo unknown ) > "$dest/.kit-version"
   find "$dest" -name __pycache__ -type d -prune -exec rm -rf {} +
   [ ! -d "$dest/scripts" ] || chmod +x "$dest/scripts/"*

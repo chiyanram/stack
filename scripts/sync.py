@@ -193,17 +193,17 @@ def lint_packs():
 
 
 def lint_refs():
-    """Every REFS/<file> an agent names exists; every file THIRD_PARTY_NOTICES.md credits exists."""
+    """Every REFS/<file> an agent names exists; every skills/ file THIRD_PARTY_NOTICES.md credits exists."""
     skill = os.path.join(SKILLS, "ship")
     errors = []
     for f in sorted(os.listdir(AGENTS)):
         for name in re.findall(r"REFS/([\w./-]+?\.md)", open(os.path.join(AGENTS, f)).read()):
             if not os.path.isfile(os.path.join(skill, "methods", name)):
                 errors.append(f"workers/{f}: names REFS/{name}, which does not exist")
-    notices = os.path.join(skill, "THIRD_PARTY_NOTICES.md")
+    notices = os.path.join(ROOT, "THIRD_PARTY_NOTICES.md")
     if os.path.exists(notices):
-        for name in re.findall(r"`((?:methods|rules)/[\w./-]+\.md)`", open(notices).read()):
-            if not os.path.isfile(os.path.join(skill, name)):
+        for name in re.findall(r"`(skills/[\w./-]+)`", open(notices).read()):
+            if not os.path.exists(os.path.join(ROOT, name)):
                 errors.append(f"THIRD_PARTY_NOTICES.md credits {name}, which does not exist")
     return errors
 

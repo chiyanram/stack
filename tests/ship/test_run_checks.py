@@ -1,11 +1,11 @@
-"""Tests for run-checks.sh: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for run-checks.sh: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run-checks.sh")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "run-checks.sh")
 SPEC = "# Spec\n\n## Acceptance criteria\n\nAC-1 — should hold a book when it is out\nAC-2 — should refuse a second hold\n"
 
 

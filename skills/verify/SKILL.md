@@ -95,4 +95,3 @@ Keep concise run notes (features covered, unreachable prerequisites, confirmed d
 
 - `references/feature-map-example/`: the shape of a feature map (README index and one file per feature); open at
   Create step 3.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

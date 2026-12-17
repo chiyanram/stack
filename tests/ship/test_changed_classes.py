@@ -1,4 +1,4 @@
-"""Tests for changed-classes.py: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for changed-classes.py: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import os
 import shutil
 import subprocess
@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "changed-classes.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "changed-classes.py")
 
 PRICER = "src/main/java/com/acme/demo/domain/Pricer.java"
 TOTALS = "src/main/java/com/acme/demo/domain/Totals.java"
