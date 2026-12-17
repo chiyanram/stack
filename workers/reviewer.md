@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Use for one lens of one review round: code, security, observability or run. Writes ROUND_DIR/review-<lens>.md with PASS or CHANGES.
+description: "Use for one lens of one review round: code, security, observability or run. Writes ROUND_DIR/review-<lens>.md with PASS or CHANGES."
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 ---

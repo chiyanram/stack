@@ -103,9 +103,10 @@ def lint_agent(path):
         errors.append(f"frontmatter must be exactly {', '.join(AGENT_FIELDS)} in that order")
     if meta.get("name", "") + ".md" != os.path.basename(path):
         errors.append(f"name {meta.get('name')!r} must match the file name")
-    if not meta.get("description", "").startswith("Use "):
+    description = meta.get("description", "")
+    if not description.strip("\"'").startswith("Use "):
         errors.append("description must start with 'Use ' (when to pick this agent)")
-    owned = re.search(r"\bWrites ([\w./<>-]+?)\.?(?:\s|$)", meta.get("description", ""))
+    owned = re.search(r"\bWrites ([\w./<>-]+?)\.?(?:\s|$)", description.strip("\"'"))
     write = body.split("\n## Write", 1)[1].split("\n## ", 1)[0] if "\n## Write" in body else ""
     if not owned:
         errors.append("description must say 'Writes <file>.': the one file this agent owns")
@@ -113,6 +114,8 @@ def lint_agent(path):
         errors.append(f"description says it writes {owned[1]}, but ## Write does not name it")
     if meta.get("model") not in AGENT_MODELS:
         errors.append(f"model must be one of {', '.join(sorted(AGENT_MODELS))}")
+    if ": " in description and description[:1] not in "\"'":
+        errors.append("description holds ': ', so quote it to keep the frontmatter valid YAML")
     unknown = [t.strip() for t in meta.get("tools", "").split(",") if t.strip() not in COPILOT_TOOLS]
     if unknown:
         errors.append(f"add a Copilot alias for {', '.join(unknown)} in COPILOT_TOOLS")

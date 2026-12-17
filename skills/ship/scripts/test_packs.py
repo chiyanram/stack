@@ -97,6 +97,11 @@ class PacksTest(unittest.TestCase):
         with self.assertRaises(packs.PackError):
             packs.load_packs(self.dir)
 
+    def test_a_hyphenated_guardrail_tool_is_read(self):
+        write(os.path.join(self.dir, "deps.md"), "# Deps\n\nLoad when: `*.x`.\n\n- R. [lens: code] [enforced: dependency-analysis:unused] [source: x]\n")
+        _, _, _, _, built = packs.select(packs.load_packs(self.dir), ["a.x"], {}, "all", False, {"dependency-analysis"})
+        self.assertEqual(built, 1)
+
     def test_all_ignores_files(self):
         self.assertEqual(self.run_select([], {}, every=True)[0], ["demo"])
 

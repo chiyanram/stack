@@ -9,7 +9,7 @@ Install Ship for yourself in every repo, or into one project so the team runs on
 | `./install.sh` | Asks: for you (the default) or into the git repo you are in. |
 | `./install.sh --user` | For you, in every repo. Nothing is written into any repo. |
 | `./install.sh --project <dir>` | Into that repo, for the team to commit with it. |
-| `./install.sh --add-safe-rules` | Also lets Claude Code read Ship's worktrees and run its own scripts without asking. Push still asks. |
+| `./install.sh --add-safe-rules` | Also lets Claude Code read Ship's worktrees and run `git-safe.py`, `job.py`, `sort.py`, `packs.py` and `spec-lint.py` without asking. Its other scripts, and push, still ask. |
 | `./install.sh --clean <dir>` | Also removes an older install that lived inside `<dir>`. Its job files stay. |
 
 Run the installer again after you pull a new kit, between jobs, not during one.

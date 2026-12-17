@@ -96,7 +96,7 @@ def parse_pack(path):
             if not lens:
                 raise PackError(f"{where}: rule has no [lens: …] tag")
             applies = re.search(r"\[applies: ([^\]]+)\]", line)
-            enforced = re.search(r"\[enforced: ([a-z]+):[^\]]+\]", line)
+            enforced = re.search(r"\[enforced: ([a-z-]+):[^\]]+\]", line)
             if enforced and enforced[1] not in GUARDRAILS:
                 raise PackError(f"{where}: unknown guardrail tool {enforced[1]!r}")
             rules.append({

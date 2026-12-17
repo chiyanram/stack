@@ -52,7 +52,7 @@ digits, `.`, `_` and `-`, so it cannot name a folder outside the job.
 A value that is not valid JSON is stored as a string. `stop` is null or {"kind": …, "text": …};
 job-files.md lists the kinds. Every write sets "updated".
 """
-import glob, json, os, re, subprocess, sys, datetime
+import contextlib, fcntl, glob, json, os, re, subprocess, sys, datetime
 
 import decisions
 
@@ -70,6 +70,16 @@ def now():
 def load(job_dir):
     with open(os.path.join(job_dir, "job.json")) as f:
         return json.load(f)
+
+@contextlib.contextmanager
+def locked(job_dir):
+    """One writer at a time: two builders' turns that end together must not lose each other's update."""
+    with open(os.path.join(job_dir, "job.json.lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 def save(job_dir, job):
     job["updated"] = now()
@@ -528,9 +538,14 @@ def main(argv):
         print(job_dir)
         return
     if cmd == "to":
-        sys.exit(move(where, argv[3:]))
+        with locked(where):
+            sys.exit(move(where, argv[3:]))
     if cmd == "check":
         sys.exit(check(where, argv[3:]))
+    with locked(where):
+        edit(where, cmd, argv)
+
+def edit(where, cmd, argv):
     job = load(where)
     before = stages(job)
     if cmd == "set":
@@ -552,4 +567,11 @@ def main(argv):
     save(where, job)
 
 if __name__ == "__main__":
-    main(sys.argv)
+    try:
+        main(sys.argv)
+    except FileNotFoundError as error:
+        raise SystemExit(f"job.py: {error.filename}: no such file. Check the job folder, or create the job with `new`")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"job.py: job.json is not valid JSON ({error}). Only job.py writes it: restore it from its last good state")
+    except (TypeError, AttributeError, IndexError, KeyError) as error:
+        raise SystemExit(f"job.py: cannot apply {' '.join(sys.argv[1:4])!r}: {error}. Check the path and the value")

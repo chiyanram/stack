@@ -101,6 +101,27 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(tops - {".agents", ".claude", ".copilot"}, set())
         self.assertFalse(os.path.exists(os.path.join(self.home, ".claude/settings.json")), "wrote settings unasked")
 
+    def test_a_users_own_skill_that_they_linked_is_kept(self):
+        self.write(self.home, ".agents/skills/testing/SKILL.md", "my own testing skill\n")
+        os.makedirs(os.path.join(self.home, ".claude/skills"))
+        os.symlink(os.path.join(self.home, ".agents/skills/testing"), os.path.join(self.home, ".claude/skills/testing"))
+        out = self.install("--user")
+        self.assertEqual(read(os.path.join(self.home, ".agents/skills/testing/SKILL.md")), "my own testing skill\n")
+        self.assertIn("was not installed by Ship", out)
+
+    def test_a_project_path_with_a_space_installs_there(self):
+        spaced = os.path.join(self.tmp, "my app")
+        shutil.copytree(self.repo, spaced, symlinks=True)
+        self.install("--project", spaced)
+        self.assertTrue(os.path.islink(os.path.join(spaced, ".claude/skills/ship")))
+        self.assertEqual(tree(self.home), {}, "a project install wrote into HOME")
+
+    def test_clean_keeps_a_factory_folder_ship_did_not_write(self):
+        self.write(self.repo, ".claude/skills/factory/notes.md", "mine\n")
+        out = self.install("--project", self.repo, "--clean", self.repo)
+        self.assertEqual(read(os.path.join(self.repo, ".claude/skills/factory/notes.md")), "mine\n")
+        self.assertIn("it has no Ship marker", out)
+
     def test_settings_change_only_to_add_the_safe_rules(self):
         settings = os.path.join(self.home, ".claude/settings.json")
         mine = '{\n  "permissions": {\n    "allow": [\n      "Bash(make test)"\n    ]\n  }\n}\n'
