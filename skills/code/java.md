@@ -46,7 +46,8 @@ Read this when the change touches Java code or a Maven or Gradle build file. The
 - Compare `BigDecimal` values with `compareTo`, never `equals`, because `equals` treats 2.0 and 2.00 as different.
 - Add, multiply or narrow counts and minor-unit money with `Math.addExact`, `multiplyExact` and `toIntExact`, never
   bare `+`, `*` or an `(int)` cast, because overflow wraps silently to a wrong total.
-- Write a multi-line SQL, JSON or HTML string as a text block, never `+`-joined literals with `\n`.
+- Write a multi-line SQL, JSON or HTML string as a text block, never `+`-joined literals with `\n`. Ship's `house-style.py`
+  and the java-guardrails Checkstyle rule `jsonTextBlock` fail JSON in an escaped one-line string.
 - Open every `AutoCloseable` backed by I/O (a file, a socket, a connection) in a try-with-resources header, because a
   resource not closed when an exception fires leaks until the process runs out of handles. A `Stream` over a
   collection needs none.

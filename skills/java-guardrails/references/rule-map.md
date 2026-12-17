@@ -31,6 +31,7 @@ house: constructor injection, no @Inject/@Value/@Property field  → ArchUnit:co
 house: no System.out/err, printStackTrace                        → ArchUnit:NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS
 house: no java.util.logging                                      → ArchUnit:noJavaUtilLogging
 testing: AssertJ only, no JUnit Assertions or Hamcrest           → ArchUnit:assertjOnly
+code/java: JSON as a text block, not an escaped one-line string → Checkstyle:jsonTextBlock
 testing: one assertThat chain, never SoftAssertions              → ArchUnit:noSoftAssertions
 testing: names should<Outcome>When<Trigger>                      → ArchUnit:testNamesSayOutcomeAndTrigger
 testing: no // given // when // then comments                    → PMD:CommentContent

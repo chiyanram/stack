@@ -28,5 +28,12 @@
             <property name="allowMultipleEmptyLines" value="false"/>
             <property name="allowMultipleEmptyLinesInsideClassMembers" value="false"/>
         </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="jsonTextBlock"/>
+            <property name="format" value="&quot;\s*[\[{]\s*\\&quot;|\\&quot;[\w.$-]+\\&quot;\s*:"/>
+            <property name="message"
+                      value="JSON in an escaped one-line string: write it as a text block (&quot;&quot;&quot;), formatted as JSON"/>
+            <property name="ignoreComments" value="true"/>
+        </module>
     </module>
 </module>
