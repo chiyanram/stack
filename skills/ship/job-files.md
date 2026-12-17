@@ -62,4 +62,4 @@ Ticket `stage`: `waiting` (an `after:` ticket is not merged) → `build` → `ch
 
 `JOB to` sets a stage only when its evidence is on disk, and runs `spec-lint.py` and `checkout-guard.py` itself. `JOB check <ticket> pushed` runs the push gate before `git push`. Run `JOB` with no arguments to see each stage's evidence.
 
-`stop` is set whenever Ship waits for the human, and cleared when it moves on. Kinds: `awaiting-answers`, `awaiting-approval`, `awaiting-slice`, `awaiting-push`, `needs-human`. Its `text` says in one line what the human does next.
+`stop` is set whenever Ship waits for the human, and cleared when it moves on. Kinds: `awaiting-answers`, `awaiting-approval`, `awaiting-slice`, `awaiting-push`, `awaiting-merge`, `needs-human`. Its `text` says in one line what the human does next.

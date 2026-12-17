@@ -1,6 +1,14 @@
 # Ship
 
-From a built ticket to a merged PR: checks, push, PR, CI, the ready check, merge. The forge and its commands come from the profile's `## Ship` section; the commands below are for GitHub (`gh`).
+From a built ticket to a merged PR: checks, push, PR, CI, the ready check, merge. The profile's `forge:` picks the column; the steps below write the GitHub form.
+
+| Step | `forge: github` | `forge: gitlab` |
+|---|---|---|
+| find an open PR | `gh pr view --repo <owner/name> BRANCH` | `glab mr view BRANCH -R <owner/name>` |
+| open a PR | `gh pr create --repo <owner/name> --base BASE --head BRANCH --title "<title>" --body-file TICKET_DIR/pr.md` | `glab mr create -R <owner/name> -s BRANCH -b BASE -t "<title>" --description-file TICKET_DIR/pr.md -y` |
+| wait for CI | `gh pr checks <n> --repo <owner/name> --watch` | `glab ci status -b BRANCH -R <owner/name> --wait` |
+| a failed job's log | `gh run view <id> --log-failed` | `glab ci trace <job-id> -R <owner/name>` |
+| PR state | `gh pr view <n> --repo <owner/name> --json state` | `glab mr view <n> -R <owner/name> -F json` (its `state`) |
 
 ## Checks
 
@@ -42,7 +50,7 @@ When every ticket built with this one is `passed` ([tickets.md](tickets.md)), fo
 ## Approve and merge
 
 1. Set the ticket stage `ready`: `JOB` runs the ready check. Refused → `needs-human` with its lines.
-2. Moved → show the human: the PR link, `spec.md` ACs, `approval.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." Add once per job: Ship does not watch the PR after this; Claude Code's auto-fix or PR Steward can fix later CI failures, conflicts with BASE and small review comments. When another ticket is `passed`, go on to its push stop in the same reply.
+2. Moved → show the human: the PR link, `spec.md` ACs, `approval.md`, the Path, the verdicts and the review Notes. Say: "Merge it on GitHub when you agree." Set the stop `awaiting-merge` with the PR link. Add once per job: Ship does not watch the PR after this; Claude Code's auto-fix or PR Steward can fix later CI failures, conflicts with BASE and small review comments. When another ticket is `passed`, go on to its push stop in the same reply.
 3. On any later command, check the ready tickets: `gh pr view <n> --repo <owner/name> --json state`. `MERGED` → stage `merged`, `git -C REPO worktree remove WT` and `git -C REPO worktree remove --force BASE_WT` (it holds no work), start every ticket that waited on it ([tickets.md](tickets.md)). When every ticket is merged: the retro (SKILL.md, Other commands), then job stage `done`.
 
 ## No remote
