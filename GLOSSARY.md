@@ -1,1 +1,1 @@
-.agents/skills/factory/assets/GLOSSARY.md
+skills/ship/assets/GLOSSARY.md

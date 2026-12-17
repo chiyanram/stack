@@ -6,7 +6,7 @@ PIT fails a changed class when a mutant of it survives the unit tests: that test
 
 1. Merge `assets/mutation/gradle/libs.versions.toml.fragment` into `gradle/libs.versions.toml`.
 2. Paste block 9 of `assets/mutation/build.gradle.kts.snippet` into `build.gradle.kts` and replace every `__BASE_PACKAGE__` with the base package.
-3. Per branch, mutate only the changed classes: `./gradlew pitest -PpitTargets=<comma-separated classes>`. The factory's Checks step builds the list with its `scripts/changed-classes.py`; an empty list skips PIT.
+3. Per branch, mutate only the changed classes: `./gradlew pitest -PpitTargets=<comma-separated classes>`. Ship's Checks step builds the list with its `scripts/changed-classes.py`; an empty list skips PIT.
 4. Nightly, mutate every class: `./gradlew pitest` with no property, publish `build/reports/pitest/`.
 5. Prove it (below), then commit.
 

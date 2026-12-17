@@ -27,7 +27,7 @@ def hook(mode, tool_input):
 
 class MessageTest(unittest.TestCase):
     def test_full_conventional_commit_passes(self):
-        self.assertEqual(guard.message_problems("feat(factory): add a gate" + BODY), [])
+        self.assertEqual(guard.message_problems("feat(ship): add a gate" + BODY), [])
         self.assertEqual(guard.message_problems("chore: drop the benchmarks" + BODY), [])
         self.assertEqual(guard.message_problems("fix(install)!: rename a flag" + BODY), [])
 
@@ -37,7 +37,7 @@ class MessageTest(unittest.TestCase):
         self.assertIn("Conventional Commits type", problems[0])
 
     def test_unknown_type_fails(self):
-        self.assertTrue(guard.message_problems("feature(factory): add a gate" + BODY))
+        self.assertTrue(guard.message_problems("feature(ship): add a gate" + BODY))
 
     def test_trailers_alone_are_no_body(self):
         problems = guard.message_problems("feat: add a gate\n\nCo-Authored-By: A <a@example.com>\n")
@@ -60,7 +60,7 @@ class EditTest(unittest.TestCase):
         self.assertEqual(code, 2)
 
     def test_skill_through_a_host_link_is_allowed(self):
-        path = os.path.join(guard.ROOT, ".claude/skills/factory/SKILL.md")
+        path = os.path.join(guard.ROOT, ".claude/skills/ship/SKILL.md")
         self.assertEqual(hook("pre-edit", {"file_path": path}), (0, ""))
 
     def test_new_file_in_a_host_folder_is_refused(self):
@@ -76,10 +76,10 @@ class EditTest(unittest.TestCase):
         ok = lambda name: (lambda *a, **k: calls.append(name) or (True, ""))
         with mock.patch.object(guard, "sync", ok("sync")), mock.patch.object(guard, "packs", ok("packs")), \
                 mock.patch.object(guard, "suite", lambda folder, pattern="test_*.py": calls.append(pattern) or (True, "")):
-            self.assertEqual(guard.post_edit("skills/factory/scripts/spec-lint.py"), [])
+            self.assertEqual(guard.post_edit("skills/ship/scripts/spec-lint.py"), [])
             self.assertEqual(calls, ["sync", "test_spec_lint.py"])
             calls.clear()
-            guard.post_edit("skills/factory/references/stack/java.md")
+            guard.post_edit("skills/ship/references/stack/java.md")
             self.assertEqual(calls, ["sync", "packs"])
             calls.clear()
             guard.post_edit("scripts/sync.py")

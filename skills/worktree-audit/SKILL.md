@@ -1,6 +1,6 @@
 ---
 name: worktree-audit
-description: Use when a repo has piled up git worktrees (the factory makes one per ticket) and you want to know which are safe to remove - lists each with its size, age, merge state, uncommitted work, push state, pull request and last agent session, with a suggested bucket. Read-only; it deletes nothing.
+description: Use when a repo has piled up git worktrees (Ship makes one per ticket) and you want to know which are safe to remove - lists each with its size, age, merge state, uncommitted work, push state, pull request and last agent session, with a suggested bucket. Read-only; it deletes nothing.
 ---
 
 # Worktree audit
