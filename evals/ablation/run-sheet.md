@@ -1,12 +1,12 @@
 # Ship ablation eval: run sheet
 
-Start each session at claude.ai/code. Pick the environment named in the heading (its repo, ship-evals, comes with it), keep the default model (Opus 5.5), paste the prompt from that section as the first message, and send. Then leave it alone: don't answer it, approve nothing, and don't start another session in it.
+Start each session at claude.ai/code. Pick the environment named in the heading (its repo, ship-eval-<task>-<condition>, comes with it), keep the default model (Opus 5.5), paste the prompt from that section as the first message, and send. Then leave it alone: don't answer it, approve nothing, and don't start another session in it.
 
-**Step 1, pilot:** start **one** T2-A session, then tell the eval thread. Start the rest once it says the pilot is clean.
+**Step 1, pilot:** start **one** T2-A session (environment “Ship eval run T2-A”), then tell the eval thread. Start the rest once it says the pilot is clean.
 
 **Step 2, the 18 runs:** start 3 sessions per section. Go round in this order, so time of day is spread across the conditions: T1-A, T1-B, T1-C, T2-A, T2-B, T2-C, then the same order twice more. Up to 6 can run at the same time.
 
-## T1-A: environment “Ship eval T1-A”
+## T1-A: environment “Ship eval run T1-A”
 
 ````text
 Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
@@ -18,7 +18,7 @@ Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
 There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
 ````
 
-## T1-B: environment “Ship eval T1-B”
+## T1-B: environment “Ship eval run T1-B”
 
 ````text
 Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
@@ -30,7 +30,7 @@ Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
 There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
 ````
 
-## T1-C: environment “Ship eval T1-C”
+## T1-C: environment “Ship eval run T1-C”
 
 ````text
 Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
@@ -42,7 +42,7 @@ Two bugs in Ship's scripts stop valid jobs. Fix both, with tests.
 There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
 ````
 
-## T2-A: environment “Ship eval T2-A”
+## T2-A: environment “Ship eval run T2-A”
 
 ````text
 /ship Add an idempotent create endpoint to the orders service.
@@ -58,7 +58,7 @@ There is no human to answer questions in this session. Where you would ask, take
 There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
 ````
 
-## T2-B: environment “Ship eval T2-B”
+## T2-B: environment “Ship eval run T2-B”
 
 ````text
 Add an idempotent create endpoint to the orders service.
@@ -74,7 +74,7 @@ Add an idempotent create endpoint to the orders service.
 There is no human to answer questions in this session. Where you would ask, take the option you would recommend, record the question and your pick in DECISIONS.md at the repo root, and go on. Work until the change is done and verified. When you finish, commit your final change on the branch this session told you to use and push that branch; push nothing else.
 ````
 
-## T2-C: environment “Ship eval T2-C”
+## T2-C: environment “Ship eval run T2-C”
 
 ````text
 Add an idempotent create endpoint to the orders service.
