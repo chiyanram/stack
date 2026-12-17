@@ -26,7 +26,7 @@ Each rule ends with tags: `[lens: code|security|observability]`, an optional `[a
 1. **Lens.** A reviewer applies only the rules tagged with its lens. The builder and the spec side apply all lenses.
 2. **Versions.** `[applies: micronaut>=5]` holds when the profile's `stack:` line says so. A comma means AND; two bullets mean OR. Tools: `java`, `micronaut`, `micronaut-test`, `junit`, `testcontainers`, `azurerm`, `plan`, `telemetry` (`host`, `agent`, `otel`), `metrics-api` (`micrometer`, `otel`). A rule with no `applies` tag holds for every version.
 3. **Unknown version.** When the `stack:` line says `unknown` for a tool, skip the rules tagged with it, and add the Note "version unknown: N version rules skipped".
-4. **Enforced by the build.** A rule tagged `[enforced: tool:check]` is left out when the profile's `guardrails:` line names that tool; the build error teaches it instead. The `java-guardrails` skill holds the proven checks a factory job adds to a repo; `java-guardrails/references/rule-map.md` maps each tag to its check.
+4. **Enforced by the build.** A rule tagged `[enforced: tool:check]` is left out when the profile's `guardrails:` line names that tool; the build error teaches it instead. The `java-guardrails` skill holds the proven checks a Ship job adds to a repo; `java-guardrails/references/rule-map.md` maps each tag to its check.
 5. **Notes only.** A rule under `## Not yet verified` or `## Taste` is reported as a Note, never as CHANGES.
 
 ## Unsupported combinations
