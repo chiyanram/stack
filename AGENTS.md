@@ -13,6 +13,7 @@ This repo is the factory kit. `install.sh` installs it once per user (the defaul
 
 - Run `scripts/sync.py check` before you commit. It exits 1 when a generated file is stale.
 - Run `python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'` after you change a script in `skills/factory/scripts/`, and `python3 -m unittest discover -s scripts -p 'test_*.py'` after you change `check-versions.py`, `sync.py` or a guardrail catalog fragment.
+- `.github/workflows/checks.yml` runs `scripts/sync.py check` and both test suites on every pull request and push to `main`. Keep it in step when the local gate changes.
 - Agent and skill text names no host tool: no `SendMessage`, no "in one message". Files carry every hand-off.
 - A new tool in an agent's `tools:` needs a Copilot alias in `COPILOT_TOOLS` in `sync.py`.
 

@@ -1,0 +1,29 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, claude/project-thread-lxph2y]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Generated files are in sync
+        run: python3 scripts/sync.py check
+      - name: Factory script tests
+        run: python3 -m unittest discover -s skills/factory/scripts -p 'test_*.py'
+      - name: Kit script tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
