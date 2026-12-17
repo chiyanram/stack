@@ -112,7 +112,7 @@ main may be catching a real bug: reproduce it, never delete it.
 ## Gotchas
 
 - The stack rules for a repo's test tools (JUnit, Micronaut test, WireMock, Testcontainers) come from Ship's
-  stack packs; this skill holds what is true on any stack.
+  rule packs; this skill holds what is true on any stack.
 
 ## Files
 

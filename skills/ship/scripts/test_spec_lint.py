@@ -42,7 +42,7 @@ AC-2 — should keep a book on the shelf available when nobody reserved it
   When  a member opens it
   Then  it shows "available"
 
-## Choices
+## Decisions
 
 none
 
@@ -198,14 +198,14 @@ class SpecLintTest(unittest.TestCase):
         self.assert_fails(self.lint(spec), "the file path `src/main/java/Reservations.java`", "Move file paths to design.md")
 
     def test_code_block_in_the_spec_fails(self):
-        spec = SPEC.replace("## Choices", "```java\nvoid reserve(BookId id);\n```\n\n## Choices")
+        spec = SPEC.replace("## Decisions", "```java\nvoid reserve(BookId id);\n```\n\n## Decisions")
         self.assert_fails(self.lint(spec), "a `java` code block")
 
     def test_a_ticket_needs_the_word_after_itself(self):
         self.assert_fails(self.lint(SPEC.replace(" after: none", " Thereafter: nothing.")), "ticket t1 has no `after:` line")
 
     def test_code_in_a_block_with_no_language_fails(self):
-        spec = SPEC.replace("## Choices", "```\nvoid reserve(BookId id);\n```\n\n## Choices")
+        spec = SPEC.replace("## Decisions", "```\nvoid reserve(BookId id);\n```\n\n## Decisions")
         self.assert_fails(self.lint(spec), "code block")
 
     def test_a_media_type_is_not_a_path(self):

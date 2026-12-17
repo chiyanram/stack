@@ -10,7 +10,7 @@ general practice (parameterized input, no secrets in code, TLS) is assumed.
 2. **Name the assets**: the service identity's token and roles, secrets, personal data, admin operations.
 3. **Name one abuse case per feature** ("how would I misuse this?"); a feature with no test for it is a finding.
 
-## Ask first (a Choice for the human)
+## Ask first (a Decision for the human)
 
 - A new authentication flow, or a change to auth logic
 - A route made anonymous

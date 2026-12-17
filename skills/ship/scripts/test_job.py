@@ -64,10 +64,10 @@ class JobTest(unittest.TestCase):
         self.assertIn(says, result.stdout)
 
     def at_tickets(self, ticket=None):
-        """A job past Go with one ticket whose worktree exists."""
+        """A job past plan approval with one ticket whose worktree exists."""
         self.file("spec.md", SPEC)
         self.file("design.md", DESIGN)
-        self.file("go.md", "Start the build: yes\n")
+        self.file("approval.md", "Start the build: yes\n")
         self.moved("tickets")
         ticket = ticket or {"id": "t1", "repo": "svc", "after": [], "worktree": self.wt, "slices": 1}
         self.assertEqual(self.job("push", self.job_dir, "tickets=" + json.dumps(ticket)).returncode, 0)
@@ -130,33 +130,33 @@ class JobTest(unittest.TestCase):
     def test_go_needs_a_spec_that_passes_the_lint(self):
         self.file("spec.md", SPEC.replace("  Then  it shows \"available\"\n", ""))
         self.file("design.md", DESIGN)
-        self.refused("go", says="AC-2")
+        self.refused("approval", says="AC-2")
         self.file("spec.md", SPEC)
-        self.moved("go")
+        self.moved("approval")
 
     def test_go_needs_the_gate_when_the_design_was_designed_twice(self):
         self.file("spec.md", SPEC)
         self.file("design.md", DESIGN)
         self.file("designs/option-1.md")
-        self.moved("gate")
-        self.refused("go", says="gate.md has no VERDICT line")
-        self.file("gate.md", "VERDICT: CHANGES\n")
-        self.refused("gate", says="the gate runs once per job")
-        self.moved("go")
+        self.moved("design-review")
+        self.refused("approval", says="design-review.md has no VERDICT line")
+        self.file("design-review.md", "VERDICT: CHANGES\n")
+        self.refused("design-review", says="the design review runs once per job")
+        self.moved("approval")
 
     def test_tickets_needs_the_go_answers(self):
-        self.file("spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5. Recommend a.\n- spec-10 Queue size: a) 10 b) 20."))
+        self.file("spec.md", SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1 Retry limit: a) 3 b) 5. Recommend a.\n- spec-10 Queue size: a) 10 b) 20."))
         self.file("design.md", DESIGN)
-        self.refused("tickets", says="go.md is missing")
-        self.file("go.md", "spec-10: a\n")
+        self.refused("tickets", says="approval.md is missing")
+        self.file("approval.md", "spec-10: a\n")
         self.refused("tickets", says="spec-1 has no `spec-1: <answer>` line")
-        self.file("go.md", "spec-1: accepted recommendation\nspec-10: a\n")
+        self.file("approval.md", "spec-1: accepted recommendation\nspec-10: a\n")
         self.moved("tickets")
 
     def test_a_short_job_with_nothing_to_ask_needs_no_go_file(self):
         self.file("spec.md", SPEC)
         self.file("design.md", DESIGN)
-        self.refused("tickets", says="go.md is missing")
+        self.refused("tickets", says="approval.md is missing")
         self.job("set", self.job_dir, "path.short=true")
         self.moved("tickets")
 
@@ -164,7 +164,7 @@ class JobTest(unittest.TestCase):
         self.file("spec.md", SPEC)
         self.file("design.md", DESIGN + "\nONE-WAY: the queue name\n")
         self.job("set", self.job_dir, "path.short=true")
-        self.refused("tickets", says="go.md is missing")
+        self.refused("tickets", says="approval.md is missing")
 
     def test_done_needs_every_ticket_merged(self):
         self.at_tickets()
@@ -185,12 +185,12 @@ class JobTest(unittest.TestCase):
     def test_a_job_that_ends_at_design_is_done_with_a_linted_design_and_its_choices_answered(self):
         self.job("set", self.job_dir, 'path.end="design"')
         self.refused("done", says="spec.md")
-        self.file("spec.md", SPEC.replace("## Choices\n\nnone", "## Choices\n\n- spec-1 Retry limit: a) 3 b) 5."))
+        self.file("spec.md", SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1 Retry limit: a) 3 b) 5."))
         self.file("design.md", DESIGN)
         self.refused("done", says="spec-1 has no `spec-1: <answer>` line")
-        self.file("go.md", "Open: spec-1, the retry limit.\n")
+        self.file("approval.md", "Open: spec-1, the retry limit.\n")
         self.refused("done", says="spec-1 has no `spec-1: <answer>` line")
-        self.file("go.md", "- **spec-1**: a\n")
+        self.file("approval.md", "- **spec-1**: a\n")
         self.moved("done")
 
     def test_a_design_with_no_choice_is_done_without_a_go_file(self):
@@ -259,13 +259,13 @@ class JobTest(unittest.TestCase):
 
     def test_set_still_writes_other_values(self):
         self.at_tickets()
-        self.assertEqual(self.job("set", self.job_dir, "tickets.t1.slices=2", 'stop={"kind": "awaiting-go", "text": "answer the Go questions"}').returncode, 0)
+        self.assertEqual(self.job("set", self.job_dir, "tickets.t1.slices=2", 'stop={"kind": "awaiting-approval", "text": "answer the approval questions"}').returncode, 0)
         self.assertEqual(self.state()["tickets"][0]["slices"], 2)
-        self.assertEqual(self.state()["stop"]["kind"], "awaiting-go")
+        self.assertEqual(self.state()["stop"]["kind"], "awaiting-approval")
 
     def test_set_refuses_a_stop_of_another_shape(self):
         self.at_tickets()
-        for stop in ("awaiting-go", '"awaiting-go"', '{"kind": "awaiting-go"}', '{"kind": "later", "text": "x"}', '{"kind": "awaiting-go", "text": " "}'):
+        for stop in ("awaiting-approval", '"awaiting-approval"', '{"kind": "awaiting-approval"}', '{"kind": "later", "text": "x"}', '{"kind": "awaiting-approval", "text": " "}'):
             result = self.job("set", self.job_dir, f"stop={stop}")
             self.assertNotEqual(result.returncode, 0, stop)
             self.assertIn('"kind"', result.stderr)

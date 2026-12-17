@@ -5,7 +5,7 @@
 
 Reads <job_dir>/spec.md and, when it exists, <job_dir>/design.md. A short job has no design: its
 slices are in the spec. It checks only what the text shows; whether the content is right is the
-gate's question and the human's.
+design review's question and the human's.
 
   - the spec has an `AC-n` line, each number once, each with a Given, a When and a Then
   - every AC-n has a slice, and every AC-n the spec or the design names has its line in the spec

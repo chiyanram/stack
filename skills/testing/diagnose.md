@@ -10,7 +10,7 @@ the bug is flaky or slow, or it shows only in one environment. An easy bug keeps
 - **Redact** every secret in a command, output or captured payload you show: write `<REDACTED>`. Pass a credential in
   a command as `$VAR`, never as its value.
 - Drive the surface the bug names (the API, the screen, the job) yourself, as far as it goes. When the surface is out
-  of reach, stop and ask the person, with the reason and how far you got; in Ship, the builder writes a Choice.
+  of reach, stop and ask the person, with the reason and how far you got; in Ship, the builder writes a Decision.
 - Build the loop from the first of these that reaches the bug: a failing unit test at the owning seam; `curl`
   against the running app; the CLI with a fixture, diffed against a known-good output; a Playwright spec; a captured
   payload replayed through the code path; a Testcontainers harness of one service; a property loop over many inputs;

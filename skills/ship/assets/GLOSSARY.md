@@ -11,7 +11,7 @@ _Avoid_: factory (its old name)
 subagent, and is the only writer of job state. _Avoid_: orchestrator, controller, manager
 
 **Subagent**: A fresh agent the lead agent starts for one step, with only file paths as input: the researcher,
-designer, spec reviewer, builder or reviewer. _Avoid_: role agent, worker
+designer, design reviewer, builder or reviewer. _Avoid_: role agent, worker
 
 **Reviewer**: A subagent that judges a Ticket's build through one Lens and gives one Verdict per Round.
 
@@ -22,10 +22,10 @@ and tries each Slice's manual step; the builder never proves its own work. _Avoi
 
 ## Work
 
-**Feature**: The input for one change: text, a file, a Jira issue, a line of a Map's route, or a finished spec.
-_Avoid_: item, task
+**Request**: The input for one change: text, a file, a Jira issue, a line of a Map's route, or a finished spec.
+_Avoid_: feature, item, task
 
-**Job**: One run of one Feature through the loop, with an id such as `003-rate-limiting`. _Avoid_: task, workflow
+**Job**: One run of one Request through the loop, with an id such as `003-rate-limiting`. _Avoid_: task, workflow
 
 **Ticket**: One part of a Job that ships on its own in one Work repo, with its own branch, review rounds, pull
 request and merge. _Avoid_: sub-task, story, child job
@@ -38,7 +38,7 @@ commit. _Avoid_: phase, layer
 **Path**: The route a Job takes: normal, short, bug, prototype first, split into Tickets, or charted as a Map.
 _Avoid_: lane
 
-**Short path**: The path of a small, clear Job: no Research, no Interview, and no Go when nothing is to be asked.
+**Short path**: The path of a small, clear Job: no Research, no Interview, and no plan approval when nothing is to be asked.
 The lead agent offers it; the human accepts it. _Avoid_: oneshot
 
 **End**: Where a Job stops short of a merged change: research, design, prototype or Map. _Avoid_: mode, job type
@@ -46,47 +46,47 @@ The lead agent offers it; the human accepts it. _Avoid_: oneshot
 **Map**: The plan for an input too big or too foggy for one Job. It settles one open question per session, builds
 nothing, and ends with a route of Jobs. _Avoid_: roadmap, epic, backlog
 
-**Claim**: The mark that a Feature has a Job, so no second session starts the same work. _Avoid_: lock
+**Claim**: The mark that a Request has a Job, so no second session starts the same work. _Avoid_: lock
 
 ## Decisions and stops
 
-**Stop**: A point where Ship waits for the human: answers, Go, the next Slice, a push, or needs-human.
+**Stop**: A point where Ship waits for the human: answers, plan approval, the next Slice, a push, or needs-human.
 _Avoid_: pause, checkpoint
 
-**Choice**: A question only the human may settle: added scope, changed behaviour, an accepted risk, a One-way step,
-or a pick between real options. _Avoid_: open question
+**Decision**: A question only the human may settle: added scope, changed behaviour, an accepted risk, a One-way step,
+or a pick between real options. _Avoid_: Choice (its old name), open question
 
 **Default**: A spec item that follows the repo's conventions or the Research, and needs no human.
 _Avoid_: assumption
 
-**One-way**: A change a revert does not undo. It is a Choice at Go and the last Slice. _Avoid_: irreversible
+**One-way**: A change a revert does not undo. It is a Decision at plan approval and the last Slice. _Avoid_: irreversible
 
-**Go**: The human's approval of a Job's spec and design, which lets the build start. _Avoid_: sign-off
+**Plan approval**: The human's approval of a Job's spec and design, which lets the build start. _Avoid_: Go (its old name), sign-off
 
 **Verdict**: A Reviewer's result for one Round: PASS or CHANGES.
 
 **Ready check**: The check after CI (`scripts/ready.py`) that returns READY or ESCALATE for one Ticket. It can stop a
 Ticket; only the human merges it. _Avoid_: approval
 
-**Risk**: A Ticket's push risk: low when its final diff is tiny, it is two-way, and it raised no Choice; high
+**Risk**: A Ticket's push risk: low when its final diff is tiny, it is two-way, and it raised no Decision; high
 otherwise. Low-risk Tickets share one push question.
 
 ## Before the build
 
-**Research**: Facts about the Work repos' code today, gathered without knowing the Feature. _Avoid_: discovery
+**Research**: Facts about the Work repos' code today, gathered without knowing the Request. _Avoid_: discovery
 
 **Interview**: The lead agent's questions to the human after Research, about what the code cannot answer.
 _Avoid_: grill, clarification
 
 **Program design**: The planned contracts, file tree, call tree and signatures of a Job, which the human approves
-at Go and the build follows. _Avoid_: technical design, low-level design
+at plan approval and the build follows. _Avoid_: technical design, low-level design
 
 **Contested**: A design with a One-way item, a new module boundary, or two shapes the Interview could not choose
-between, or one the human asks to see designed twice. Two Designers design it, and the Spec gate attacks it.
+between, or one the human asks to see designed twice. Two Designers design it, and the design review attacks it.
 _Avoid_: risky, complex
 
-**Spec gate**: The attack on a Contested design and its spec by a fresh subagent, before Go. Its findings are advice.
-_Avoid_: spec review
+**Design review**: The attack on a Contested design and its spec by a fresh subagent, before plan approval. Its findings are advice.
+_Avoid_: spec gate (its old name), spec review
 
 ## Places
 
@@ -100,5 +100,5 @@ the Reviewers work.
 
 **Repo profile**: The facts about one Work repo (checks, MUSTs, layout, pointers, forge) that every agent reads.
 
-**Stack pack**: The rules for one technology area, such as Terraform or alerts, read only when a change touches it.
-Rules for one Work repo belong in its Repo profile.
+**Rule pack**: The rules for one technology area, such as Terraform or alerts, read only when a change touches it.
+Rules for one Work repo belong in its Repo profile. _Avoid_: stack pack (its old name)

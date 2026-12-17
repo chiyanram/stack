@@ -106,7 +106,7 @@ Example of an expected case in the type: [examples.md](examples.md#an-expected-c
 ## Gotchas
 
 - A project rule wins over a rule here; raise the conflict as an open question (see Before you change code).
-- The stack rules for a repo's versions come from Ship's stack packs; this skill holds what is true on any
+- The stack rules for a repo's versions come from Ship's rule packs; this skill holds what is true on any
   stack.
 
 ## Files

@@ -2,9 +2,9 @@
 """Decide whether a ticket is ready for the human's merge: READY or ESCALATE.
 
 It escalates when:
-  - a Choice has no answer in go.md: a `spec-N` the spec names, or a `## Choice <id>` heading
+  - a Decision has no answer in approval.md: a `spec-N` the spec names, or a `## Decision <id>` heading
     in the build log or a review
-    (a job with nothing to ask at Go has no go.md; that is no answer to any Choice)
+    (a job with nothing to ask at plan approval has no approval.md; that is no answer to any Decision)
   - the last review round is missing, or a review in it is not PASS
   - the patch changed after review: the patch-id of BASE...<Reviewed SHA> differs from BASE...HEAD
   - the last checks file is not GREEN
@@ -22,7 +22,7 @@ import re
 import subprocess
 import sys
 
-CHOICE = re.compile(r"^## Choice ([a-z]+-\d+)", re.MULTILINE)
+DECISION = re.compile(r"^## Decision ([a-z]+-\d+)", re.MULTILINE)
 SPEC_CHOICE = re.compile(r"\bspec-\d+\b")
 DECLINED = re.compile(r"\bdeclin(e|ed|es|ing)\b", re.IGNORECASE)
 
@@ -57,7 +57,7 @@ def patch_id(wt, base, rev):
 
 
 def unanswered_choices(job_dir, ticket_dir):
-    go_path = os.path.join(job_dir, "go.md")
+    go_path = os.path.join(job_dir, "approval.md")
     go = read(go_path) if os.path.exists(go_path) else ""
     sources = [os.path.join(job_dir, "spec.md"), os.path.join(ticket_dir, "build.md")]
     sources += sorted(glob.glob(os.path.join(ticket_dir, "round-*", "review-*.md")))
@@ -65,12 +65,12 @@ def unanswered_choices(job_dir, ticket_dir):
     for path in sources:
         if not os.path.exists(path):
             continue
-        found = CHOICE.findall(read(path))
+        found = DECISION.findall(read(path))
         if path.endswith("spec.md"):
             found += [c for c in SPEC_CHOICE.findall(read(path)) if c not in found]
         for choice in found:
             if not re.search(rf"\b{re.escape(choice)}\b[*_`]*\s*:\s*\S", go):
-                reasons.append(f"Choice {choice} ({os.path.basename(path)}) has no `{choice}: <answer>` line in go.md")
+                reasons.append(f"Decision {choice} ({os.path.basename(path)}) has no `{choice}: <answer>` line in approval.md")
     return reasons
 
 

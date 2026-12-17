@@ -12,7 +12,7 @@ Tests verify behavior through public interfaces, not implementation details. Cod
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at the agreed seams**: the `## Seams` in `spec.md`. Never ask the human. A seam that does not work is a Choice `build-N`.
+**Test only at the agreed seams**: the `## Seams` in `spec.md`. Never ask the human. A seam that does not work is a Decision `build-N`.
 
 ## Anti-patterns
 

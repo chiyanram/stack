@@ -1,6 +1,6 @@
 # One-way changes
 
-A **one-way** change is one that a revert does not undo. The design marks each one, the human answers it at Go, and the build does it last and alone.
+A **one-way** change is one that a revert does not undo. The design marks each one, the human answers it at plan approval, and the build does it last and alone.
 
 ## The list
 
@@ -20,8 +20,8 @@ Before a breaking contract change, look for the additive route: add the new fiel
 
 ## In the design
 
-Mark the slice: `ONE-WAY: <what> — <why it cannot be undone>`. Each mark is also a Choice `spec-N` in the spec, with a recommendation. The slice comes last, alone.
+Mark the slice: `ONE-WAY: <what> — <why it cannot be undone>`. Each mark is also a Decision `spec-N` in the spec, with a recommendation. The slice comes last, alone.
 
 ## In the build
 
-A change on the list that the design does not mark is a surprise. Commit the slices that are done, stop, and raise a Choice `build-N` that names the item.
+A change on the list that the design does not mark is a surprise. Commit the slices that are done, stop, and raise a Decision `build-N` that names the item.

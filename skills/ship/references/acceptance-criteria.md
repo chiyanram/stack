@@ -26,7 +26,7 @@ tests is owned by `scenarios.md`.
   word, because a statement cannot become a test name without rewording.
 - Use the glossary's words and those of related specs in AC text, and define a new noun in the spec first, because the
   AC text becomes the test name, so a wrong word reaches the code.
-- Treat an edit to AC text after approval as a spec change: a Choice for the human, because an approval covers only
+- Treat an edit to AC text after approval as a spec change: a Decision for the human, because an approval covers only
   the text it saw. A whitespace or typo edit that keeps the meaning is not one.
 
 ## Good / Bad

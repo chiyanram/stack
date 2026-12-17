@@ -34,12 +34,12 @@ compatibility: (only when needed)              tools: <Claude tool names>
 ## Gotchas   corrections, one line each        ## Read     files, in order
 ## Files     each file no step links + when    ## Do       its method (REFS/<method>.md) + checks
                                                ## Write    the one file it owns
-                                               ## Stop     when it ends or raises a Choice
+                                               ## Stop     when it ends or raises a Decision
 ```
 
 - Skill frontmatter holds only the agentskills.io fields: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`. No host-only fields, no `$ARGUMENTS`.
 - A description starts with "Use": it tells the host when to pick it.
-- A stack pack (`skills/ship/references/stack/*.md`) has a `Load when:` line under its title, a `[lens: …]` tag on every rule, and a line in `index.md`. Its rules keep their `[source: …]`; a rule moves to the rulebook only through the rulebook's pull request flow, after it held up in real jobs.
+- A rule pack (`skills/ship/references/stack/*.md`) has a `Load when:` line under its title, a `[lens: …]` tag on every rule, and a line in `index.md`. Its rules keep their `[source: …]`; a rule moves to the rulebook only through the rulebook's pull request flow, after it held up in real jobs.
 - Move text between sections freely; rewording an agent changes its behaviour.
 - Tag a pack rule `[enforced: tool:check]` only when that check is in the `java-guardrails` skill, proven, and listed in `java-guardrails/references/rule-map.md`. The tools are `spotless`, `checkstyle`, `pmd`, `archunit`, `errorprone`, `nullaway`, `testlayout`, `pitest`, `locking`, `dependency-analysis`, `oasdiff`, `openapi` and `golden`; `packs.py` rejects any other.
 

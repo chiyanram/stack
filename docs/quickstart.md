@@ -30,7 +30,7 @@ see [Install options](install.md).
    the repo and keeps it out of git.
 3. **Answer the interview.** Questions come in numbered rounds, each with a recommendation; "yes" takes it. Ship
    never asks what the code or your machine can answer.
-4. **Approve the plan at Go.** Ship shows the spec, the design and every Choice. Nothing is built before your yes.
+4. **Approve the plan.** Ship shows the spec, the design and every Decision. Nothing is built before your yes.
    Say "stop per slice" here to read each slice before the next one.
 5. **Wait for the build and review.** The builder builds every slice in its own worktree, the checks run, and fresh
    reviewers judge the branch. See [Review rounds](review.md).
@@ -44,7 +44,7 @@ To resume in a new session, run `/ship status` and then the `/ship go <job>` lin
 A job can end early:
 
 - **A question about the code** ends after research with a cited answer.
-- **"design only"** ends at Go with the spec and the design.
+- **"design only"** ends at plan approval with the spec and the design.
 - **A prototype** ends at your pick of its variants.
 
 Ask for more later and the same job goes on from there. An idea too big for one job becomes a map, which settles one

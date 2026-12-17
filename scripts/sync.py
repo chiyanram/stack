@@ -124,7 +124,7 @@ def lint_skill(folder):
 
 
 def lint_packs():
-    """Stack packs: a Load when line, a lens tag on every rule, and each pack listed in index.md."""
+    """Rule packs: a Load when line, a lens tag on every rule, and each pack listed in index.md."""
     folder = os.path.join(SKILLS, "ship", "references", "stack")
     if not os.path.isdir(folder):
         return []

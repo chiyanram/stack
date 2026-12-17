@@ -1,12 +1,12 @@
 # Company standards
 
-A company standard (a wiki page, a guideline, a policy) is kept as rules in `~/.ship/standards/<name>.md`, outside every repo. `scripts/packs.py` reads that folder with the stack packs, so the spec, the builder and each reviewer get the rules that match their files, in the rules file they already read.
+A company standard (a wiki page, a guideline, a policy) is kept as rules in `~/.ship/standards/<name>.md`, outside every repo. `scripts/packs.py` reads that folder with the rule packs, so the spec, the builder and each reviewer get the rules that match their files, in the rules file they already read.
 
 `/ship standard <link>`:
 
 1. Fetch the page in full; a Confluence page with the Atlassian MCP.
 2. Write one rule for each requirement that code or infrastructure in a repo can break: what to do, then `because` and the page's reason when it gives one. Keep the page's own terms and numbers. Leave out the rest of the page.
-3. Lay the file out as a stack pack ([references/stack/index.md](references/stack/index.md), How to apply a rule):
+3. Lay the file out as a rule pack ([references/stack/index.md](references/stack/index.md), How to apply a rule):
 
    ```
    # <page title>

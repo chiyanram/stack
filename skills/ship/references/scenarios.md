@@ -32,4 +32,4 @@ A job that adds only new behaviour writes `## Current behaviour` with "none".
 
 ## Drift
 
-- A Then that the build needs to change is a spec change: raise a Choice `build-N`. Never edit an assertion to fit the code.
+- A Then that the build needs to change is a spec change: raise a Decision `build-N`. Never edit an assertion to fit the code.

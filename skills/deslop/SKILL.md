@@ -73,7 +73,7 @@ line is posted.
 | dead code | an unused member, a vestigial parameter, a commented-out block | the dead-code rule above |
 | deep nesting | three or more levels, a nested ternary | the nesting rule above |
 | style drift | naming, control flow, imports or formatting that fight the file around them | `code`'s java notes, and the repo's own style |
-| test shape | labelled blocks and feature names that fight the spec around them | the test files around it, and Ship's testing stack pack |
+| test shape | labelled blocks and feature names that fight the spec around them | the test files around it, and Ship's testing rule pack |
 
 ### Fix or report
 

@@ -1,4 +1,4 @@
-# Stack packs
+# Rule packs
 
 Shared rules for one technology area each. Facts about one repo belong in its profile; the profile's `## Overrides (human)` wins over every pack.
 

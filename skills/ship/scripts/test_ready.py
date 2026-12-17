@@ -24,8 +24,8 @@ class ReadyTest(unittest.TestCase):
         self.commit_file("a.txt", "base\n")
         self.git("tag", "base")
         self.reviewed = self.commit_file("a.txt", "base\nchange\n")
-        self.write(self.job, "spec.md", "# Spec\n\n## Choice spec-1\n\nRetry limit\n")
-        self.write(self.job, "go.md", "- spec-1: a (retry limit 3)\n")
+        self.write(self.job, "spec.md", "# Spec\n\n## Decision spec-1\n\nRetry limit\n")
+        self.write(self.job, "approval.md", "- spec-1: a (retry limit 3)\n")
         self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n")
         self.write(self.ticket, "checks-1.md", "RESULT: GREEN\n")
         self.review("code", "PASS", self.reviewed)
@@ -66,12 +66,12 @@ class ReadyTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.ticket, "decision.md")))
 
     def test_should_escalate_when_a_choice_has_no_answer(self):
-        self.write(self.ticket, "build.md", "## Slice 1\n\n## Choice build-1\n\nTurn on Rosetta?\n")
+        self.write(self.ticket, "build.md", "## Slice 1\n\n## Decision build-1\n\nTurn on Rosetta?\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice build-1 (build.md) has no `build-1: <answer>` line in go.md", out)
+        self.assertIn("Decision build-1 (build.md) has no `build-1: <answer>` line in approval.md", out)
 
     def test_should_escalate_when_a_review_is_not_pass(self):
         self.review("security", "CHANGES", self.reviewed)
@@ -132,8 +132,8 @@ class ReadyTest(unittest.TestCase):
         self.assertIn("ready: git rev-parse", err)
 
     def test_should_be_ready_with_no_go_file_when_nothing_was_asked(self):
-        os.remove(os.path.join(self.job, "go.md"))
-        self.write(self.job, "spec.md", "# Spec\n\n## Choices\n\nNone.\n")
+        os.remove(os.path.join(self.job, "approval.md"))
+        self.write(self.job, "spec.md", "# Spec\n\n## Decisions\n\nNone.\n")
 
         code, out, _ = self.run_ready()
 
@@ -141,29 +141,29 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(out, "READY\n")
 
     def test_should_escalate_with_no_go_file_when_a_choice_is_open(self):
-        os.remove(os.path.join(self.job, "go.md"))
+        os.remove(os.path.join(self.job, "approval.md"))
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-1 (spec.md) has no `spec-1: <answer>` line in go.md", out)
+        self.assertIn("Decision spec-1 (spec.md) has no `spec-1: <answer>` line in approval.md", out)
 
     def test_should_escalate_when_a_spec_choice_written_as_a_list_item_has_no_answer(self):
-        self.write(self.job, "spec.md", "# Spec\n\n## Choices\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
+        self.write(self.job, "spec.md", "# Spec\n\n## Decisions\n\n- spec-1 Retry limit: a) 3 b) 5\n- spec-2 Queue name: a) dlq\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-2 (spec.md) has no `spec-2: <answer>` line in go.md", out)
+        self.assertIn("Decision spec-2 (spec.md) has no `spec-2: <answer>` line in approval.md", out)
         self.assertNotIn("spec-1", out)
 
     def test_should_escalate_when_a_choice_is_named_in_go_but_not_answered(self):
-        self.write(self.job, "go.md", "Open: spec-1, the retry limit.\n")
+        self.write(self.job, "approval.md", "Open: spec-1, the retry limit.\n")
 
         code, out, _ = self.run_ready()
 
         self.assertEqual(code, 1)
-        self.assertIn("Choice spec-1", out)
+        self.assertIn("Decision spec-1", out)
 
     def test_should_escalate_when_a_finding_was_declined_in_a_ci_round(self):
         self.write(self.ticket, "build.md", "## Slice 1\n\nDone.\n\n## CI round 1\n\n- the flaky test: declining, it is not ours\n")

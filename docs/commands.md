@@ -19,12 +19,12 @@ A stop is a question Ship asks in the chat; you never have to type a command to 
 | Stop | Ship is waiting for |
 |---|---|
 | `awaiting-answers` | your interview answers |
-| `awaiting-go` | your Go: the plan and each Choice |
+| `awaiting-approval` | your plan approval: the plan and each Decision |
 | `awaiting-slice` | your yes to build the next slice (only after "stop per slice") |
 | `awaiting-push` | your yes to push a ticket and open its PR |
-| `needs-human` | a Choice, a red check twice in a row, or a ticket still failing review at the round limit |
+| `needs-human` | a Decision, a red check twice in a row, or a ticket still failing review at the round limit |
 
-One-way Choices, the build start and the push of a high-risk ticket are always asked alone; "yes all" never covers
+One-way Decisions, the build start and the push of a high-risk ticket are always asked alone; "yes all" never covers
 them. Low-risk tickets share one push question. See [Review rounds](review.md#push-by-risk).
 
 ## Files you can edit

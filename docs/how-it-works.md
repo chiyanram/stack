@@ -5,7 +5,7 @@ fresh subagent, and stops for you at every decision.
 
 ## The loop
 
-![The Ship loop: request, sort, research, interview, spec and design, spec gate, Go, then build, checks, review, push, CI and ready check, merge, retro](diagrams/loop.svg)
+![The Ship loop: request, sort, research, interview, spec and design, design review, plan approval, then build, checks, review, push, CI and ready check, merge, retro](diagrams/loop.svg)
 
 Yellow steps wait for you. Everything else runs without asking: Ship builds every slice, runs the checks and the
 reviews, watches CI and makes the ready check. A red check, a review with CHANGES, or red CI goes back to the builder.
@@ -16,8 +16,8 @@ reviews, watches CI and makes the ready check. A red check, a review with CHANGE
 | Research | researcher | Answers questions about how the code works today, without knowing the wanted change. |
 | Interview | lead agent and you | Asks only what the code cannot answer, with a recommendation for each question. |
 | Spec and design | lead agent | Writes the acceptance criteria, the slices and the program design. |
-| Spec gate | designers, spec reviewer | Only for a contested design: two designers design blind, and a fresh reviewer attacks the result. |
-| Go | you | You approve the plan and answer each Choice. Nothing is built before this. |
+| Design review | designers, design reviewer | Only for a contested design: two designers design blind, and a fresh reviewer attacks the result. |
+| Plan approval | you | You approve the plan and answer each Decision. Nothing is built before this. |
 | Build | builder | Builds each slice tests first, one commit per slice, in the ticket's own worktree. |
 | Checks | lead agent | Runs the repo's lint and full gate. |
 | Review | reviewers | One fresh reviewer per lens. See [Review rounds](review.md). |
@@ -26,7 +26,7 @@ reviews, watches CI and makes the ready check. A red check, a review with CHANGE
 | Merge | you | You merge on the forge. Ship never merges and stops watching the PR after the ready check. |
 | Retro | lead agent | Records the job's outcomes and suggests changes, each with evidence. |
 
-The short path skips research and the interview, and skips Go when there is nothing to ask. Ship offers it only when
+The short path skips research and the interview, and skips plan approval when there is nothing to ask. Ship offers it only when
 `sort.py` allows it, and you accept it.
 
 ## The lead agent and its subagents
@@ -39,7 +39,7 @@ not know:
 
 - The **researcher** does not know the wanted change.
 - The **designers** do not see each other's options.
-- The **spec reviewer** and the **reviewers** do not take the author's word; they read the code.
+- The **design reviewer** and the **reviewers** do not take the author's word; they read the code.
 
 Every file has one writer. A subagent writes only its own file; the builder also changes code in its worktree.
 
@@ -76,7 +76,7 @@ Before an agent runs, `packs.py` picks the rules it needs into one small rules f
 | each rule's `[applies: …]` × the profile's `stack:` line | which versions hold |
 | each rule's `[enforced: …]` × the profile's `guardrails:` line | rules the build already enforces are left out |
 
-Stack packs live in `skills/ship/references/stack/`. Company standards saved with `/ship standard` are picked the
+Rule packs live in `skills/ship/references/stack/`. Company standards saved with `/ship standard` are picked the
 same way.
 
 ## Where trust comes from
@@ -86,8 +86,8 @@ From strongest to weakest. A rule moves up this list whenever it can.
 1. **Code:** an API or structure that makes the mistake impossible.
 2. **Static analysis:** the [Java guardrails](java-guardrails.md) and the repo's own checks.
 3. **Verification:** tests that fail on the base branch first, the full gate, CI.
-4. **Prose:** stack packs and method references, picked per change.
-5. **You:** Go, each push and the merge.
+4. **Prose:** rule packs and method references, picked per change.
+5. **You:** plan approval, each push and the merge.
 
 ## How Ship improves
 

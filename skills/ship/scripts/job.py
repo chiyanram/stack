@@ -17,13 +17,13 @@
           interview   research.md, unless path.end is "map"
           spec        interview.md with `## Intent` and `## Path`, unless path.from is "spec", or path.short
                       and sort.py prints `short: allowed` for the job's `repos`
-          gate        spec-lint.py passes; no gate.md yet
-          go          spec-lint.py passes; with designs/option-*.md, a gate.md that starts `VERDICT:`
-          tickets     as go, and go.md names every `spec-N` of the spec; only a short job with
-                      no `spec-N` and no ONE-WAY mark needs no go.md
+          design-review spec-lint.py passes; no design-review.md yet
+          approval    spec-lint.py passes; with designs/option-*.md, a design-review.md that starts `VERDICT:`
+          tickets     as approval, and approval.md names every `spec-N` of the spec; only a short job with
+                      no `spec-N` and no ONE-WAY mark needs no approval.md
           done        every ticket is merged, or passed in a repo with no remote; retro.md. A job with
                       path.end and no ticket stops earlier, with no retro: `research` needs research.md; `prototype` needs interview.md;
-                      `design` needs what go needs, and go.md's answer to every `spec-N`; `map` needs a
+                      `design` needs what approval needs, and approval.md's answer to every `spec-N`; `map` needs a
                       map.md with nothing under `## Open` and `## Not yet clear` and a line under `## Route`
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
@@ -49,11 +49,11 @@ job-files.md lists the kinds. Every write sets "updated".
 import glob, json, os, re, subprocess, sys, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-JOB_STAGES = ("queued", "research", "interview", "spec", "gate", "go", "tickets", "done", "stopped", "needs-human")
+JOB_STAGES = ("queued", "research", "interview", "spec", "design-review", "approval", "tickets", "done", "stopped", "needs-human")
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENDS = ("research", "design", "prototype", "map")
-STOPS = ("awaiting-answers", "awaiting-go", "awaiting-slice", "awaiting-push", "needs-human")
+STOPS = ("awaiting-answers", "awaiting-approval", "awaiting-slice", "awaiting-push", "needs-human")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():
@@ -134,23 +134,23 @@ def lint(job_dir):
 def gate_ran(job_dir):
     if not glob.glob(os.path.join(job_dir, "designs", "option-*.md")):
         return []
-    if first_line(os.path.join(job_dir, "gate.md")).startswith("VERDICT:"):
+    if first_line(os.path.join(job_dir, "design-review.md")).startswith("VERDICT:"):
         return []
-    return ["the design was designed twice and gate.md has no VERDICT line. Run the gate"]
+    return ["the design was designed twice and design-review.md has no VERDICT line. Run the design review"]
 
 def choices_answered(job_dir):
-    spec, go = text(os.path.join(job_dir, "spec.md")), text(os.path.join(job_dir, "go.md"))
+    spec, go = text(os.path.join(job_dir, "spec.md")), text(os.path.join(job_dir, "approval.md"))
     choices = sorted(set(re.findall(r"\bspec-\d+\b", spec)), key=lambda c: int(c.split("-")[1]))
-    return [f"{c} has no `{c}: <answer>` line in go.md. Ask it and record the answer"
+    return [f"{c} has no `{c}: <answer>` line in approval.md. Ask it and record the answer"
             for c in choices if not re.search(rf"\b{c}\b[*_`]*\s*:\s*\S", go)]
 
 def go_answered(job_dir, job):
     spec = text(os.path.join(job_dir, "spec.md"))
-    if not os.path.exists(os.path.join(job_dir, "go.md")):
+    if not os.path.exists(os.path.join(job_dir, "approval.md")):
         one_way = ONE_WAY.search(spec + text(os.path.join(job_dir, "design.md")))
         if job.get("path", {}).get("short") and not re.search(r"\bspec-\d+\b", spec) and not one_way:
             return []
-        return ["go.md is missing. Ask the Go questions and record each answer in it"]
+        return ["approval.md is missing. Ask the approval questions and record each answer in it"]
     return choices_answered(job_dir)
 
 def short_allowed(job_dir, job):
@@ -207,9 +207,9 @@ def job_problems(job_dir, job, stage):
         notes = text(os.path.join(job_dir, "interview.md"))
         return [f"interview.md has no `{h}` section. Finish the interview" for h in ("## Intent", "## Path")
                 if not re.search(rf"^{h}\b", notes, re.MULTILINE)]
-    if stage == "gate":
-        return lint(job_dir) + (["gate.md exists: the gate runs once per job. Go to Go"] if has("gate.md") else [])
-    if stage == "go":
+    if stage == "design-review":
+        return lint(job_dir) + (["design-review.md exists: the design review runs once per job. Go to plan approval"] if has("design-review.md") else [])
+    if stage == "approval":
         return lint(job_dir) + gate_ran(job_dir)
     if stage == "tickets":
         return lint(job_dir) + gate_ran(job_dir) + go_answered(job_dir, job)

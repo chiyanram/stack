@@ -37,7 +37,7 @@ Reviewers report fewer, more useful findings:
 - **Proof.** Each finding says how it was proved: `ran`, `read` or `inferred`. A finding proved only by inference is
   a Note, which never blocks.
 
-A finding only you can settle, such as scope or an accepted risk, becomes a Choice and stops the job for you.
+A finding only you can settle, such as scope or an accepted risk, becomes a Decision and stops the job for you.
 
 ## Later rounds
 
@@ -48,7 +48,7 @@ In the next round each reviewer:
 
 - reviews only the changes since the `Reviewed:` commit of its last round,
 - checks that each item tagged with its lens is fixed; one still open is CHANGES,
-- never raises a closed finding again: one fixed, written as a Note, settled at Go, or about code the new changes do
+- never raises a closed finding again: one fixed, written as a Note, settled at plan approval, or about code the new changes do
   not touch.
 
 The `run` lens still runs every step. The default round limit is 2. A ticket that still has CHANGES at the limit stops
@@ -58,7 +58,7 @@ for you; `/ship rework` gives it two more rounds.
 
 Before a push, Ship sorts each ticket's risk:
 
-- **Low:** the final diff is tiny, the change is two-way (a revert undoes it), and no Choice came up in the build or
+- **Low:** the final diff is tiny, the change is two-way (a revert undoes it), and no Decision came up in the build or
   the reviews. Low-risk tickets share one push question.
 - **High:** everything else. Each high-risk push, and every force push, is asked alone.
 
@@ -66,7 +66,7 @@ The PR body states the risk and the reason under **Merge Danger**.
 
 ## The ready check
 
-After CI is green, `ready.py` returns **READY** or **ESCALATE**. It escalates when a Choice has no answer, the last
+After CI is green, `ready.py` returns **READY** or **ESCALATE**. It escalates when a Decision has no answer, the last
 review is missing or not PASS, the patch changed after review, the last checks are not green, or a finding was
 declined. Ship then hands the PR to you and stops watching it; Claude Code's auto-fix can handle later CI failures,
 conflicts and small review comments.
