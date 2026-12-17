@@ -12,7 +12,8 @@ import unittest
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(KIT, "install.sh")
-INSTALLED = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".github/agents/")
+INSTALLED = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".github/agents/", ".claude/rules/",
+             ".github/instructions/")
 
 
 def git(cwd, *args):
@@ -132,6 +133,17 @@ class InstallTest(unittest.TestCase):
         allow = json.loads(read(settings))["permissions"]["allow"]
         self.assertEqual(allow[0], "Bash(make test)")
         self.assertEqual([r for r in allow if "push" in r or "commit" in r], [], "a safe rule allows push or commit")
+
+    def test_path_rules_install_for_each_host_and_keep_a_rule_ship_did_not_write(self):
+        self.write(self.repo, ".claude/rules/java-tests.md", "my own test rules\n")
+        out = self.install("--project", self.repo)
+        self.assertEqual(read(os.path.join(self.repo, ".claude/rules/java-tests.md")), "my own test rules\n")
+        self.assertIn("was not written by Ship", out)
+        copilot = read(os.path.join(self.repo, ".github/instructions/java-tests.instructions.md"))
+        self.assertTrue(copilot.startswith('---\napplyTo: "**/src/test/**/*.java'), copilot)
+        self.install("--user")
+        claude = read(os.path.join(self.home, ".claude/rules/java-tests.md"))
+        self.assertTrue(claude.startswith('---\npaths: "**/src/test/**/*.java'), claude)
 
 
 if __name__ == "__main__":

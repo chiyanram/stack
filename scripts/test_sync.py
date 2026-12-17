@@ -212,6 +212,19 @@ class AgentLintTest(unittest.TestCase):
         self.assertEqual(self.lint('"Use for one lens: code. Writes x.md."'), [])
 
 
+class PathRuleLintTest(unittest.TestCase):
+    def test_a_rule_needs_only_paths_and_a_title(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "java-tests.md")
+        cases = [('---\npaths: "**/*.java"\n---\n# Java\n', 0), ('---\napplyTo: "**/*.java"\n---\n# Java\n', 1),
+                 ('---\npaths: "**/*.java"\n---\nno title\n', 1)]
+        for text, count in cases:
+            with open(path, "w") as f:
+                f.write(text)
+            self.assertEqual(len(sync.lint_path_rule(path)), count, text)
+
+
 class ReviewGuideTest(unittest.TestCase):
     def setUp(self):
         warnings.simplefilter("ignore", ResourceWarning)

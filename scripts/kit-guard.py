@@ -21,7 +21,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = sys.executable or "python3"
 # Written by scripts/sync.py. A skill path through a host's link resolves to skills/<name>/ and stays allowed.
-GENERATED = [".claude/agents", ".github/agents", ".claude/skills", ".agents/skills"]
+GENERATED = [".claude/agents", ".github/agents", ".claude/skills", ".agents/skills", ".claude/rules", ".github/instructions"]
 SHIP_SCRIPTS = "skills/ship/scripts/"
 STACK_PACKS = "skills/ship/rules/"
 CATALOG = re.compile(r"^skills/java-guardrails/assets/.+/libs\.versions\.toml\.fragment$")

@@ -2,8 +2,10 @@
 # Install Ship for Claude Code and GitHub Copilot, for you (all repos, the default) or into a project (committed with it).
 #   install.sh                      ask: user (the default) or project (the git repo you are in)
 #   install.sh --project <dir>      into the git repo at <dir>: .agents/skills, .claude/skills (links),
-#                                   .claude/agents, .github/agents. You review and commit the new files.
-#   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills
+#                                   .claude/agents, .github/agents, .claude/rules, .github/instructions.
+#                                   You review and commit the new files.
+#   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills,
+#                                   and the path rules in ~/.claude/rules (Copilot gets them per project only)
 #   install.sh --add-safe-rules     also let Ship read its worktrees and run its own scripts without asking (Claude Code)
 #   install.sh --clean <dir>        also remove an older install that lived inside <dir> (its job files stay)
 # Installs every skill in skills/. Never overwrites a skill or agent it did not write.
@@ -57,6 +59,8 @@ if [ "$MODE" = project ]; then
   LINK_PREFIX="../../.agents/skills/"
   CLAUDE_AGENTS="$PROJECT/.claude/agents"
   COPILOT_AGENTS="$PROJECT/.github/agents"
+  CLAUDE_RULES="$PROJECT/.claude/rules"
+  COPILOT_RULES="$PROJECT/.github/instructions"
 else
   SKILL_HOME="$HOME/.agents/skills"
   LINK_HOSTS="$HOME/.claude/skills
@@ -64,6 +68,8 @@ $HOME/.copilot/skills"
   LINK_PREFIX="$HOME/.agents/skills/"
   CLAUDE_AGENTS="$HOME/.claude/agents"
   COPILOT_AGENTS="$HOME/.copilot/agents"
+  CLAUDE_RULES="$HOME/.claude/rules"
+  COPILOT_RULES=""
 fi
 
 # LINK_HOSTS holds one path per line: split words on newlines only, so a path with a space stays whole.
@@ -136,12 +142,27 @@ for dest in "$SKILL_HOME"/*/; do
 done
 for f in "$KIT"/.claude/agents/*.md; do put_agent "$f" "$CLAUDE_AGENTS/$(basename "$f")"; done
 for f in "$KIT"/.github/agents/*.agent.md; do put_agent "$f" "$COPILOT_AGENTS/$(basename "$f")"; done
+# Path rules load only when the agent touches a matching file (Claude Code paths:, Copilot applyTo:).
+mkdir -p "$CLAUDE_RULES"
+for f in "$KIT"/.claude/rules/*.md; do [ -e "$f" ] && put_agent "$f" "$CLAUDE_RULES/$(basename "$f")"; done
+if [ -n "$COPILOT_RULES" ]; then
+  mkdir -p "$COPILOT_RULES"
+  for f in "$KIT"/.github/instructions/*.instructions.md; do [ -e "$f" ] && put_agent "$f" "$COPILOT_RULES/$(basename "$f")"; done
+fi
 # Remove agents an earlier kit installed that this kit no longer has.
 for f in "$CLAUDE_AGENTS"/*.md "$COPILOT_AGENTS"/*.agent.md; do
   [ -e "$f" ] && grep -qsE "$BANNER" "$f" || continue
   case $f in
     "$CLAUDE_AGENTS"/*) [ -e "$KIT/.claude/agents/$(basename "$f")" ] || { rm "$f"; echo "removed old agent $f"; } ;;
     *) [ -e "$KIT/.github/agents/$(basename "$f")" ] || { rm "$f"; echo "removed old agent $f"; } ;;
+  esac
+done
+# Remove path rules an earlier kit installed that this kit no longer has.
+for f in "$CLAUDE_RULES"/*.md ${COPILOT_RULES:+"$COPILOT_RULES"/*.instructions.md}; do
+  [ -e "$f" ] && grep -qsE "$BANNER" "$f" || continue
+  case $f in
+    "$CLAUDE_RULES"/*) [ -e "$KIT/.claude/rules/$(basename "$f")" ] || { rm "$f"; echo "removed old rule $f"; } ;;
+    *) [ -e "$KIT/.github/instructions/$(basename "$f")" ] || { rm "$f"; echo "removed old rule $f"; } ;;
   esac
 done
 
@@ -185,10 +206,10 @@ if [ -n "$CLEAN" ]; then
 fi
 
 if [ "$MODE" = project ]; then
-  echo "installed skills:$SKILLS and the agents into $PROJECT (.agents/skills, .claude/skills, .claude/agents, .github/agents)"
+  echo "installed skills:$SKILLS, the agents and the path rules into $PROJECT (.agents/skills, .claude/skills, .claude/agents, .github/agents, .claude/rules, .github/instructions)"
   echo "Review them with git -C $PROJECT status, then commit them with the project. Nothing was committed."
 else
-  echo "installed skills:$SKILLS (in ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills), and the agents"
+  echo "installed skills:$SKILLS (in ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills), the agents, and the path rules (~/.claude/rules)"
 fi
 if [ "$SAFE_RULES" = yes ]; then
   echo "Claude Code: Ship reads its worktrees and runs its scripts without asking (~/.claude/settings.json). Push still asks."

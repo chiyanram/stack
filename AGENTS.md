@@ -13,11 +13,12 @@ The hooks in `.claude/settings.json` (`scripts/kit-guard.py`) and `.github/workf
 
 ## Edit the sources
 
-Edit `skills/<name>/` and `workers/<name>.md`, then run `sync.py`. `.claude/`, `.agents/` and `.github/agents/` are generated.
+Edit `skills/<name>/`, `workers/<name>.md` and `path-rules/<name>.md`, then run `sync.py`. `.claude/`, `.agents/`, `.github/agents/` and `.github/instructions/` are generated.
 
 - A change to `skills/java-guardrails/` is proven in a repo: a planted violation fails with its message, and the clean repo passes the full gate.
 - When you adapt more of another author's work, keep their licence text in `skills/ship/THIRD_PARTY_NOTICES.md`.
 - A wording change to a skill or agent is a behaviour change: test it like code.
+- A rule that applies only to some files (a language, test sources) goes in `path-rules/`, once, not in a skill or a pack.
 
 ## Rules
 

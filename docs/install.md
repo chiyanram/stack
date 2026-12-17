@@ -23,8 +23,10 @@ Run the installer again after you pull a new kit, between jobs, not during one.
 | Copilot skill links | `.copilot/skills/<name>` | none needed |
 | Claude Code subagents | `.claude/agents/*.md` | `.claude/agents/*.md` |
 | Copilot subagents | `.copilot/agents/*.agent.md` | `.github/agents/*.agent.md` |
+| Claude Code path rules | `.claude/rules/*.md` | `.claude/rules/*.md` |
+| Copilot path rules | none | `.github/instructions/*.instructions.md` |
 
-The installer never overwrites a skill or agent file it did not write, never touches your code or job files, and
+The installer never overwrites a skill, agent or rule file it did not write, never touches your code or job files, and
 never commits or pushes. After a project install, review the new files with `git status` and commit them yourself.
 
 ## Move from the old name
