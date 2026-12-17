@@ -55,6 +55,16 @@ AGENT_SECTIONS = ["Inputs", "Read", "Do", "Write", "Stop"]
 SKILL_FIELDS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility",
                 "disable-model-invocation"}
 SKILL_SECTIONS = ["Gotchas", "Files"]
+AGENT_MODELS = {"opus", "sonnet"}
+# Agent and skill text names no host tool: files carry every hand-off, on every host.
+HOST_ONLY = [re.compile(r"\bSendMessage\b"), re.compile(r"\bin one message\b", re.I)]
+# README.md and docs/ hold only what stays true from job to job.
+JOB_FACTS = [
+    (re.compile(r"\b20\d\d-\d\d-\d\d\b"), "a date"),
+    (re.compile(r"(?<![\w.])v?\d+\.\d+\.\d+(?!\w|\.\d)"), "a version"),
+    (re.compile(r"(?<![\w&])#\d+\b|/pull/\d+"), "a pull request number"),
+    (re.compile(r"\bjobs/\d{3}-[a-z]|(?<![\w-])\d{3}-[a-z]+-[a-z]+(?:-[a-z]+)*\b"), "a job id"),
+]
 
 
 def frontmatter(path):
@@ -80,6 +90,11 @@ def h2(body):
     return [line[3:].strip() for line in body.splitlines() if line.startswith("## ")]
 
 
+def placeholder(path):
+    """A file's name with its placeholder spelled one way: review-<lens>.md, review-LENS.md -> review-*.md."""
+    return re.sub(r"<[^>]+>|(?<=-)[A-Z]+(?=\.)", "*", os.path.basename(path))
+
+
 def lint_agent(path):
     """House structure for a subagent. Returns a list of problems."""
     meta, body = frontmatter(path)
@@ -90,6 +105,14 @@ def lint_agent(path):
         errors.append(f"name {meta.get('name')!r} must match the file name")
     if not meta.get("description", "").startswith("Use "):
         errors.append("description must start with 'Use ' (when to pick this agent)")
+    owned = re.search(r"\bWrites ([\w./<>-]+?)\.?(?:\s|$)", meta.get("description", ""))
+    write = body.split("\n## Write", 1)[1].split("\n## ", 1)[0] if "\n## Write" in body else ""
+    if not owned:
+        errors.append("description must say 'Writes <file>.': the one file this agent owns")
+    elif placeholder(owned[1]) not in {placeholder(f) for f in re.findall(r"[\w./<>-]+\.md", write)}:
+        errors.append(f"description says it writes {owned[1]}, but ## Write does not name it")
+    if meta.get("model") not in AGENT_MODELS:
+        errors.append(f"model must be one of {', '.join(sorted(AGENT_MODELS))}")
     unknown = [t.strip() for t in meta.get("tools", "").split(",") if t.strip() not in COPILOT_TOOLS]
     if unknown:
         errors.append(f"add a Copilot alias for {', '.join(unknown)} in COPILOT_TOOLS")
@@ -209,8 +232,110 @@ def lint_orphans():
     return errors
 
 
+def text_files(root=None):
+    """The agent-facing Markdown the kit owns: skills, workers, docs, README.md and AGENTS.md. Licence notices excluded."""
+    root = root or ROOT
+    paths = [os.path.join(root, f) for f in ("AGENTS.md", "README.md") if os.path.isfile(os.path.join(root, f))]
+    for top in ("skills", "workers", "docs"):
+        for folder, dirs, files in os.walk(os.path.join(root, top)):
+            dirs.sort()
+            paths += [os.path.join(folder, f) for f in sorted(files) if f.endswith(".md") and f != "THIRD_PARTY_NOTICES.md"]
+    return paths
+
+
+def outside_fences(text):
+    """(line number, line) for each line outside ``` code fences."""
+    fenced = False
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            yield n, line
+
+
+def lint_links(root=None):
+    """Every relative Markdown link in the kit's text points at a file or folder that exists."""
+    root = root or ROOT
+    errors = []
+    for path in text_files(root):
+        for n, line in outside_fences(open(path).read()):
+            for target in re.findall(r"\]\(([^)\s]+)\)", line):
+                if re.match(r"[a-z][a-z0-9+.-]*:|#", target) or re.search(r"[<>]|[A-Z_]{4,}/", target):
+                    continue  # a URL, an anchor, or a placeholder path such as JOB_DIR/spec.md
+                if not os.path.exists(os.path.join(os.path.dirname(path), target.split("#")[0])):
+                    errors.append(f"{os.path.relpath(path, root)}:{n}: link to {target}, which does not exist")
+    return errors
+
+
+def lint_host_tools(root=None):
+    """Skill and agent text names no host tool, so it reads the same on every host."""
+    root = root or ROOT
+    errors = []
+    for path in text_files(root):
+        rel = os.path.relpath(path, root)
+        if not rel.startswith(("skills/", "workers/")):
+            continue
+        for n, line in enumerate(open(path).read().splitlines(), 1):
+            for pattern in HOST_ONLY:
+                if pattern.search(line):
+                    errors.append(f"{rel}:{n}: names a host tool ({pattern.pattern}); hand off through a file instead")
+    return errors
+
+
+def lint_job_facts(root=None):
+    """README.md and docs/ hold no date, version, pull request number or job id: they go stale after one job."""
+    root = root or ROOT
+    errors = []
+    for path in text_files(root):
+        rel = os.path.relpath(path, root)
+        if rel != "README.md" and not rel.startswith("docs/"):
+            continue
+        for n, line in outside_fences(open(path).read()):
+            for pattern, what in JOB_FACTS:
+                if pattern.search(line):
+                    errors.append(f"{rel}:{n}: holds {what} ({pattern.search(line)[0]}); docs say only what stays true")
+    return errors
+
+
+def lint_diagrams(root=None):
+    """Each docs diagram keeps its Excalidraw source next to the exported SVG."""
+    folder = os.path.join(root or ROOT, "docs", "diagrams")
+    if not os.path.isdir(folder):
+        return []
+    names = os.listdir(folder)
+    errors = []
+    for f in sorted(names):
+        stem, ext = os.path.splitext(f)
+        other = {".svg": ".excalidraw", ".excalidraw": ".svg"}.get(ext)
+        if other and stem + other not in names:
+            errors.append(f"docs/diagrams/{f}: needs docs/diagrams/{stem}{other} next to it")
+    return errors
+
+
+def lint_enforced_tags(root=None):
+    """A pack rule's [enforced: tool:check] names a check listed in java-guardrails/references/rule-map.md."""
+    root = root or ROOT
+    folder = os.path.join(root, "skills", "ship", "references", "stack")
+    rule_map = os.path.join(root, "skills", "java-guardrails", "references", "rule-map.md")
+    if not (os.path.isdir(folder) and os.path.isfile(rule_map)):
+        return []
+    listed = open(rule_map).read().lower()
+    errors = []
+    for f in sorted(os.listdir(folder)):
+        if not f.endswith(".md") or f == "index.md":
+            continue
+        for n, line in enumerate(open(os.path.join(folder, f)).read().splitlines(), 1):
+            for tool, checks in re.findall(r"\[enforced: ([a-z-]+):([^\]]+)\]", line):
+                for check in (c.strip() for c in checks.split(",")):
+                    if check.lower() not in listed:
+                        errors.append(f"skills/ship/references/stack/{f}:{n}: [enforced: {tool}:{check}] is not in "
+                                      "java-guardrails/references/rule-map.md; prove the check there first, or drop the tag")
+    return errors
+
+
 def lint():
     errors = lint_packs() + lint_refs() + lint_orphans()
+    errors += lint_links() + lint_host_tools() + lint_job_facts() + lint_diagrams() + lint_enforced_tags()
     for f in sorted(os.listdir(AGENTS)):
         if f.endswith(".md"):
             errors += lint_agent(os.path.join(AGENTS, f))
