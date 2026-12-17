@@ -9,9 +9,10 @@ Code earns its place when the next change is easy and a test can reach every dec
 
 ## Before you change code
 
-1. Read the code around the change and the project's own rules. A project rule wins. Where it and a rule here
-   disagree, follow the project rule and raise the disagreement as an open question, because two rules that disagree
-   are followed by chance.
+1. Read the code around the change and the project's own rules. A project rule wins, and so does a rule in the
+   stack rules file Ship gave you (a language's rule pack) on the same point: complexity, interfaces, comments. Where
+   a project rule and a rule here disagree, follow the project rule and raise the disagreement as an open question
+   (a Decision in a Ship job), because two rules that disagree are followed by chance.
 2. Look for a change that deletes a branch, mode or layer instead of adding one. A moved branch is two copies of one
    rule, and copies diverge.
 3. Add nothing for a case no current caller has: no parameter, config key, hook or pattern, because every later change
@@ -34,7 +35,7 @@ Code earns its place when the next change is easy and a test can reach every dec
   deleting each pass-through method, single-caller wrapper or one-implementation adapter inside a module; if no
   complexity comes back in its callers, remove it, because it adds a layer to trace and hides nothing.
 - When callers read two or more fields of a record to decide something, move that logic onto the record.
-- Keep each method under the project's complexity gate, or cyclomatic 10 if none is set. A method with more than 7
+- Keep each method under the project's complexity gate, or the stack rules' limit, or cyclomatic 10 if neither is set. A method with more than 7
   parameters, or a change that takes a file past 1000 lines, is a finding unless a structural reason is stated.
 
 Example of a needless interface: [examples.md](examples.md#an-interface-with-one-implementation).

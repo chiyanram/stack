@@ -12,6 +12,8 @@ general practice (parameterized input, no secrets in code, TLS) is assumed.
 
 ## Ask first (a Decision for the human)
 
+An item the spec's Decisions or `approval.md` already settled is not asked again: check that the diff does it as decided.
+
 - A new authentication flow, or a change to auth logic
 - A route made anonymous
 - A new category of stored or published sensitive data (personal data, payment data)
@@ -42,6 +44,7 @@ general practice (parameterized input, no secrets in code, TLS) is assumed.
 
 ## Red flags
 
+- A feature with no test for its abuse case (Process, step 3)
 - A route with authentication but no per-resource authorization
 - A not-owned resource that answers 403
 - A connection string or shared key where the managed identity would work
