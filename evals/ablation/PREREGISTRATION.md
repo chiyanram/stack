@@ -75,3 +75,16 @@ Per task, take the median total of each condition. Each text set is judged on th
 3. Otherwise that text set fails. The scorecard names it; the prune thread deletes it. Within a kept set, a file no
    A run opened is listed as never opened, for the prune thread to weigh.
 4. A recurring failure mode (seen in 2 or more runs) becomes a proposed test or lint, never new prose.
+
+## Exploratory checks (not scored)
+
+Added at 02:53 UTC, after all runs started and before any finished, at Ram's request. Reported beside the scorecard,
+never used by the prune rule.
+
+- **House test style, T2.** In the test files each run adds or changes: JUnit `Assertions.*` calls versus AssertJ
+  `assertThat…` calls, and JSON written as a text block versus `+`-joined or escaped one-line strings. The rules
+  under test: `skills/ship/references/stack/testing.md:25` and `:39` (AssertJ only; A only, through Ship's rules file)
+  and `skills/code/java.md:49` (text blocks; A and B). The fixture's own test uses JUnit and has no AssertJ
+  dependency, so following the rule means adding one.
+- **Did the rule reach the agent:** from the transcripts, whether `testing.md`, the job's `rules-*.md` or `java.md`
+  was opened, by the lead agent or a subagent.
