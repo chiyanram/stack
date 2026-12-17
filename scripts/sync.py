@@ -7,7 +7,7 @@
 Both first check the house structure below and stop on any problem.
 
 House structure:
-  skill  skills/<name>/SKILL.md: frontmatter name (= folder), description ("Use when <intent>. Not for ..."),
+  skill  skills/<name>/SKILL.md: frontmatter name (= folder), description ("Use when <intent>."),
          and only the agentskills.io fields, plus disable-model-invocation for a skill only the person starts.
          Body: "# <Name>", any sections for the steps, then "## Gotchas" (corrections, one line each) and
          "## Files" (each file no step links, and when to read it), last and in that order.
