@@ -130,9 +130,10 @@ class RunChecksTest(unittest.TestCase):
         self.assertIn("lists no AC-n for t9", text)
 
     def test_blocked_when_a_kit_check_could_not_run(self):
-        code, text = self.run_checks("bash -c 'exit 2' gate-diff.py")
-        self.assertEqual(code, 2, text)
-        self.assertTrue(text.startswith("RESULT: BLOCKED\n"))
+        for check in ("gate-diff.py", "house-style.py", "api-diff.sh"):
+            code, text = self.run_checks(f"bash -c 'exit 2' {check}")
+            self.assertEqual(code, 2, text)
+            self.assertTrue(text.startswith("RESULT: BLOCKED\n"), check)
 
     def test_another_command_exiting_2_is_red(self):
         code, text = self.run_checks("bash -c 'exit 2'")
