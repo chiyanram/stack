@@ -4,7 +4,19 @@
   sync.py          write the files
   sync.py check    exit 1 when any file is stale or missing; write nothing
 
-Both first check the house structure (AGENTS.md ## Structure) and stop on any problem.
+Both first check the house structure below and stop on any problem.
+
+House structure:
+  skill  skills/<name>/SKILL.md: frontmatter name (= folder), description ("Use when <intent>. Not for ..."),
+         and only the agentskills.io fields, plus disable-model-invocation for a skill only the person starts.
+         Body: "# <Name>", any sections for the steps, then "## Gotchas" (corrections, one line each) and
+         "## Files" (each file no step links, and when to read it), last and in that order.
+  agent  workers/<name>.md: frontmatter exactly name (= file), description ("Use for <role>. Writes <file>."),
+         tools (each with a Copilot alias in COPILOT_TOOLS), model. Body: exactly ## Inputs (the paths the
+         lead agent passes), ## Read (files, in order), ## Do (its method + checks), ## Write (the one file it
+         owns), ## Stop (when it ends or raises a decision).
+  pack   skills/ship/references/stack/<name>.md: a "Load when:" line under the title, a [lens: ...] tag and a
+         [source: ...] on every rule, and a line in index.md.
 
 Sources (edit these only):
   workers/<name>.md             one subagent: frontmatter name, description, tools, model + prompt body
@@ -37,8 +49,11 @@ COPILOT_MODELS = {}
 
 AGENT_FIELDS = ["name", "description", "tools", "model"]
 AGENT_SECTIONS = ["Inputs", "Read", "Do", "Write", "Stop"]
-# agentskills.io specification: the only frontmatter fields (skills-ref validator.py ALLOWED_FIELDS).
-SKILL_FIELDS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
+# agentskills.io specification: the only frontmatter fields (skills-ref validator.py ALLOWED_FIELDS), plus
+# disable-model-invocation: Claude Code's switch for a skill only the person starts with /<name>. Hosts that do
+# not know it ignore it.
+SKILL_FIELDS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility",
+                "disable-model-invocation"}
 SKILL_SECTIONS = ["Gotchas", "Files"]
 
 
@@ -264,7 +279,7 @@ def main():
     errors = lint()
     if errors:
         print("\n".join(errors))
-        sys.exit(f"{len(errors)} structure problem(s): see AGENTS.md ## Structure")
+        sys.exit(f"{len(errors)} structure problem(s): see the house structure in scripts/sync.py")
     files, links = wanted_files(), wanted_links()
     drift = []
     for rel, text in files.items():

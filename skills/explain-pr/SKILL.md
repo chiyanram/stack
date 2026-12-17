@@ -1,6 +1,7 @@
 ---
 name: explain-pr
 description: "Use only when the person types /explain-pr with a PR or MR link, owner/repo#n, group/project!n or a number (then `learn` and their own instructions, both optional). Explains one pull or merge request so a reader understands it fast: why it exists, each change in behaviour with before and after, what to watch for and the new terms. Read-only."
+disable-model-invocation: true
 ---
 
 # Explain PR
