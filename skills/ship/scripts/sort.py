@@ -19,7 +19,7 @@ import sys
 
 def stack_reason(profile_path, repo):
     with open(profile_path) as f:
-        lines = [line.strip() for line in f]
+        lines = [line.strip().lstrip("-*").strip() for line in f]  # `- stack: …` as the profile lists it
     stack = next((line[len("stack:"):].strip() for line in lines if line.startswith("stack:")), None)
     if not stack or stack == "unknown":
         return f"{repo}: profile stack: unknown (a new repo; its stack is an interview question)"

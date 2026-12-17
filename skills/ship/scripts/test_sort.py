@@ -28,6 +28,11 @@ class SortTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "short: allowed\n")
 
+    def test_a_bulleted_stack_line_is_read(self):
+        self.profile("svc", "- stack: java=25, micronaut=5.2.9")
+        result = self.sort("svc")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_new_repo_with_unknown_stack_is_refused(self):
         self.profile("ship-verify", "stack: unknown")
         result = self.sort("ship-verify")

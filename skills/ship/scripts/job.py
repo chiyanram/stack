@@ -180,8 +180,8 @@ def map_problems(job_dir):
         if line.startswith("## "):
             name = line[3:].strip().lower()
             parts[name] = []
-        elif name and re.match(r"\s*[-*]\s+\S", line) and not re.match(r"\s*[-*]\s+(none|nothing)\b", line, re.IGNORECASE):
-            parts[name].append(line.strip())
+        elif name and line.strip() and not re.match(r"\s*(?:[-*]|\d+[.)])?\s*(none|nothing)\b\W*$", line, re.IGNORECASE):
+            parts[name].append(line.strip())  # a bullet, a numbered line or prose: each counts
     if not parts:
         return ["map.md is missing. Chart the map first"]
     problems = [f"map.md has {len(parts[h])} item(s) under `## {t}`. Settle one question per session until none is left"

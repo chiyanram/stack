@@ -26,6 +26,7 @@ HOME/.ship/
       checks-N.md        one run of the full gate, numbered per run (scripts/run-checks.sh)
       rules.md           stack rules for the builder (scripts/packs.py)
       checkout.json      the main checkout before a builder turn, until the checks (scripts/job.py)
+      accepted-gates.txt loosened gates the human approved (scripts/gate-diff.py --accept-into)
       round-N/           review-<lens>.md (reviewer, one per lens) · fixes.md (lead agent: the CHANGES items to fix, merged by root cause, each tagged with its lens) · rules-<lens>.md (scripts/packs.py)
       rework.md          human notes (/ship rework)
       pr.md              the PR body

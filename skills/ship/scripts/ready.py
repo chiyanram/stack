@@ -8,7 +8,8 @@ It escalates when:
   - the last review round is missing, or a review in it is not PASS
   - the patch changed after review: the patch-id of BASE...<Reviewed SHA> differs from BASE...HEAD
   - the last checks file is not GREEN
-  - the build log says a finding was declined, in any section but `## Slice N` and `## Noticed, not touched`
+  - the build log declines a finding ("declined: <reason>", or a line that starts with "Declined"), in any
+    section but `## Slice N` and `## Noticed, not touched`
     (a review round, a CI round, a rework)
 
 Prints READY or ESCALATE on the first line, then one `- <reason>` line per reason. job.py runs it when a
@@ -24,7 +25,9 @@ import sys
 
 DECISION = re.compile(r"^## Decision ([a-z]+-\d+)", re.MULTILINE)
 SPEC_CHOICE = re.compile(r"\bspec-\d+\b")
-DECLINED = re.compile(r"\bdeclin(e|ed|es|ing)\b", re.IGNORECASE)
+# The builder's verdict on an item: "declined: <reason>", or a line that starts with "Declined". The word in
+# running text ("the card is declined") is not a verdict.
+DECLINED = re.compile(r"^\W*declin(e|ed|es|ing)\b|\bdeclined\s*:", re.IGNORECASE)
 
 
 class Undecidable(Exception):

@@ -39,8 +39,10 @@ class RunChecksTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "change")
 
-    def run_checks(self, *commands):
-        result = subprocess.run(["bash", SCRIPT, self.wt, self.out, self.spec, "--", *commands], capture_output=True, text=True)
+    def run_checks(self, *commands, ticket=None, env=None):
+        flags = ["--ticket", ticket] if ticket else []
+        result = subprocess.run(["bash", SCRIPT, self.wt, self.out, self.spec, *flags, "--", *commands],
+                                capture_output=True, text=True, env=env)
         with open(self.out) as f:
             return result.returncode, f.read()
 
@@ -90,6 +92,46 @@ class RunChecksTest(unittest.TestCase):
         code, text = self.run_checks("true")
         self.assertEqual(code, 1)
         self.assertIn("cites: AC-1", text)
+
+    def write_two_ticket_spec(self):
+        with open(self.spec, "w") as f:
+            f.write(SPEC + "AC-3 — should notify the borrower\n\n## Tickets\n\n"
+                    "- **t1** — library-api, Holds: AC-1, AC-2. after: none\n"
+                    "- **t2** — library-mail, Notify:\n  AC-3\n  after: t1\n")
+
+    def test_a_ticket_needs_only_its_own_acs(self):
+        self.write_two_ticket_spec()
+        code, text = self.run_checks("true", ticket="t1")
+        self.assertEqual(code, 0, text)
+        code, text = self.run_checks("true", ticket="t2")
+        self.assertEqual(code, 1, text)
+        self.assertIn("cites: AC-3", text)
+        self.assertNotIn("AC-1", text.split("cites:")[1])
+
+    def test_red_when_the_ticket_has_no_acs_in_the_spec(self):
+        self.write_two_ticket_spec()
+        code, text = self.run_checks("true", ticket="t9")
+        self.assertEqual(code, 1)
+        self.assertIn("lists no AC-n for t9", text)
+
+    def test_blocked_when_a_kit_check_could_not_run(self):
+        code, text = self.run_checks("bash -c 'exit 2' gate-diff.py")
+        self.assertEqual(code, 2, text)
+        self.assertTrue(text.startswith("RESULT: BLOCKED\n"))
+
+    def test_another_command_exiting_2_is_red(self):
+        code, text = self.run_checks("bash -c 'exit 2'")
+        self.assertEqual(code, 1, text)
+
+    def test_the_result_line_needs_no_gnu_sed(self):
+        fake = os.path.join(self.root, "bin")
+        os.makedirs(fake)
+        with open(os.path.join(fake, "sed"), "w") as f:
+            f.write("#!/bin/sh\nexit 1\n")
+        os.chmod(os.path.join(fake, "sed"), 0o755)
+        code, text = self.run_checks("true", env={**os.environ, "PATH": fake + os.pathsep + os.environ["PATH"]})
+        self.assertEqual(code, 0, text)
+        self.assertTrue(text.startswith("RESULT: GREEN\n\n# Checks at"))
 
 
 if __name__ == "__main__":

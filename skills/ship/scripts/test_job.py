@@ -222,6 +222,15 @@ class JobTest(unittest.TestCase):
         self.file("map.md", head + "## Open\n\n## Not yet clear\n\n## Route\n\n- /ship @map.md add the retry queue\n")
         self.moved("done")
 
+    def test_a_map_counts_prose_and_numbered_lines(self):
+        self.job("set", self.job_dir, 'path.end="map"')
+        self.moved("interview")
+        head = "## Destination\n\nA spec for retries.\n\n## Open\n\nNothing.\n\n"
+        self.file("map.md", head + "## Not yet clear\n\nWhether alerting belongs here.\n\n## Route\n\n1. add the queue\n")
+        self.refused("done", says="under `## Not yet clear`")
+        self.file("map.md", head + "## Not yet clear\n\nNone.\n\n## Route\n\n1. add the queue\n2. move the callers\n")
+        self.moved("done")
+
     def test_an_unknown_end_is_refused(self):
         self.job("set", self.job_dir, 'path.end="reserch"')
         self.refused("done", says="It is one of research, design, prototype, map")

@@ -23,9 +23,16 @@ A baseline that shrinks, and a change that touches no gate, pass. Each finding i
 `file:line: <what loosened> — <how to fix>`, then a summary line. Comment lines added to *.java files are listed
 after the findings for the code reviewer to judge; they never fail the run.
 
-Exit 0 when nothing loosened, 1 when something did, 2 when git or the arguments fail (never clean on error).
+A loosened gate the human approved (a job that adopts a guardrail, an accepted API break) passes once it is
+recorded: `--accept-into FILE` appends each current finding to FILE as `<file>: <what loosened>`, and is run as
+a command of its own, on the human's yes, so that the host can ask them. `--accepted FILE` then lists those
+findings as accepted instead of failing on them. A missing FILE accepts nothing.
+
+Exit 0 when nothing loosened (or each finding is accepted, or --accept-into recorded them), 1 when something
+did, 2 when git or the arguments fail (never clean on error).
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -382,8 +389,24 @@ def analyse(repo, base):
     return findings, [c for c in comments if (c[0], c[1]) not in reported]
 
 
-def render(findings, comments, base):
+def accepted_key(path, what):
+    """A finding as the human accepts it: no line number, which moves with later edits."""
+    return f"{path}: {what}"
+
+
+def read_accepted(path):
+    if not path or not os.path.exists(path):
+        return set()
+    with open(path) as f:
+        return {line.strip() for line in f if line.strip() and not line.startswith("#")}
+
+
+def render(findings, comments, base, accepted=()):
     out = [f"{path}:{line}: {what} — {fix}" for path, line, what, fix in findings]
+    if accepted:
+        out.append("")
+        out.append("Loosened gates the human accepted (not failing):")
+        out.extend(f"{path}:{line}: {what}" for path, line, what, _ in accepted)
     if comments:
         out.append("")
         out.append("New comment lines in *.java, for the code reviewer to judge (not failing):")
@@ -397,13 +420,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Fail when a branch loosens a quality gate.")
     parser.add_argument("--repo", required=True, help="repository or worktree")
     parser.add_argument("--base", required=True, help="base ref, for example origin/main")
+    record = parser.add_mutually_exclusive_group()
+    record.add_argument("--accepted", help="the file of findings the human accepted; they do not fail")
+    record.add_argument("--accept-into", help="record every current finding in this file as accepted by the human")
     args = parser.parse_args(argv)
     try:
         findings, comments = analyse(args.repo, args.base)
     except GitError as error:
         print(f"gate-diff.py: {error}", file=sys.stderr)
         return 2
-    sys.stdout.write(render(findings, comments, args.base))
+    if args.accept_into:
+        known = read_accepted(args.accept_into)
+        new = [accepted_key(path, what) for path, _, what, _ in findings if accepted_key(path, what) not in known]
+        with open(args.accept_into, "a") as f:
+            f.writelines(f"{key}\n" for key in dict.fromkeys(new))
+        print(f"gate-diff: recorded {len(new)} accepted finding(s) in {args.accept_into}")
+        return 0
+    allowed = read_accepted(args.accepted)
+    accepted = [f for f in findings if accepted_key(f[0], f[2]) in allowed]
+    findings = [f for f in findings if accepted_key(f[0], f[2]) not in allowed]
+    sys.stdout.write(render(findings, comments, args.base, accepted))
     return 1 if findings else 0
 
 

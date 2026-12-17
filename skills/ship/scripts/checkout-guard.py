@@ -8,7 +8,8 @@
 The builder works in the ticket's worktree, a separate checkout beside <repo>. Its card says so, but a
 card is only asked; this script reads the facts. `snapshot` records the main checkout's HEAD, its
 branch, a hash of every file git reports as changed or untracked, and a hash of the repo's git config and
-hooks (a config line or a hook can run any command the next time git runs). `check` compares the checkout to
+hooks (a config line or a hook can run any command the next time git runs); the config's `[branch "…"]`
+sections are left out, because each new worktree's branch writes its tracking there. `check` compares the checkout to
 that record, so work the person had in progress before the turn is never reported, and a second edit
 to a file that was already changed is.
 
@@ -23,6 +24,7 @@ Exit: 0 same or snapshot written, 1 changed, 2 usage error, not a git checkout, 
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -54,6 +56,25 @@ def file_hash(path):
     return digest.hexdigest()
 
 
+BRANCH_SECTION = re.compile(r'^\s*\[\s*branch\s+"[^"]*"\s*\]', re.IGNORECASE)
+SECTION = re.compile(r"^\s*\[")
+
+
+def config_hash(path):
+    """The git config's hash, without its `[branch "…"]` sections: `git worktree add -b` writes a branch's
+    tracking there for every new worktree, and those keys run no command."""
+    if not os.path.exists(path):
+        return "deleted"
+    kept, in_branch = [], False
+    with open(path, "rb") as f:
+        for line in f.read().decode(errors="surrogateescape").splitlines():
+            if SECTION.match(line):
+                in_branch = bool(BRANCH_SECTION.match(line))
+            if not in_branch:
+                kept.append(line)
+    return hashlib.sha256("\n".join(kept).encode(errors="surrogateescape")).hexdigest()
+
+
 def read_state(repo):
     top = git(repo, "rev-parse", "--show-toplevel").decode().strip()
     head = subprocess.run(["git", "-C", top, "rev-parse", "--verify", "-q", "HEAD"], capture_output=True)
@@ -66,7 +87,8 @@ def read_state(repo):
             files[path] = file_hash(os.path.join(top, path))
     common = git(top, "rev-parse", "--path-format=absolute", "--git-common-dir").decode().strip()
     hooks = os.path.join(common, "hooks")
-    for name in ["config"] + [os.path.join("hooks", h) for h in (sorted(os.listdir(hooks)) if os.path.isdir(hooks) else [])]:
+    files[".git/config"] = config_hash(os.path.join(common, "config"))
+    for name in [os.path.join("hooks", h) for h in (sorted(os.listdir(hooks)) if os.path.isdir(hooks) else [])]:
         files[".git/" + name] = file_hash(os.path.join(common, name))
     return {
         "head": head.stdout.decode().strip() or "no commit",

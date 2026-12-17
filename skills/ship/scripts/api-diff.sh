@@ -5,7 +5,7 @@
 #
 # Compares <base>:<spec> (git show) with <spec> in the working tree, using `oasdiff breaking --fail-on ERR`.
 # Runs a local oasdiff when one is on PATH, else the pinned Docker image.
-# --err-ignore: breaks the human approved, a file relative to --repo, one line per break:
+# --err-ignore: breaks the human approved, a file relative to --repo, one line per break (missing: none accepted):
 #   <METHOD> <path> <oasdiff message>, for example: GET /orders/{id} api removed without deprecation
 #
 # exit 0  no breaking change, or the base ref has no spec yet ("new API, nothing to compare")
@@ -37,8 +37,8 @@ cd "$repo" 2>/dev/null || { echo "api-diff: no such repo: $repo" >&2; exit 2; }
 git rev-parse --verify --quiet "$base^{commit}" >/dev/null || { echo "api-diff: unknown base ref: $base" >&2; exit 2; }
 [ -f "$spec" ] || { echo "api-diff: no spec in the working tree: $spec" >&2; exit 2; }
 if [ -n "$ignore" ] && [ ! -f "$ignore" ]; then
-    echo "api-diff: no err-ignore file: $ignore" >&2
-    exit 2
+    echo "api-diff: no $ignore yet: no break is accepted"
+    ignore=""
 fi
 if ! git cat-file -e "$base:$spec" 2>/dev/null; then
     echo "api-diff: $base has no $spec: new API, nothing to compare"

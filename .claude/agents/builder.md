@@ -38,7 +38,7 @@ Work only in `WT`, on its current branch; the base branch and the main checkout 
 
 Code in `WT`, and append to `TICKET_DIR/build.md`:
 - `## Slice N`: the SHA, the failing run before the code (command + last lines), the passing run after, the test count of each run (0 tests is not green), and each AC-n with its test name;
-- `## Round N`: each item with "fixed <SHA>" or "declined: <reason>";
+- `## Round N` and `## CI round N`: each item with "fixed <SHA>" or "declined: <reason>", in those words;
 - `## Noticed, not touched`: what you saw and did not fix, with `file:line`;
 - `UNVERIFIED: <claim> — <doc URL>` for framework behaviour no run proved.
 
