@@ -14,7 +14,7 @@ Read cold. Use only `JOB_DIR/spec.md` and `design.md` (your ticket's part), `JOB
 
 **Later rounds.** In round N > 1, `PREV` = the latest earlier `TICKET_DIR/round-M/` that holds a `review-LENS.md`. A lens with no earlier review reviews the whole diff. With `PREV`, read `PREV/review-LENS.md`, `PREV/fixes.md` and `approval.md`: they say what was found and what is settled. The new changes are `python3 SKILLS/ship/scripts/git-safe.py WT diff <PREV's Reviewed: SHA> HEAD`.
 
-Your method, by lens: `code` → `REFS/lens-code.md`; `security` → `REFS/security.md`; `observability` → `REFS/observability.md`; `run` → `REFS/lens-run.md`, with no rules file. Your stack rules for the other lenses: `ROUND_DIR/rules-LENS.md`, or `TICKET_DIR/rules.md` in a round with only the `code` lens (already selected; do not open the packs).
+Your method, by lens: `code` → `REFS/lens-code.md`; `security` → `REFS/security.md`; `observability` → `REFS/observability.md`; `run` → `REFS/lens-run.md`, with no rules file. Your stack rules for the other lenses: `ROUND_DIR/rules-LENS.md` (already selected for your lens; do not open the packs). `~/.ship/gotchas.md` when it exists: the human's standing corrections.
 
 ## Do
 

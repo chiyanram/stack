@@ -71,7 +71,7 @@ need, by name and status, in one assertion chain.
 
 ## Red flags
 
-- A change with a new endpoint, publish or outbound call and no new telemetry
+- A new endpoint, publish or outbound call where an on-call question (step 1) has no signal, automatic instrumentation included
 - A log call outside any span, or built by concatenation
 - A published message that does not carry the trace context
 - One log written by several entry points with no `app.entry_point` field

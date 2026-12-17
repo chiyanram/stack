@@ -11,4 +11,4 @@ would catch a bug, which coverage cannot.
   product code as they are until the operator decides.
 - Keep the default mutators; the others flood the report with mutants no test can kill. Exclude only code with no
   decisions in it, such as wiring and config, and never to raise the score.
-- Keep it a report, not a CI gate, until someone picks a threshold from a measured score.
+- On the classes a change touches, zero surviving mutants is the gate where the repo runs PIT through Ship's guardrails (`java-guardrails`, mutation). A run over old code with no such gate stays a report.

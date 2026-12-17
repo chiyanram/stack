@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Use only when the human types /ship <input>, go, rework, profile or status. Runs Ship in the current repo, moving a ticket or idea through research, interview, spec, design, design review, plan approval, a slice-by-slice build, checks, review rounds, push, CI and approval, with its subagents. Not for a one-off code change in the current repo.
+description: Use only when the human types /ship <input>, go, rework, profile, status, retro or standard. Runs Ship in the current repo, moving a ticket, an idea or a small fix through research, interview, spec, design, design review, plan approval, a slice-by-slice build, checks, review rounds, push, CI and approval, with its subagents; a small fix takes the short path.
 disable-model-invocation: true
 compatibility: Needs an agent host that can start named subagents, plus git, python3 and gh. Install once per user with the kit's install.sh; runs in any git repo.
 ---
