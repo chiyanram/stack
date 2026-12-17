@@ -52,4 +52,3 @@ Last, keep a table in the agent instruction file that pairs each rule with what 
 
 ## Files
 
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

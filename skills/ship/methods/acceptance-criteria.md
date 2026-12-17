@@ -1,4 +1,3 @@
-<!-- Adapted from rulebook 0.2.0 skills/planning/acceptance-criteria.md, with Ship's rules in place. -->
 
 # Acceptance criteria
 

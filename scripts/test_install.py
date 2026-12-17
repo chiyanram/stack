@@ -86,6 +86,13 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(git(self.remote, "show-ref"), remote, "pushed")
         self.assertEqual(tree(self.home), {}, "a project install wrote into HOME")
 
+    def test_each_installed_skill_carries_the_licence_and_the_third_party_notices(self):
+        self.install("--user")
+        skills = os.path.join(self.home, ".agents/skills")
+        for name in os.listdir(skills):
+            for f in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                self.assertEqual(read(os.path.join(skills, name, f)), read(os.path.join(KIT, f)), f"{name}/{f}")
+
     def test_an_install_never_overwrites_a_file_ship_did_not_write(self):
         out = self.install("--project", self.repo)
         self.assertEqual(read(os.path.join(self.repo, ".agents/skills/code/SKILL.md")), "their own code skill\n")

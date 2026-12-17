@@ -1,4 +1,3 @@
-<!-- Adapted from ~/.claude/skills/untouched-and-risk/SKILL.md (yours), with Ship's rules in place. -->
 
 
 Produce a short report whose value is in the *gaps*, not the diff. The diff is already

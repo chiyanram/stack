@@ -1,4 +1,3 @@
-<!-- Adapted from rulebook 0.2.0 skills/planning/program-design.md, with Ship's rules in place. -->
 
 # Program design
 

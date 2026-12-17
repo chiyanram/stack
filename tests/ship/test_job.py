@@ -1,4 +1,4 @@
-"""Tests for job.py: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for job.py: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import json
 import os
 import shutil
@@ -9,7 +9,7 @@ import unittest
 
 from test_spec_lint import DESIGN, SPEC
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "job.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "job.py")
 
 
 class JobTest(unittest.TestCase):

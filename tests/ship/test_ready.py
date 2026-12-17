@@ -1,4 +1,4 @@
-"""Tests for ready.py: run with `python3 -m unittest discover -s skills/ship/scripts -p 'test_*.py'`."""
+"""Tests for ready.py: run with `python3 -m unittest discover -s tests/ship -p 'test_*.py'`."""
 import os
 import shutil
 import subprocess
@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ready.py")
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "ready.py")
 
 
 class ReadyTest(unittest.TestCase):

@@ -23,14 +23,14 @@ where `<name>` is the last part of the repo path, such as `cli` for `gitlab-org/
 
 ## 2. Gather, before writing anything
 
-Run the commands in [hosts.md](hosts.md) for the host: the metadata and head commit, the diff, the description, the
+Run the commands in [references/hosts.md](references/hosts.md) for the host: the metadata and head commit, the diff, the description, the
 comments, the review threads and the commits in order. Every claim is about that head commit.
 
 - **The ticket.** Take the first Jira key in the title, branch or body, or a linked issue, and read it, because the
   reason for a change lives in its ticket, not its description. When the tracker command is missing or fails, say so
   in one line and go on.
 - **The code.** Read each file whose behaviour changes in full at the head, then the callers and callees the diff
-  touches, found by the search in [hosts.md](hosts.md). Read config, schema and migration changes with the code that
+  touches, found by the search in [references/hosts.md](references/hosts.md). Read config, schema and migration changes with the code that
   reads them. A "Before:" line is about the base commit, read the same way.
 - **The words.** Read the repo's `AGENTS.md` and glossary at the head, when they exist, and use their terms.
 - **A big diff.** Over about 1,500 changed lines, list the files first, then read every file that changes behaviour.
@@ -63,10 +63,10 @@ change under 400 changed lines; shorten the chapters first, never Watch for or T
 5. **How the code does it**: one chapter per numbered change, in this order:
    - *Does*: one plain line.
    - *Picture*: the last chapter's picture again, with this chapter's part added and marked, so the reader watches one
-     map assemble; another view from [views.md](views.md) only when the change cannot show on that map.
+     map assemble; another view from [references/views.md](references/views.md) only when the change cannot show on that map.
    - *Why not the simple way*: the simple way and the exact reason it fails, `stated` or `inferred`. Skip it when the
      change took the simple way.
-   - *Steps*: in run order, each a code card of a `path:line` range at the head (views.md, "The page"), then what those
+   - *Steps*: in run order, each a code card of a `path:line` range at the head (references/views.md, "The page"), then what those
      lines do and why. Put changed contracts, schemas and config before the code that uses them.
    - *Proof*: the best evidence the change works: a screenshot, then a test run, then a test at its `path:line`, or
      "no test covers it".
@@ -94,7 +94,7 @@ Add a `## Learn` section to `explain.md`:
 
 - **Concepts**: each pattern, library or platform feature likely new to the reader: a plain explanation, how this
   change uses it, the chapter it belongs to, and a primary source for the version the build resolves.
-- **Check yourself**: three to five "What would happen if …?" questions, each a quiz (views.md, "The page"), because
+- **Check yourself**: three to five "What would happen if …?" questions, each a quiz (references/views.md, "The page"), because
   recalling an answer teaches more than reading it.
 
 Then write `./prs/<name>-<n>/learning.md` with four headings, holding only what was new: New concepts, Decisions worth
@@ -123,7 +123,6 @@ Done when every change has a chapter whose steps cite `path:line` at the recorde
 
 ## Files
 
-- `hosts.md`: the commands per host (GitHub, GitLab, Jira); run them at step 2.
-- `views.md`: which view fits each change, and the page; read at step 4.
+- [references/hosts.md](references/hosts.md): the commands per host (GitHub, GitLab, Jira); run them at step 2.
+- [references/views.md](references/views.md): which view fits each change, and the page; read at step 4.
 - `scripts/`: `render.py` and `page.html`, which turn `explain.md` into `explain.html` at step 5.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

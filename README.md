@@ -39,11 +39,14 @@ Read [AGENTS.md](AGENTS.md) first. Edit only the sources; `scripts/sync.py` writ
 
 ```
 skills/ship/                 the /ship skill: SKILL.md (the loop), steps/, methods/ (what subagents read), rules/ (stack rule packs), scripts/
-skills/<other>/              the other skills above
+skills/<other>/              the other skills above: SKILL.md, references/ (read), scripts/ (run), assets/ (copied)
 workers/                     the subagents, one file each
 scripts/                     sync.py (renders and checks the host files), kit-guard.py (the edit and commit hooks)
+tests/ship/                  the tests of skills/ship/scripts/
 docs/                        these pages; diagrams/ holds each Excalidraw source and its SVG
 install.sh                   the installer
+LICENSE                      the kit's MIT licence
+THIRD_PARTY_NOTICES.md       the authors and licences of the material the skills adapt
 REVIEW.md                    how Claude's review tools review this kit; the template work repos get is skills/ship/assets/
 .claude/ .agents/ .github/   generated for each host: never edit
 ```

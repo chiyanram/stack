@@ -1,7 +1,7 @@
 # Security notes
 
 Read this when the change takes outside input, stores or checks a secret, or touches a token, a guard, the security
-filter chain or a security test. The general rules are in [SKILL.md](SKILL.md).
+filter chain or a security test. The general rules are in [SKILL.md](../SKILL.md).
 
 The public-path list is the set of paths the filter chain permits without a token. A guard is an authorization check
 on a handler, such as `@PreAuthorize`.

@@ -1,30 +1,58 @@
 # Third-party notices
 
-Where the material in this skill comes from, at which commit, under which licence, and what changed. It moved
-here from the chiyanram/skills repo with the sections below unchanged. The licence texts follow.
+Ship's own code and text are under the MIT licence in [LICENSE](LICENSE). Some skills adapt material from the
+projects below, under their licences. Most of it is rewritten in our words; where a skill keeps a sentence, a clause
+or a file, its source is listed here.
 
-## agent
+| Skill | Adapted from | Licence |
+|---|---|---|
+| `ship` | mattpocock/skills; addyosmani/agent-skills; cursor/plugins (pstack) | MIT |
+| `code` | cursor/plugins (pstack); mattpocock/skills; bmad-code-org/BMAD-METHOD; addyosmani/agent-skills; rrezartprebreza/spring-boot-skills | MIT |
+| `testing` | cursor/plugins (pstack); mattpocock/skills; obra/superpowers; openclaw/openclaw | MIT |
+| `agent` | anthropics/skills (`claude-api`): one clause, reworded, in `references/adapter.md` | Apache-2.0 |
+| `explain-pr` | humanlayer/skills (`show-me`); mattpocock/skills; cursor/plugins (pstack) | MIT |
+| `verify` | cursor/plugins (pstack): `create-verification-skill`, its feature-map example copied | MIT |
+| `deslop`, `correct`, `worktree-audit` | cursor/plugins (pstack); `worktree-audit.sh` adapted from its script | MIT |
 
-The skill copies no file. One rule is written here from the source below.
+Changes under Apache-2.0 §4(b): `skills/agent/references/adapter.md` keeps one clause of the anthropics/skills file
+skills/claude-api/shared/tool-use-concepts.md, that truncated tool-call arguments parse as a valid partial object,
+reworded as the reason to run tool calls only from a reply that stopped for a tool call. That source has no NOTICE
+file.
 
-- Source: anthropics/skills, `skills/claude-api/shared/tool-use-concepts.md` (claude-api)
-- Commit: 2c5958ecac7cee2b583967a2c4981d0f4a75c579
-- Licence: Apache-2.0, Copyright 2026 Anthropic, PBC.
-- Changes: no file copied. `adapter.md` keeps one clause, that truncated arguments parse as a valid partial object,
-  as the reason to run tool calls only from a reply that stopped for a tool call. This line is the notice of change
-  that Apache-2.0 §4(b) asks for; the source has no NOTICE file.
+## MIT License
+
+Applies to every MIT source above:
+
+- Copyright (c) 2025 Addy Osmani
+- Copyright (c) 2025 BMad Code, LLC
+- Copyright (c) 2025 Jesse Vincent
+- Copyright (c) 2026 HumanLayer
+- Copyright (c) 2026 Lauren Tan
+- Copyright (c) 2026 Matt Pocock
+- Copyright (c) 2026 OpenClaw Foundation
+- Copyright (c) 2026 Rrezart Prebreza
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ## Apache License 2.0
 
-Applies to the anthropics/skills source of `agent` (Copyright 2026 Anthropic, PBC.), and to the asd-ste100 source of
-`writing` and the source of `crq gh notes`, whose NOTICE reads:
-
-```text
-HumanLayer
-Copyright 2025-2026 QueryTale, Inc. d/b/a HumanLayer
-
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-```
+Applies to the anthropics/skills source of `agent`, Copyright 2026 Anthropic, PBC.
 
 ```text
 

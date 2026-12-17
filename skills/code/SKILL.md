@@ -38,7 +38,7 @@ Code earns its place when the next change is easy and a test can reach every dec
 - Keep each method under the project's complexity gate, or the stack rules' limit, or cyclomatic 10 if neither is set. A method with more than 7
   parameters, or a change that takes a file past 1000 lines, is a finding unless a structural reason is stated.
 
-Example of a needless interface: [examples.md](examples.md#an-interface-with-one-implementation).
+Example of a needless interface: [references/examples.md](references/examples.md#an-interface-with-one-implementation).
 
 ## Types
 
@@ -79,7 +79,7 @@ Example of a needless interface: [examples.md](examples.md#an-interface-with-one
   interrupt leaves the thread impossible to cancel or shut down.
 - Validate and compute before you mutate, so a method that fails leaves state as it was.
 
-Example of an expected case in the type: [examples.md](examples.md#an-expected-case-in-the-type).
+Example of an expected case in the type: [references/examples.md](references/examples.md#an-expected-case-in-the-type).
 
 ## Names and smells
 
@@ -114,15 +114,13 @@ Example of an expected case in the type: [examples.md](examples.md#an-expected-c
 
 Before your first edit, read every note the change matches, in full:
 
-- [java.md](java.md): any Java source or build file, so every change in a Java repo: Java idioms, text blocks,
+- [references/java.md](references/java.md): any Java source or build file, so every change in a Java repo: Java idioms, text blocks,
   `Optional`, `BigDecimal`, exact arithmetic, resources, and the build's Java level.
-- [concurrency.md](concurrency.md): threads, async work, remote calls, timeouts, retries, locks, pools or caches.
-- [async-jobs.md](async-jobs.md): a message consumer or producer, a scheduled or batch job, work that can run twice, or
+- [references/concurrency.md](references/concurrency.md): threads, async work, remote calls, timeouts, retries, locks, pools or caches.
+- [references/async-jobs.md](references/async-jobs.md): a message consumer or producer, a scheduled or batch job, work that can run twice, or
   deleting data.
-- [http-api.md](http-api.md): an endpoint, a list endpoint, a change to a published request or response, an API
+- [references/http-api.md](references/http-api.md): an endpoint, a list endpoint, a change to a published request or response, an API
   version, or a client of another service.
-- [security.md](security.md): outside input, a secret, a token, a session or a guard.
-- [verify.md](verify.md): calling a change done, its evidence, a red check, a conflict or a quarantine.
-- [examples.md](examples.md): the worked examples the sections above link to.
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the authors and licences of the material adapted here; read only
-  when asked.
+- [references/security.md](references/security.md): outside input, a secret, a token, a session or a guard.
+- [references/verify.md](references/verify.md): calling a change done, its evidence, a red check, a conflict or a quarantine.
+- [references/examples.md](references/examples.md): the worked examples the sections above link to.

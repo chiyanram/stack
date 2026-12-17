@@ -137,4 +137,3 @@ Each step links the file it needs. The rest:
 - `rules/`: the stack rule packs, as `RULES`. `scripts/packs.py` picks them per repo; read `rules/index.md` only to write or change a pack.
 - `scripts/packs.py`: exit 2 is a pack or profile error: stop with `needs-human` and its message.
 - The sibling skill `java-guardrails` holds the Java build guardrails: pass `SKILLS/java-guardrails` to the builder of a ticket that adopts one.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the methods copied from other skills. Read it only when asked.

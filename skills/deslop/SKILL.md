@@ -123,4 +123,3 @@ The fix is at what produced the null: one constructor, and an injected final col
 
 ## Files
 
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

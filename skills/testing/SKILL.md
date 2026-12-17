@@ -33,7 +33,7 @@ change cannot be told from one that was already red.
 
 ## Fixing a bug
 
-A hard bug (step 1 stays green, or it is flaky, slow or seen in one environment) runs [diagnose.md](diagnose.md) first.
+A hard bug (step 1 stays green, or it is flaky, slow or seen in one environment) runs [references/diagnose.md](references/diagnose.md) first.
 
 1. Test the premise. A bug report or a first guess names a cause, such as "`FreeShippingRule` is broken". Write
    that premise as one sentence. Then write and run a test of the named code at the reported input, before you change
@@ -118,9 +118,7 @@ main may be catching a real bug: reproduce it, never delete it.
 
 Read each one that matches the work, in full:
 
-- [mutation.md](mutation.md): mutation testing (PIT) on the code you changed; the build gate is in the
+- [references/mutation.md](references/mutation.md): mutation testing (PIT) on the code you changed; the build gate is in the
   `java-guardrails` skill.
-- [diagnose.md](diagnose.md): a hard bug, before any fix.
-- [model-calls.md](model-calls.md): code that calls a language model.
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the authors and licences of the material adapted here; read only
-  when asked.
+- [references/diagnose.md](references/diagnose.md): a hard bug, before any fix.
+- [references/model-calls.md](references/model-calls.md): code that calls a language model.

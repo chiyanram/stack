@@ -1,7 +1,7 @@
 # Java notes
 
 Read this when the change touches Java code or a Maven or Gradle build file. The general rules are in
-[SKILL.md](SKILL.md).
+[SKILL.md](../SKILL.md).
 
 ## Time
 

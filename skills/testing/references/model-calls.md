@@ -1,6 +1,6 @@
 # Testing code that calls a language model
 
-The general rules are in [SKILL.md](SKILL.md).
+The general rules are in [SKILL.md](../SKILL.md).
 
 ## In the gate, with a fake model
 
