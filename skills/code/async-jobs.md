@@ -6,6 +6,8 @@ operation that can run twice.
 The timeouts, retries and idempotency keys of the remote calls a consumer makes are in
 [concurrency.md](concurrency.md).
 
+Contents: Work that can run twice · Consumers · Producers · Scheduled jobs · Batch jobs · Deleting data.
+
 ## Work that can run twice
 
 - Make each state-changing consumer, job or retried operation safe to run twice, because delivery is at-least-once

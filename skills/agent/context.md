@@ -5,6 +5,8 @@ caching order and breakpoints, and the size of tool results. Read it when you wr
 model request, a memory window, compaction or summarisation of history, a prompt cache breakpoint, or how a tool
 result enters context.
 
+Contents: Rules · Good / Bad (One builder for every request; The window keeps call and result together; Stable content first, per-turn content last; A cut tool result says so) · Review.
+
 ## Rules
 
 - Build every model request (chat, resume, summariser, judge) in one pure function from the run record, because a

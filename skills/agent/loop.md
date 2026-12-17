@@ -4,6 +4,8 @@ How the loop turns model replies into steps, answers tool calls, handles tool er
 resumes a run for approval. Read it when you write or review an agent loop, a step result, a tool-call result or
 tool error, a call cap, an approval pause, or a resume path.
 
+Contents: Rules · Good / Bad (Resume runs only the stored call, after the checks; Store each result before the next step; resume skips stored calls; The tool call's key reaches the remote end; A fault the model can fix goes back as a tool result) · Review.
+
 ## Rules
 
 - Classify each model reply into a closed step result (final, run again, paused, stopped) and switch on it, with a

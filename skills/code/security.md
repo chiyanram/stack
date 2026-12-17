@@ -6,6 +6,8 @@ filter chain or a security test. The general rules are in [SKILL.md](SKILL.md).
 The public-path list is the set of paths the filter chain permits without a token. A guard is an authorization check
 on a handler, such as `@PreAuthorize`.
 
+Contents: Outside input · Secrets · Guards · Tokens and sessions · Security tests.
+
 ## Outside input
 
 - Treat model output and tool arguments as untrusted. Check them against a schema before they reach SQL, a shell,

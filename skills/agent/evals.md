@@ -4,6 +4,8 @@ How an eval harness runs an agent's golden set, keeps side effects out, grades w
 what failed. Read it when you write or review an eval harness, a golden set, an eval case or its status, a grader
 or LLM judge, a trajectory assertion, or the sandbox an eval runs in.
 
+Contents: Rules · Good / Bad (The eval calls the real entry point; Side-effecting tools point at a sandbox the grader reads; Code grades what code can check; Path for safety, end state for the task) · Review.
+
 ## Rules
 
 - Run each agent capability's versioned golden set through the real entry point, and fail on a drop beyond the

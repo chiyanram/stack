@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Use when you write, change or review a test, choose where a test goes, or diagnose a hard bug - unit tests, integration tests, property-based and mutation tests, and tests of code that calls a language model.
+description: Use when you write, change or review a test (JUnit, AssertJ, Testcontainers), add tests for new code, raise coverage, fix a bug or a flaky test, or choose where a test goes. Says whether a test earns its place, which seam owns it, which cases to pick and which tests are junk, and links notes on diagnosing hard bugs, mutation testing and tests of code that calls a language model.
 ---
 
 # Testing
@@ -62,11 +62,11 @@ Time.
   outage path tends to swallow the error.
 - Write the expected value out by hand, because a value computed by the code under test shares its defect:
 
-  ```groovy
+  ```java
   // Bad: passes whatever the discount logic does
-  expect: price.total() == price.subtotal() * (1 - price.discountRate())
+  assertThat(price.total()).isEqualByComparingTo(price.subtotal().multiply(ONE.subtract(price.discountRate())));
   // Good: worked out by hand
-  expect: new Price(100.00, 0.15).total() == 85.00
+  assertThat(new Price(new BigDecimal("100.00"), new BigDecimal("0.15")).total()).isEqualByComparingTo("85.00");
   ```
 
 - Name each case you skip on purpose in the PR, with what is missing and the risk, so a reviewer can tell a choice
@@ -116,9 +116,11 @@ main may be catching a real bug: reproduce it, never delete it.
 
 ## Files
 
-Read the one that matches the work:
+Read each one that matches the work, in full:
 
-- `mutation.md`: mutation testing (PIT) on the code you changed; the build gate is in the `java-guardrails` skill.
-- `diagnose.md`: a hard bug, before any fix.
-- `model-calls.md`: code that calls a language model.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.
+- [mutation.md](mutation.md): mutation testing (PIT) on the code you changed; the build gate is in the
+  `java-guardrails` skill.
+- [diagnose.md](diagnose.md): a hard bug, before any fix.
+- [model-calls.md](model-calls.md): code that calls a language model.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): the authors and licences of the material adapted here; read only
+  when asked.

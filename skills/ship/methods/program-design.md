@@ -5,6 +5,8 @@
 How a design shows the shape of the code before anyone writes it: call trees, file trees, types and signatures, the
 build order and the proof of each step.
 
+Contents: Rules · Good / Bad (Show a call change as a call tree; Show every file, test files included; Write the usage, then the types with no bodies) · Review.
+
 ## Rules
 
 - Plan the build as **vertical slices**: each a narrow but complete path through every layer it needs (schema, API,
