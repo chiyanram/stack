@@ -289,6 +289,7 @@ class JobTest(unittest.TestCase):
             self.assertIn('"kind"', result.stderr)
             self.assertIsNone(self.state()["stop"])
         self.assertEqual(self.job("set", self.job_dir, 'stop={"kind": "needs-human", "text": "answer build-1"}').returncode, 0)
+        self.assertEqual(self.job("set", self.job_dir, 'stop={"kind": "awaiting-merge", "text": "merge PR 412"}').returncode, 0)
         self.assertEqual(self.job("set", self.job_dir, "stop=null").returncode, 0)
         self.assertIsNone(self.state()["stop"])
 

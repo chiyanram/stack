@@ -61,12 +61,14 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
 5. **Research.** Write `questions.md`: 3 to 8 questions about how the named repos work **today**: where, how, what calls what. Name no change and hint at none. Set stage `research` and spawn **researcher**. A job that ends at `research` ends here: answer the human's question from `research.md`, with its `path:line`, and set stage `done`.
 6. **Interview.** Set stage `interview`, read [interviewing.md](interviewing.md) and run it. If the human leaves mid-way, set the stop `awaiting-answers`. A job that ends at `prototype` asks only what the prototype needs, follows [references/prototype.md](references/prototype.md) and ends here: show the pick and its branch, and set stage `done`.
 7. **Spec and design.** A repo with no build file yet (its profile's `stack:` line says `unknown`) → follow [new-repo.md](new-repo.md), here and at the build. `STACK` = `--stack "<job.json stack>"` when it is set, else nothing. For each repo, select its stack rules from the files it has: `git -C <repo> ls-files | python3 SKILL_DIR/scripts/packs.py --profile SHIP/repos/<repo>.md --files-from - STACK --out JOB_DIR/rules-<repo>.md`. Set stage `spec`, read [references/spec-contract.md](references/spec-contract.md), and write `spec.md` and `design.md` yourself: you hold the interview's context. Write the spec first. When the design is contested (the contract says when), follow [references/codebase-design-twice.md](references/codebase-design-twice.md) before you write the design: it spawns the **designer** agents, each blind to the others, and you pick. On the short path write only `spec.md`, with its ACs, Seams and Slices (each slice's files, `Automated:` command and `Manual:`), and skip step 8. Then run `python3 SKILL_DIR/scripts/spec-lint.py JOB_DIR`: fix every line it prints in the spec or the design and run it again, until it prints `LINT: PASS`.
-8. **Design review**, only when the design is contested ([references/spec-contract.md](references/spec-contract.md) says when); otherwise go to step 9. Set stage `design-review` and spawn **design-reviewer** once, as an advisor: its findings are advice, not a verdict. Fix in `spec.md` and `design.md` each finding you agree with, and put each one you reject on the approval page with its reason in one line. A finding that changes behaviour or scope is a Decision on the approval page. The design review runs once per job: go to step 9 without a stop.
+8. **Design review**, only when the design is contested ([references/spec-contract.md](references/spec-contract.md) says when); otherwise go to step 9. Set stage `design-review` and spawn **design-reviewer** once, as an advisor: its findings are advice, not a verdict. Fix in `spec.md` and `design.md` each finding you agree with; each one you reject goes on the approval page (step 9). A finding that changes behaviour or scope is a Decision on the approval page. The design review runs once per job: go to step 9 without a stop.
 9. **Plan approval.** Short path with no Decision and no `ONE-WAY` mark → start the tickets; write no `approval.md`, since nothing was asked. Otherwise set stage `approval` and the stop `awaiting-approval`, and show the **approval page**:
    - the path in one plain line ("one PR, built in 4 slices; one-way: API, message schema, queue name"), and the tickets with their repos and `after:` edges, each with its split reason
    - each Decision: id, question, options, your recommendation
    - the Defaults, one line each with its `from <source>` or `assumed` mark, `assumed` first
    - the design: the file tree and call tree from `design.md`, and every `ONE-WAY` mark
+   - a contested design only: the runner-up shape with why it lost, and each design-review finding you rejected, with its reason in one line
+   This list is the whole page; other steps name what goes on it, not a second page.
    Then ask the approval questions in this chat (see **Stops are questions**): first the Decisions that are not one-way, in one round; then each one-way Decision on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `approval.md`. An answer that picks another option than you recommended changes the plan: rewrite the spec and design for it, add `Decided: <option>` under that Decision in `spec.md`, and lint again before the build (`JOB` refuses the tickets until the spec says so). A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/ship go <job>` builds it.
 
 ## Stops are questions
@@ -86,10 +88,17 @@ Resume a job in a new session: read `job.json` and the stop's file, then ask the
 |---|---|
 | `awaiting-answers` | resume the interview where `interview.md` ends; a map job: [mapping.md](mapping.md), Work |
 | `awaiting-approval` | write `approval.md`: each Decision with its answer, and "accepted recommendation" where none was named. An answer that differs from the recommendation changes the spec: rewrite it (step 7), then step 9 again, with step 8 first when the design review has not run. Otherwise start the tickets |
-| `awaiting-slice` | spawn the ticket's builder for the next slice only |
+| `awaiting-slice` | spawn the ticket's builder for the next slice only; free text is a note ([tickets.md](tickets.md) step 2) |
 | `awaiting-push` | push and open the PR ([push.md](push.md)) |
 | none: the job ended at its `path.end` | set `path.end=null` and go on from that step (step 4) |
-| `needs-human` with a Decision | write the answer to `approval.md`; for a `build-N` Decision resume the builder; for a reviewer Decision run the next round and reset `roundLimit` to `round + 2` |
+| `awaiting-merge` | check the PR ([push.md](push.md), Approve and merge, step 3) |
+| `needs-human` with a Decision | write the answer to `approval.md`; for a `build-N` Decision resume the builder; for a reviewer Decision see [tickets.md](tickets.md) step 4 |
+| `needs-human`, round limit or two red checks or two red CI rounds | the human's note goes to `rework.md` (Other commands, rework); "stop" → stage `stopped` |
+| `needs-human`, main checkout changed | [tickets.md](tickets.md), Rules: the builder stays in its worktree |
+| `needs-human`, a loosened gate, a CI file, BLOCKED checks or a refused push or ready check | do what the stop's `text` says a yes means, then run the step that stopped again |
+| `needs-human`, waiting for a deploy | on the human's word that it is deployed, start the tickets that waited ([multi-repo.md](multi-repo.md)) |
+
+Every `needs-human` stop's `text` names its reason and what each answer does, so a new session reads it from `job.json`. Set `stop=null` before you act on the answer, in the same turn, so no stop is left stale.
 
 ## Tickets
 

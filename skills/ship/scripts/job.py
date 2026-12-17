@@ -61,7 +61,7 @@ JOB_STAGES = ("queued", "research", "interview", "spec", "design-review", "appro
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENDS = ("research", "design", "prototype", "map")
-STOPS = ("awaiting-answers", "awaiting-approval", "awaiting-slice", "awaiting-push", "needs-human")
+STOPS = ("awaiting-answers", "awaiting-approval", "awaiting-slice", "awaiting-push", "awaiting-merge", "needs-human")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():

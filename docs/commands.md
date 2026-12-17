@@ -22,7 +22,8 @@ A stop is a question Ship asks in the chat; you never have to type a command to 
 | `awaiting-approval` | your plan approval: the plan and each Decision |
 | `awaiting-slice` | your yes to build the next slice (only after "stop per slice") |
 | `awaiting-push` | your yes to push a ticket and open its PR |
-| `needs-human` | a Decision, a red check twice in a row, or a ticket still failing review at the round limit |
+| `awaiting-merge` | your merge of a ready PR; Ship checks it on your next command |
+| `needs-human` | a Decision, a red check twice in a row, a ticket still failing review at the round limit, or anything else only you can settle; the stop says which |
 
 One-way Decisions, the build start and the push of a high-risk ticket are always asked alone; "yes all" never covers
 them. Low-risk tickets share one push question. See [Review rounds](review.md#push-by-risk).

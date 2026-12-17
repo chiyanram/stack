@@ -10,7 +10,7 @@ tools: ['read', 'search', 'edit', 'execute']
 
 ## Read
 
-1. `TICKET_DIR/build.md` when it exists: the slices and rounds already done.
+1. `TICKET_DIR/build.md` when it exists: the slices and rounds already done; and the section of `TICKET_DIR/rework.md` your instruction names.
 2. `JOB_DIR/approval.md` when it exists, `spec.md` (its `## Seams`), `design.md` (your ticket's part), `PROFILE`, `TICKET_DIR/rules.md` (the stack rules, already selected; do not open the packs), `REFS/scenarios.md` and `REFS/one-way.md`.
 3. Your method: `REFS/tdd.md`. Your standards: `SKILLS/code/SKILL.md` and `SKILLS/testing/SKILL.md`; open a note they list only when the slice matches it.
 
