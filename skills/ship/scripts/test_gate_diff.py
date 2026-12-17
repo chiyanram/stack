@@ -162,6 +162,30 @@ class GateDiffTest(unittest.TestCase):
     def add_to_test(self, line):
         self.replace("src/test/java/demo/FooTest.java", "        assertThat", f"        {line}\n        assertThat")
 
+    # ways to switch a check off
+
+    def test_fails_on_a_task_turned_off(self):
+        self.write("build.gradle.kts", self.read("build.gradle.kts") + "\ntasks.test {\n    enabled = false\n}\n")
+        self.assert_fails("a task turned off")
+
+    def test_fails_on_tests_excluded_from_the_run(self):
+        self.write("build.gradle.kts", self.read("build.gradle.kts") + "\ntasks.test {\n    exclude(\"**/FooTest*\")\n}\n")
+        self.assert_fails("tests excluded from the run")
+
+    def test_fails_on_a_test_renamed_out_of_the_test_sources(self):
+        self.git("mv", "src/test/java/demo/FooTest.java", "src/test/java/demo/FooTest.java.off")
+        self.assert_fails("renamed so it no longer runs")
+
+    def test_fails_on_a_deleted_test_whose_path_has_a_space(self):
+        self.write("src/test/java/my dir/BarTest.java", "class BarTest {}\n")
+        self.commit_base_again()
+        self.git("rm", "-q", "src/test/java/my dir/BarTest.java")
+        self.assert_fails("src/test/java/my dir/BarTest.java:1: deleted a test file")
+
+    def test_fails_on_a_suppression_in_a_file_whose_path_has_a_space(self):
+        self.write("src/main/java/my dir/Bar.java", "class Bar {\n    @SuppressWarnings(\"x\")\n    int a;\n}\n")
+        self.assert_fails("src/main/java/my dir/Bar.java:2: added @SuppressWarnings")
+
     # findings the human accepted
 
     def test_an_accepted_finding_passes_and_a_new_one_still_fails(self):

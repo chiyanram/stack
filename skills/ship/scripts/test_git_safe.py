@@ -94,6 +94,21 @@ class GitSafeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.safe(self.wt, "diff", "--ext-diff").returncode, 2)
 
+    def test_a_path_outside_the_worktree_is_refused(self):
+        outside = os.path.join(self.root, "outside.txt")
+        with open(outside, "w") as f:
+            f.write("secret\n")
+        for args in (["diff", "/dev/null", outside], ["diff", "HEAD", "--", "../../outside.txt"], ["show", "~/x"]):
+            result = self.safe(self.wt, *args)
+            self.assertEqual(result.returncode, 2, args)
+            self.assertNotIn("secret", result.stdout)
+        self.assertEqual(self.safe(self.wt, "diff", "HEAD..main", "--", "a.txt").returncode, 0)
+        self.assertEqual(self.safe(self.wt, "add", "a.txt").returncode, 0)
+        self.assertEqual(self.safe(self.wt, "commit", "-q", "-m", "fix: read /etc and ../ paths").returncode, 0)
+
+    def test_a_merge_strategy_option_runs(self):
+        self.assertEqual(self.safe(self.wt, "merge", "-q", "-Xtheirs", "main").returncode, 0)
+
     def test_fsmonitor_in_the_config_does_not_run(self):
         marker = os.path.join(self.root, "ran")
         self.git(self.plain, "config", "core.fsmonitor", f"touch {marker}; false")

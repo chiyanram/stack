@@ -67,7 +67,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
    - each Decision: id, question, options, your recommendation
    - the Defaults, one line each with its `from <source>` or `assumed` mark, `assumed` first
    - the design: the file tree and call tree from `design.md`, and every `ONE-WAY` mark
-   Then ask the approval questions in this chat (see **Stops are questions**): first the Decisions that are not one-way, in one round; then each one-way Decision on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `approval.md`. A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/ship go <job>` builds it.
+   Then ask the approval questions in this chat (see **Stops are questions**): first the Decisions that are not one-way, in one round; then each one-way Decision on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `approval.md`. An answer that picks another option than you recommended changes the plan: rewrite the spec and design for it, add `Decided: <option>` under that Decision in `spec.md`, and lint again before the build (`JOB` refuses the tickets until the spec says so). A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/ship go <job>` builds it.
 
 ## Stops are questions
 

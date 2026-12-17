@@ -23,8 +23,8 @@ import re
 import subprocess
 import sys
 
-DECISION = re.compile(r"^## Decision ([a-z]+-\d+)", re.MULTILINE)
-SPEC_CHOICE = re.compile(r"\bspec-\d+\b")
+import decisions
+
 # The builder's verdict on an item: "declined: <reason>", or a line that starts with "Declined". The word in
 # running text ("the card is declined") is not a verdict.
 DECLINED = re.compile(r"^\W*declin(e|ed|es|ing)\b|\bdeclined\s*:", re.IGNORECASE)
@@ -60,21 +60,8 @@ def patch_id(wt, base, rev):
 
 
 def unanswered_choices(job_dir, ticket_dir):
-    go_path = os.path.join(job_dir, "approval.md")
-    go = read(go_path) if os.path.exists(go_path) else ""
-    sources = [os.path.join(job_dir, "spec.md"), os.path.join(ticket_dir, "build.md")]
-    sources += sorted(glob.glob(os.path.join(ticket_dir, "round-*", "review-*.md")))
-    reasons = []
-    for path in sources:
-        if not os.path.exists(path):
-            continue
-        found = DECISION.findall(read(path))
-        if path.endswith("spec.md"):
-            found += [c for c in SPEC_CHOICE.findall(read(path)) if c not in found]
-        for choice in found:
-            if not re.search(rf"\b{re.escape(choice)}\b[*_`]*\s*:\s*\S", go):
-                reasons.append(f"Decision {choice} ({os.path.basename(path)}) has no `{choice}: <answer>` line in approval.md")
-    return reasons
+    return [f"Decision {did} ({name}) has no `{did}: <answer>` line in approval.md"
+            for did, name in decisions.unanswered(job_dir, ticket_dir)]
 
 
 def last(ticket_dir, pattern, key):
@@ -100,6 +87,8 @@ def review_reasons(ticket_dir, wt, base):
         sha = next((line.split(":", 1)[1].strip() for line in lines[1:3] if line.startswith("Reviewed:")), None)
         if not sha:
             reasons.append(f"{name} has no Reviewed: line")
+        elif not re.fullmatch(r"[0-9a-f]{7,40}", sha):
+            reasons.append(f"{name} reviewed {sha!r}, which is not a commit SHA")
         elif patch_id(wt, base, sha) != head:
             reasons.append(f"the patch changed after {name} reviewed {sha[:7]}")
     return reasons

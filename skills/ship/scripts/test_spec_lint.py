@@ -175,12 +175,24 @@ class SpecLintTest(unittest.TestCase):
         self.assert_fails(self.lint(design=design), "Slice 2 follows a ONE-WAY slice")
 
     def test_one_way_slice_of_an_earlier_ticket_does_not_block_the_next_ticket(self):
-        design = DESIGN + ("  ONE-WAY: drops the old column\n\n### t2\n\n"
+        design = DESIGN + ("  ONE-WAY: drops the old column (spec-1)\n\n### t2\n\n"
                            "Slice 1: Show the queue\n  Delivers: AC-2\n  Automated: ./gradlew test\n  Manual: none\n")
         design = design.replace("Rejected shape: a queue", "Rejected shape: none for t2 — one shape fits.\nRejected shape: a queue")
-        spec = SPEC + "- `t2` library-ui: Show the queue. AC-2. after: t1\n"
+        spec = SPEC.replace("## Decisions\n\nnone", "## Decisions\n\n- spec-1: drop the old column now? a) yes b) later. Recommend a.")
+        spec += "- `t2` library-ui: Show the queue. AC-2. after: t1\n"
         result = self.lint(spec, design)
         self.assertEqual((result.returncode, result.stdout), (0, "LINT: PASS\n"), result.stderr)
+
+    def test_a_one_way_mark_needs_its_decision(self):
+        design = DESIGN + "  ONE-WAY: drops the old column\n"
+        self.assert_fails(self.lint(design=design), "a ONE-WAY mark names no Decision")
+        design = DESIGN + "  ONE-WAY: drops the old column (spec-1)\n"
+        self.assert_fails(self.lint(design=design), "a ONE-WAY mark names no Decision")
+
+    def test_goal_seams_and_file_tree_are_required(self):
+        spec = SPEC.replace("## Goal\n\nA member can reserve a book that is out.\n", "").replace("- POST /books/{id}/reservations\n", "")
+        design = DESIGN.split("## File tree")[0] + "## Slices" + DESIGN.split("## Slices")[1]
+        self.assert_fails(self.lint(spec, design), "no `## Goal` section", "no `## Seams` section", "no `## File tree` section")
 
     def test_unmarked_default_fails(self):
         spec = SPEC.replace("  assumed.\n", "  because five is plenty.\n")
