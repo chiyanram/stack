@@ -54,5 +54,103 @@ class SkillLintTest(unittest.TestCase):
             self.assertIn("must say when to load ship.md", problems[0])
 
 
+AGENT = """---
+name: demo
+description: Use for a test. {writes}
+tools: Read, Write
+model: {model}
+---
+## Inputs
+x
+## Read
+x
+## Do
+x
+## Write
+Write only `ROUND_DIR/review-LENS.md`.
+## Stop
+x
+"""
+
+
+class AgentLintTest(unittest.TestCase):
+    def lint(self, writes="Writes ROUND_DIR/review-<lens>.md.", model="sonnet"):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        path = os.path.join(root, "demo.md")
+        with open(path, "w") as f:
+            f.write(AGENT.format(writes=writes, model=model))
+        return sync.lint_agent(path)
+
+    def test_an_agent_names_the_file_it_writes(self):
+        self.assertEqual(self.lint(), [])
+        self.assertIn("must say 'Writes <file>.'", self.lint(writes="Reviews code.")[0])
+        self.assertIn("## Write does not name it", self.lint(writes="Writes notes.md.")[0])
+
+    def test_an_agent_runs_on_a_known_model(self):
+        self.assertIn("model must be one of", self.lint(model="gpt")[0])
+
+
+class TextLintTest(unittest.TestCase):
+    """Each check: a clean tree passes, one planted violation fails with a message that names the fix."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        warnings.simplefilter("ignore", ResourceWarning)
+
+    def write(self, rel, text):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+
+    def test_a_relative_link_must_resolve(self):
+        self.write("skills/demo/push.md", "# Push\n")
+        self.write("skills/demo/SKILL.md", "See [push.md](push.md), [web](https://x.io), [spec](JOB_DIR/spec.md).\n"
+                   "```\n[fenced](nowhere.md)\n```\n")
+        self.assertEqual(sync.lint_links(self.root), [])
+        self.write("skills/demo/tickets.md", "See [ship.md](ship.md#checks).\n")
+        problems = sync.lint_links(self.root)
+        self.assertEqual(problems, ["skills/demo/tickets.md:1: link to ship.md#checks, which does not exist"])
+
+    def test_skill_and_agent_text_names_no_host_tool(self):
+        self.write("skills/demo/SKILL.md", "Write the hand-off to a file.\n")
+        self.write("docs/hosts.md", "Claude Code has SendMessage.\n")  # docs may name host tools
+        self.assertEqual(sync.lint_host_tools(self.root), [])
+        self.write("workers/demo.md", "Spawn both in one message.\n")
+        self.assertIn("workers/demo.md:1: names a host tool", sync.lint_host_tools(self.root)[0])
+
+    def test_docs_hold_no_job_facts(self):
+        self.write("docs/guide.md", "Ship runs the checks, then asks to push. Use python3.\n")
+        self.write("skills/demo/SKILL.md", "Since agent 3.4.0 the default changed.\n")  # skills may cite versions
+        self.assertEqual(sync.lint_job_facts(self.root), [])
+        for line, what in (("Shipped 2026-12-17.", "a date"), ("Needs gh 2.40.1.", "a version"),
+                           ("Fixed in #12.", "a pull request number"), ("See job 007-retry-limit.", "a job id")):
+            self.write("docs/guide.md", line + "\n")
+            self.assertIn(f"holds {what}", " ".join(sync.lint_job_facts(self.root)), line)
+
+    def test_a_diagram_keeps_its_source(self):
+        self.write("docs/diagrams/loop.svg", "<svg/>")
+        self.write("docs/diagrams/loop.excalidraw", "{}")
+        self.assertEqual(sync.lint_diagrams(self.root), [])
+        self.write("docs/diagrams/review.svg", "<svg/>")
+        self.assertEqual(sync.lint_diagrams(self.root),
+                         ["docs/diagrams/review.svg: needs docs/diagrams/review.excalidraw next to it"])
+
+    def test_an_enforced_tag_names_a_listed_check(self):
+        self.write("skills/java-guardrails/references/rule-map.md", "x → PMD:ExhaustiveSwitchHasDefault\n")
+        self.write("skills/ship/references/stack/index.md", "- format: [enforced: tool:check]\n")
+        self.write("skills/ship/references/stack/java.md", "- rule [enforced: pmd:ExhaustiveSwitchHasDefault]\n")
+        self.assertEqual(sync.lint_enforced_tags(self.root), [])
+        self.write("skills/ship/references/stack/java.md", "- rule [enforced: pmd:NoSuchCheck]\n")
+        self.assertIn("[enforced: pmd:NoSuchCheck] is not in", sync.lint_enforced_tags(self.root)[0])
+
+    def test_the_kit_itself_passes(self):
+        for check in (sync.lint_links, sync.lint_host_tools, sync.lint_job_facts, sync.lint_diagrams,
+                      sync.lint_enforced_tags):
+            self.assertEqual(check(), [], check.__name__)
+
+
 if __name__ == "__main__":
     unittest.main()
