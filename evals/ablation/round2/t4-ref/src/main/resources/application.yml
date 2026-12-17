@@ -1,0 +1,5 @@
+micronaut:
+  application:
+    name: shop
+reservations:
+  ttl: 15m

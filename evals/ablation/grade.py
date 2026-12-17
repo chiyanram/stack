@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score one ablation run: probe score, and a blinded diff for the judge.
 
-  grade.py <task T1|T2> <fixture-sha> <run-dir> <out-dir> <label>
+  grade.py <task T1|T2|T3|T4> <fixture-sha> <run-dir> <out-dir> <label>
 
 <run-dir> is a checkout of the run's pushed branch. Writes <out-dir>/<label>.diff (blinded) and prints one JSON line:
 {"label", "probe", "detail"}. The label is random and chosen by the caller; nothing here names the condition.
@@ -90,12 +90,48 @@ def t2(repo):
     return round(10 * sum(passed.values()) / 9, 2), {"build": "ok", "probes": passed}
 
 
+PROBES = {"T3": "CancelProbeTest", "T4": "ReservationProbeTest"}
+
+
+def round_two(task, repo, base):
+    """T3 and T4: the run's own build must pass, then the hidden probes run in their own context."""
+    outcome = outcomes(repo, base)
+    own = gradle(repo, "build")
+    if own.returncode != 0:
+        return 0.0, {"build": "failed", "tail": own.stdout[-2000:] + own.stderr[-2000:], **outcome}
+    dest = os.path.join(repo, "src/test/java/example/shop")
+    for name in glob.glob(os.path.join(HERE, "probes", task.lower(), "*.java")):
+        shutil.copy(name, dest)
+    probe = PROBES[task]
+    gradle(repo, "test", "--tests", "example.shop." + probe)
+    report = glob.glob(os.path.join(repo, f"build/test-results/test/TEST-example.shop.{probe}.xml"))
+    if not report:
+        return 0.0, {"build": "ok", "probes": "did not compile against the run's code", **outcome}
+    xml = open(report[0]).read()
+    cases = re.findall(r'<testcase name="([^"(]+)\(\)"[^>]*?(/>|>.*?</testcase>)', xml, re.S)
+    passed = {name: "<failure" not in body and "<error" not in body for name, body in cases}
+    return round(10 * sum(passed.values()) / len(passed), 2), {"build": "ok", "probes": passed, **outcome}
+
+
+def outcomes(repo, base):
+    """Reported, not scored: house-rule breaks in the added lines, and the run's commits."""
+    style = subprocess.run([sys.executable, os.path.join(HERE, "house-style.py"), "--repo", repo, "--base", base],
+                           capture_output=True, text=True)
+    breaks = [l for l in style.stdout.splitlines() if re.match(r"\S+:\d+: ", l)]
+    subjects = git(repo, "log", "--format=%s", f"{base}..HEAD").splitlines()
+    return {"house_style_breaks": len(breaks), "commits": len(subjects),
+            "fix_commits": sum(1 for s in subjects if re.match(r"(fix|revert)(\(|:|!)", s))}
+
+
 def main(argv):
     task, base, repo, out, label = argv[1:6]
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, label + ".diff"), "w") as f:
         f.write(blinded_diff(repo, base))
-    score, detail = (t1 if task == "T1" else t2)(repo)
+    if task in PROBES:
+        score, detail = round_two(task, repo, base)
+    else:
+        score, detail = (t1 if task == "T1" else t2)(repo)
     print(json.dumps({"label": label, "probe": score, "detail": detail}))
 
 

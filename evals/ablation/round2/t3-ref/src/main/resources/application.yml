@@ -1,0 +1,8 @@
+micronaut:
+  application:
+    name: shop
+  http:
+    client:
+      read-timeout: 2s
+payments:
+  url: http://localhost:8091
