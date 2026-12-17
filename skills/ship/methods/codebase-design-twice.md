@@ -11,7 +11,7 @@ Uses the vocabulary in [codebase-design.md](codebase-design.md): **module**, **i
 Before any designer starts, write `JOB_DIR/designs/brief.md`:
 
 - The constraints any new interface would need to satisfy
-- The dependencies it would rely on, and which category they fall into (see [codebase-design-deepening.md](codebase-design-deepening.md))
+- The dependencies it would rely on, and which category they fall into (see [codebase-design.md](codebase-design.md), Deepening a cluster)
 - The technical facts from the research: file paths, coupling details, what sits behind the seam today
 - The repo's domain words, from its glossary when it has one, so each option names things the way the project does
 - A rough illustrative code sketch to ground the constraints, not a proposal, just a way to make the constraints concrete
