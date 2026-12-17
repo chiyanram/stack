@@ -32,6 +32,7 @@ Check each row before you write "nothing":
 | config | new field in code but not in config, fixtures, or defaults? |
 | docs & CLAUDE.md | does a documented behaviour now contradict the code? |
 | error paths | changed the happy path only? |
+| older bugs | each `## Pre-existing` line in the last round's reviews: write it as "not fixed, pre-existing" |
 
 Write each as a claim with a real path, and say whether leaving it out was deliberate:
 

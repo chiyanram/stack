@@ -74,7 +74,7 @@ A stop is a question you ask in this chat, never a command the human must type. 
 
 - **The answer** can be "yes" (take your recommendation), an option (`b`), or free text. Free text that changes a Choice: restate it in one line and confirm before you act.
 - **Not a yes:** "sure, I guess", "whatever you think", "looks fine?". Ask again, naming what is still open.
-- **One-way Choices, the build start and the push** are each asked alone. A "yes all" never covers them.
+- **One-way Choices, the build start and the push of a high-risk ticket** are each asked alone. A "yes all" never covers them. Low-risk tickets share one push question ([push.md](push.md), Push).
 - Record each answer in `go.md` (Go) or the stop's file as it comes, so a new session can resume. A Choice's answer is a line of its own, `<id>: <answer>` (`spec-2: b`): `JOB` reads it.
 
 ## `/ship go <job>`
