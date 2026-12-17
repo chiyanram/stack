@@ -3,7 +3,7 @@ name: checks
 on:
   pull_request:
   push:
-    branches: [main, claude/project-thread-lxph2y]
+    branches: [main]
 
 permissions:
   contents: read
