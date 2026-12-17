@@ -40,7 +40,7 @@ loop is part of the text under test there. Every prompt ends with the same auton
 
 ## Replicates and isolation
 
-3 replicates per task per condition: 18 runs, plus one pilot that is not scored. Each run is a fresh cloud session in
+3 replicates per task per condition: 18 runs. The second pilot (T2-A, started 02:44 UTC on the final setup, with the run's exact prompt) counts as the first T2-A run: decided before any run had finished. The first pilot (wrong setup) is discarded. Each run is a fresh cloud session in
 a personal environment whose only repository is the private `chiyanram/ship-evals`; it has no memory and no access to
 `chiyanram/stack`. Each fixture is an orphan branch there (`t1-A` … `t2-C`); the repo's default branch is set to the
 fixture just before its runs start. Model: claude-opus-5-5 at the host's default effort, the same for
