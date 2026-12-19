@@ -20,7 +20,9 @@ dependencies {
 // 3. Formatter. spotlessCheck joins `check` by default.
 spotless {
     java {
-        palantirJavaFormat(libs.versions.palantir.java.format.get())
+        googleJavaFormat(libs.versions.google.java.format.get())
+        removeUnusedImports()
+        toggleOffOn() // code between `// spotless:off` and `// spotless:on` keeps its own layout
         ratchetFrom("origin/main") // legacy repo only: checks files changed since the ref; remove once the repo is formatted
     }
 }
@@ -49,34 +51,30 @@ tasks.test {
 }
 
 // 7. Error Prone on main and test code. Needs javac 22+ (JDK 25 toolchain) even when options.release = 21.
-//    Each check below fails the build. FieldCanBeFinal is experimental (off by default) and checks private fields
-//    only. Var and MissingDefault stay off: they demand the opposite of the house rules.
+//    -Werror fails every check that is on by default, so error(…) names only checks that are off by default.
+//    FieldCanBeFinal checks private fields only. Var and MissingDefault stay off: they demand the opposite of the
+//    house rules. Five javac groups are off for causes outside our code: Micronaut's processors claim no annotations
+//    (processing), its class files name annotations we do not have (classfile), and its generated serializers trigger
+//    rawtypes, unchecked and cast.
 tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile,-rawtypes,-unchecked,-cast", "-Werror"))
     options.errorprone {
         disableWarningsInGeneratedCode = true
         excludedPaths = ".*/build/generated/.*" // Micronaut serde writes source for non-public @Serdeable types
         error(
-            "UnusedVariable",
-            "UnusedMethod",
-            "MissingCasesInEnumSwitch",
-            "DirectInvocationOnMock",
             "FieldCanBeFinal",
-            "MissingOverride",
             "InterruptedExceptionSwallowed",
-            "MixedMutabilityReturnType",
-            "PatternMatchingInstanceof",
-            "StatementSwitchToExpressionSwitch",
             "UnnecessarilyFullyQualified",
             "CatchingUnchecked",
-            "ImmutableEnumChecker",
-            "UnnecessaryLambda",
+            "Varifier",
         )
         disable("Var", "MissingDefault")
     }
 }
 
 // 8. OPTIONAL — Micronaut 5 / JSpecify repos only: NullAway in JSpecify mode, on top of block 7.
-//    Add `@NullMarked` in every package-info.java of main code (packages are not hierarchical).
+//    Add `@NullMarked` in every package-info.java of main code (packages are not hierarchical):
+//    RequireExplicitNullMarking fails a package without it. Main code only: tests pass nulls on purpose.
 dependencies {
     errorprone(libs.nullaway)
     implementation(libs.jspecify)
@@ -84,10 +82,62 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
-        error("NullAway")
+        error("NullAway", "RequireExplicitNullMarking")
         option("NullAway:OnlyNullMarked", "true")
         option("NullAway:JSpecifyMode", "true")
     }
 }
 
-tasks.named<JavaCompile>("compileTestJava") { options.errorprone.disable("NullAway") }
+tasks.withType<JavaCompile>().matching { it.name != "compileJava" }.configureEach {
+    options.errorprone.disable("NullAway", "RequireExplicitNullMarking")
+}
+
+// 13. OPTIONAL — coverage gate on the unit tests. JaCoCo skips Micronaut's generated classes by itself.
+plugins {
+    jacoco
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+tasks.jacocoTestReport { dependsOn(tasks.test) }
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check { dependsOn(tasks.jacocoTestReport, tasks.jacocoTestCoverageVerification) }
+
+// 14. OPTIONAL — old repo only: `quality.mode=warn` in gradle.properties reports findings and fails nothing.
+//     Keep it last in the file: it lowers what the blocks above set. Delete it with the property once the repo is clean.
+//     Add `import net.ltgt.gradle.errorprone.CheckSeverity` at the top of the file.
+if (providers.gradleProperty("quality.mode").orNull == "warn") {
+    spotless { isEnforceCheck = false }
+    checkstyle {
+        maxWarnings = Int.MAX_VALUE
+        configProperties = mapOf("severity" to "warning")
+    }
+    pmd { isIgnoreFailures = true }
+    tasks.withType<JavaCompile>().configureEach {
+        options.compilerArgs.remove("-Werror")
+        options.compilerArgs.addAll(listOf("-Xmaxwarns", "10000"))
+        options.errorprone {
+            allErrorsAsWarnings = true // does not lower a check that error(…) names
+            checks.get().filterValues { it == CheckSeverity.ERROR }.keys.forEach { warn(it) }
+        }
+    }
+    tasks.withType<JacocoCoverageVerification>().configureEach { violationRules { isFailOnViolation = false } }
+}

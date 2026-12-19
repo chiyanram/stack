@@ -35,9 +35,10 @@ PLUGIN_PORTAL = "https://plugins.gradle.org/m2"
 
 # Versions the build reads with libs.versions.<name>.get(): no library or plugin names their coordinates.
 TOOLS = {
-    "palantir-java-format": "com.palantir.javaformat:palantir-java-format",
+    "google-java-format": "com.google.googlejavaformat:google-java-format",
     "checkstyle": "com.puppycrawl.tools:checkstyle",
     "pmd": "net.sourceforge.pmd:pmd-java",
+    "jacoco": "org.jacoco:org.jacoco.agent",
     "pitest": "org.pitest:pitest",
     "pitest-junit5-plugin": "org.pitest:pitest-junit5-plugin",
 }

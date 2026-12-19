@@ -8,7 +8,7 @@ The `java-guardrails` skill holds four parts. Adopt them in this order:
 
 | Part | Adds |
 |---|---|
-| base | Spotless, Checkstyle, PMD, Error Prone, optional NullAway, ArchUnit, test layout |
+| base | Spotless, Checkstyle, PMD, Error Prone, optional NullAway, ArchUnit, test layout, optional JaCoCo coverage |
 | mutation | PIT mutation tests on the changed classes |
 | contracts | an OpenAPI snapshot, a breaking-change diff, and event contract tests |
 | deps | strict lock files and dependency analysis |
