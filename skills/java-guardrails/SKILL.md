@@ -1,6 +1,6 @@
 ---
 name: java-guardrails
-description: Use when a Gradle (Kotlin DSL) Java repo adopts a build guardrail, or its build fails on one - Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit, TestLayoutTest, PIT ("Had N surviving mutants"), strict lock files ("Locking strict mode", "not part of the dependency lock state"), buildHealth advice, the OpenAPI snapshot ("OpenAPI spec changed"), an oasdiff break from api-diff.sh, or an <Event>ContractTest.
+description: Use when a Gradle (Kotlin DSL) Java repo adopts a build guardrail, or its build fails on one - Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit, TestLayoutTest, JaCoCo coverage, PIT ("Had N surviving mutants"), strict lock files ("Locking strict mode", "not part of the dependency lock state"), buildHealth advice, the OpenAPI snapshot ("OpenAPI spec changed"), an oasdiff break from api-diff.sh, or an <Event>ContractTest.
 compatibility: Gradle Kotlin DSL on a JDK 25 toolchain (Error Prone needs javac 22+), options.release 21 (25 on Micronaut 5), JUnit 5 platform. Contracts need micronaut-openapi; api-diff.sh needs a local oasdiff or Docker.
 ---
 
@@ -12,7 +12,7 @@ Build checks that make the java-style and testing pack rules fail the build. Fou
 
 | Task or failure | Read |
 |---|---|
-| Adopt the base gate; a Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit or TestLayoutTest failure | `references/base.md` |
+| Adopt the base gate; a Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit, TestLayoutTest or JaCoCo failure; `quality.mode=warn` for an old repo | `references/base.md` |
 | Add PIT; "Had N surviving mutants" | `references/mutation.md` |
 | Commit the OpenAPI spec or an event contract; "OpenAPI spec changed", an api-diff.sh break, an `<Event>ContractTest` failure | `references/contracts.md` |
 | Add lock files or dependency-analysis, bump a locked version; "Locking strict mode", "not part of the dependency lock state", buildHealth advice | `references/deps.md` |

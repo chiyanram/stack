@@ -37,7 +37,7 @@ No baseline for either check: fix the `buildHealth` advice in the adoption MR.
 - Without block 12's bundles, the advice removes `junit-jupiter` and `archunit-junit5`, and `test` stops with `Cannot create Launcher without at least one TestEngine`. The bundles name base's `libs.archunit.junit5`: apply base first.
 - On a plain `java` project `buildHealth` analyses nothing and passes (`No project health reports found`).
 - A catalog version lowered below the lock passes: Gradle resolves the locked, higher version.
-- Spotless's formatter (`palantir-java-format`) is in no lock file: its catalog version is the only pin.
+- Spotless's formatter (`google-java-format`) is in no lock file: its catalog version is the only pin.
 
 ## Files
 

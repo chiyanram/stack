@@ -11,7 +11,9 @@ Reads `git diff BASE...HEAD` (committed changes since the merge base) and report
                  -nowarn, Spotless ratchetFrom added, Error Prone check no longer an error or turned off,
                  -XepExcludedPaths, -XepDisableAllChecks, Error Prone disabled, PIT maxSurviving raised,
                  PIT exclusion added (excludedMethods, excludedClasses, excludedTestClasses, avoidCallsTo),
-                 dependency-analysis severity warn or ignore, a dependency excluded, LockMode.STRICT removed
+                 dependency-analysis severity warn or ignore, a dependency excluded, LockMode.STRICT removed,
+                 -Werror removed, a JaCoCo coverage minimum lowered or removed
+  quality mode   quality.mode=warn (the java-guardrails switch that only reports)
   baseline       src/main/openapi/accepted-breaks.txt grew (an accepted breaking API change)
   gate config    any added line in a Checkstyle suppressions.xml; a new <exclude-pattern> or <exclude name>, or a
                  removed <rule ref>, in a PMD ruleset; a Checkstyle module removed, a suppression filter added,
@@ -61,6 +63,12 @@ LINE_RULES = (
     ),
     (LINE_SUFFIXES, re.compile(r"(is)?[iI]gnoreFailures\s*(=\s*true|\.set\(\s*true\s*\))"), "build ignores failures", FIX_BUILD),
     (LINE_SUFFIXES, re.compile(r"-Xlint:none\b|\"-nowarn\""), "javac warnings turned off", FIX_BUILD),
+    (
+        LINE_SUFFIXES,
+        re.compile(r"\bquality\.mode\s*[=:]\s*warn\b"),
+        "quality.mode=warn: the gate only reports",
+        "keep quality.mode=error and fix the code; warn is for an old repo's adoption only",
+    ),
     (LINE_SUFFIXES, re.compile(r"-XepExcludedPaths|-XepDisableAllChecks"), "Error Prone skips code", FIX_BUILD),
     (
         LINE_SUFFIXES,
@@ -115,6 +123,8 @@ SUPPRESSION_FILTERS = {
     "SuppressionXpathSingleFilter",
     "SuppressionSingleFilter",
 }
+# The warn-mode block of java-guardrails calls remove("-Werror"): that one does not set it.
+WERROR = re.compile(r"(?<!remove\()[\"']-Werror\b")
 COMMENT = re.compile(r"^\s*(//|/\*|\*)")
 
 
@@ -359,6 +369,11 @@ def errorprone_levels(text):
     return levels
 
 
+def coverage_minimums(text):
+    """{counter: minimum} from the JaCoCo limits that name a counter, then a minimum."""
+    return dict(re.findall(r"counter\s*=\s*[\"'](\w+)[\"']\s*;?\s*minimum\s*=\s*[\"']?([\d.]+)", text or ""))
+
+
 def build_findings(path, base_text, head_text):
     for name in ("maxWarnings", "maxErrors", "maxSurviving"):
         old, new = limit(base_text, name), limit(head_text, name)
@@ -369,6 +384,14 @@ def build_findings(path, base_text, head_text):
         yield path, line_of(head_text, "dependencyLocking", line_of(base_text, "LockMode.STRICT")), (
             "strict dependency locking removed"
         ), FIX_BUILD
+    if WERROR.search(base_text or "") and not WERROR.search(head_text or ""):
+        yield path, line_of(base_text, WERROR.pattern), "-Werror removed", FIX_BUILD
+    minimums = coverage_minimums(head_text)
+    for counter, old in coverage_minimums(base_text).items():
+        new = minimums.get(counter)
+        if new is None or number(new) < number(old):
+            shown = "removed" if new is None else f"lowered ({old} → {new})"
+            yield path, line_of(head_text, rf"counter.*{counter}"), f"coverage minimum {counter} {shown}", FIX_BUILD
     before, after = errorprone_levels(base_text), errorprone_levels(head_text)
     for name, old in sorted(before.items()):
         new = after.get(name)

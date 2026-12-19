@@ -23,191 +23,212 @@ import org.junit.jupiter.api.Test;
 
 class TestLayoutTest {
 
-    private static final Path TEST_SOURCES = Path.of("src/test/java");
+  private static final Path TEST_SOURCES = Path.of("src/test/java");
 
-    private static final Path BASELINE = Path.of("src/test/resources/test-layout-baseline.txt");
+  private static final Path BASELINE = Path.of("src/test/resources/test-layout-baseline.txt");
 
-    private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest");
+  private static final Set<String> TEST_ANNOTATIONS =
+      Set.of("Test", "ParameterizedTest", "RepeatedTest");
 
-    private static final Set<String> ASSERTIONS =
-            Set.of("assertThat", "assertThatThrownBy", "assertThatExceptionOfType", "assertThatCode");
+  private static final Set<String> ASSERTIONS =
+      Set.of("assertThat", "assertThatThrownBy", "assertThatExceptionOfType", "assertThatCode");
 
-    private static final JavaParser PARSER =
-            new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_25));
+  private static final JavaParser PARSER =
+      new JavaParser(new ParserConfiguration().setLanguageLevel(LanguageLevel.JAVA_25));
 
-    @Test
-    void shouldFindNoBrokenLayoutWhenTestMethodIsNotInBaseline() throws IOException {
-        final var baseline = readBaseline();
-        final var broken = findBrokenMethods();
+  @Test
+  void shouldFindNoBrokenLayoutWhenTestMethodIsNotInBaseline() throws IOException {
+    final var baseline = readBaseline();
+    final var broken = findBrokenMethods();
 
-        final var newlyBroken = broken.stream()
-                .filter(method -> !baseline.contains(method.name()))
-                .map(BrokenMethod::message)
-                .toList();
+    final var newlyBroken =
+        broken.stream()
+            .filter(method -> !baseline.contains(method.name()))
+            .map(BrokenMethod::message)
+            .toList();
 
-        assertThat(newlyBroken)
-                .withFailMessage(
-                        "%d test method(s) break the arrange, act, assert layout:%n%s%n"
-                                + "Do not add a new method to %s; that file lists legacy methods only.",
-                        newlyBroken.size(), String.join(System.lineSeparator(), newlyBroken), BASELINE)
-                .isEmpty();
+    assertThat(newlyBroken)
+        .withFailMessage(
+            "%d test method(s) break the arrange, act, assert layout:%n%s%n"
+                + "Do not add a new method to %s; that file lists legacy methods only.",
+            newlyBroken.size(), String.join(System.lineSeparator(), newlyBroken), BASELINE)
+        .isEmpty();
+  }
+
+  @Test
+  void shouldListOnlyBrokenMethodsWhenBaselineIsRead() throws IOException {
+    final var brokenNames = findBrokenMethods().stream().map(BrokenMethod::name).toList();
+
+    final var fixed = readBaseline().stream().filter(name -> !brokenNames.contains(name)).toList();
+
+    assertThat(fixed)
+        .withFailMessage(
+            "%s lists method(s) that now pass the layout check, or no longer exist:%n%s%n"
+                + "Fix: delete these lines from the baseline. The baseline only shrinks.",
+            BASELINE, String.join(System.lineSeparator(), fixed))
+        .isEmpty();
+  }
+
+  private static List<String> readBaseline() throws IOException {
+    if (!Files.exists(BASELINE)) {
+      return List.of();
     }
+    return Files.readAllLines(BASELINE).stream()
+        .map(String::strip)
+        .filter(line -> !line.isEmpty())
+        .toList();
+  }
 
-    @Test
-    void shouldListOnlyBrokenMethodsWhenBaselineIsRead() throws IOException {
-        final var brokenNames =
-                findBrokenMethods().stream().map(BrokenMethod::name).toList();
-
-        final var fixed = readBaseline().stream()
-                .filter(name -> !brokenNames.contains(name))
-                .toList();
-
-        assertThat(fixed)
-                .withFailMessage(
-                        "%s lists method(s) that now pass the layout check, or no longer exist:%n%s%n"
-                                + "Fix: delete these lines from the baseline. The baseline only shrinks.",
-                        BASELINE, String.join(System.lineSeparator(), fixed))
-                .isEmpty();
+  private static List<BrokenMethod> findBrokenMethods() throws IOException {
+    final var broken = new ArrayList<BrokenMethod>();
+    try (final var paths = Files.walk(TEST_SOURCES)) {
+      final var sources = paths.filter(path -> path.toString().endsWith(".java")).toList();
+      for (final var source : sources) {
+        broken.addAll(checkFile(source));
+      }
     }
+    return broken;
+  }
 
-    private static List<String> readBaseline() throws IOException {
-        if (!Files.exists(BASELINE)) {
-            return List.of();
-        }
-        return Files.readAllLines(BASELINE).stream()
-                .map(String::strip)
-                .filter(line -> !line.isEmpty())
-                .toList();
+  private static List<BrokenMethod> checkFile(final Path source) throws IOException {
+    final var lines = Files.readAllLines(source);
+    final var result = PARSER.parse(source);
+    if (!result.isSuccessful()) {
+      return List.of(
+          new BrokenMethod(
+              source.toString(),
+              source + ": JavaParser cannot read the file: " + result.getProblems()));
     }
+    return result
+        .getResult()
+        .orElseThrow()
+        .findAll(MethodDeclaration.class, TestLayoutTest::isTest)
+        .stream()
+        .flatMap(method -> checkMethod(source, lines, method).stream())
+        .toList();
+  }
 
-    private static List<BrokenMethod> findBrokenMethods() throws IOException {
-        final var broken = new ArrayList<BrokenMethod>();
-        try (final var paths = Files.walk(TEST_SOURCES)) {
-            final var sources =
-                    paths.filter(path -> path.toString().endsWith(".java")).toList();
-            for (final var source : sources) {
-                broken.addAll(checkFile(source));
-            }
-        }
-        return broken;
+  private static boolean isTest(final MethodDeclaration method) {
+    return method.getAnnotations().stream()
+        .anyMatch(annotation -> TEST_ANNOTATIONS.contains(annotation.getName().getIdentifier()));
+  }
+
+  private static Optional<BrokenMethod> checkMethod(
+      final Path source, final List<String> lines, final MethodDeclaration method) {
+    final var name =
+        method
+                .findAncestor(ClassOrInterfaceDeclaration.class)
+                .flatMap(ClassOrInterfaceDeclaration::getFullyQualifiedName)
+                .orElseThrow()
+            + "."
+            + method.getNameAsString();
+    return method
+        .getBody()
+        .flatMap(body -> brokenRule(lines, body))
+        .map(rule ->
+            new BrokenMethod(
+                name, source + ": " + name + " (line " + begin(method) + "): " + rule));
+  }
+
+  private static Optional<String> brokenRule(final List<String> lines, final BlockStmt body) {
+    final var statements = body.getStatements();
+    final var groups = groups(lines, statements);
+    return edgeRule(lines, body)
+        .or(() -> gapRule(lines, statements))
+        .or(() -> groupCountRule(groups))
+        .or(() -> assertionRule(groups));
+  }
+
+  private static Optional<String> edgeRule(final List<String> lines, final BlockStmt body) {
+    final var statements = body.getStatements();
+    if (statements.isEmpty()) {
+      return Optional.empty();
     }
+    final var blankAfterOpen =
+        blankLines(lines, begin(body) + 1, begin(statements.getFirst().orElseThrow()) - 1);
+    final var blankBeforeClose =
+        blankLines(lines, end(statements.getLast().orElseThrow()) + 1, end(body) - 1);
+    return blankAfterOpen + blankBeforeClose == 0
+        ? Optional.empty()
+        : Optional.of(
+            "blank line right after { or right before }."
+                + " Fix: delete it; the body starts and ends with a statement.");
+  }
 
-    private static List<BrokenMethod> checkFile(final Path source) throws IOException {
-        final var lines = Files.readAllLines(source);
-        final var result = PARSER.parse(source);
-        if (!result.isSuccessful()) {
-            return List.of(new BrokenMethod(
-                    source.toString(), source + ": JavaParser cannot read the file: " + result.getProblems()));
-        }
-        return result.getResult().orElseThrow().findAll(MethodDeclaration.class, TestLayoutTest::isTest).stream()
-                .flatMap(method -> checkMethod(source, lines, method).stream())
-                .toList();
+  private static Optional<String> gapRule(
+      final List<String> lines, final List<Statement> statements) {
+    return IntStream.range(1, statements.size())
+            .anyMatch(index -> gap(lines, statements.get(index - 1), statements.get(index)) > 1)
+        ? Optional.of(
+            "more than one blank line between two statements."
+                + " Fix: keep exactly one blank line between blocks.")
+        : Optional.empty();
+  }
+
+  private static Optional<String> groupCountRule(final List<List<Statement>> groups) {
+    return groups.size() == 2 || groups.size() == 3
+        ? Optional.empty()
+        : Optional.of(
+            groups.size()
+                + " block(s); want 2 or 3 (arrange, act, assert)."
+                + " Fix: one blank line after the arrange statements and one after the act statement,"
+                + " no blank line inside a block.");
+  }
+
+  private static Optional<String> assertionRule(final List<List<Statement>> groups) {
+    final var early =
+        groups.subList(0, groups.size() - 1).stream()
+            .flatMap(List::stream)
+            .anyMatch(TestLayoutTest::asserts);
+    if (early) {
+      return Optional.of(
+          "an assertion sits before the last block."
+              + " Fix: move every assertThat call to the last block, or split the test.");
     }
+    return groups.getLast().stream().anyMatch(TestLayoutTest::asserts)
+        ? Optional.empty()
+        : Optional.of(
+            "the last block has no assertThat, assertThatThrownBy, assertThatExceptionOfType"
+                + " or assertThatCode call. Fix: end the test with its assertion block.");
+  }
 
-    private static boolean isTest(final MethodDeclaration method) {
-        return method.getAnnotations().stream()
-                .anyMatch(annotation ->
-                        TEST_ANNOTATIONS.contains(annotation.getName().getIdentifier()));
-    }
+  private static List<List<Statement>> groups(
+      final List<String> lines, final List<Statement> statements) {
+    final var starts =
+        IntStream.range(0, statements.size())
+            .filter(index ->
+                index == 0 || gap(lines, statements.get(index - 1), statements.get(index)) > 0)
+            .boxed()
+            .toList();
+    return IntStream.range(0, starts.size())
+        .mapToObj(group ->
+            statements.subList(
+                starts.get(group),
+                group + 1 < starts.size() ? starts.get(group + 1) : statements.size()))
+        .toList();
+  }
 
-    private static Optional<BrokenMethod> checkMethod(
-            final Path source, final List<String> lines, final MethodDeclaration method) {
-        final var name = method.findAncestor(ClassOrInterfaceDeclaration.class)
-                        .flatMap(ClassOrInterfaceDeclaration::getFullyQualifiedName)
-                        .orElseThrow()
-                + "." + method.getNameAsString();
-        return method.getBody()
-                .flatMap(body -> brokenRule(lines, body))
-                .map(rule -> new BrokenMethod(name, source + ": " + name + " (line " + begin(method) + "): " + rule));
-    }
+  private static boolean asserts(final Statement statement) {
+    return !statement
+        .findAll(MethodCallExpr.class, call -> ASSERTIONS.contains(call.getNameAsString()))
+        .isEmpty();
+  }
 
-    private static Optional<String> brokenRule(final List<String> lines, final BlockStmt body) {
-        final var statements = body.getStatements();
-        final var groups = groups(lines, statements);
-        return edgeRule(lines, body)
-                .or(() -> gapRule(lines, statements))
-                .or(() -> groupCountRule(groups))
-                .or(() -> assertionRule(groups));
-    }
+  private static long gap(final List<String> lines, final Node before, final Node after) {
+    return blankLines(lines, end(before) + 1, begin(after) - 1);
+  }
 
-    private static Optional<String> edgeRule(final List<String> lines, final BlockStmt body) {
-        final var statements = body.getStatements();
-        if (statements.isEmpty()) {
-            return Optional.empty();
-        }
-        final var blankAfterOpen =
-                blankLines(lines, begin(body) + 1, begin(statements.getFirst().orElseThrow()) - 1);
-        final var blankBeforeClose = blankLines(lines, end(statements.getLast().orElseThrow()) + 1, end(body) - 1);
-        return blankAfterOpen + blankBeforeClose == 0
-                ? Optional.empty()
-                : Optional.of("blank line right after { or right before }."
-                        + " Fix: delete it; the body starts and ends with a statement.");
-    }
+  private static long blankLines(final List<String> lines, final int from, final int to) {
+    return IntStream.rangeClosed(from, to).filter(line -> lines.get(line - 1).isBlank()).count();
+  }
 
-    private static Optional<String> gapRule(final List<String> lines, final List<Statement> statements) {
-        return IntStream.range(1, statements.size())
-                        .anyMatch(index -> gap(lines, statements.get(index - 1), statements.get(index)) > 1)
-                ? Optional.of("more than one blank line between two statements."
-                        + " Fix: keep exactly one blank line between blocks.")
-                : Optional.empty();
-    }
+  private static int begin(final Node node) {
+    return node.getRange().orElseThrow().begin.line;
+  }
 
-    private static Optional<String> groupCountRule(final List<List<Statement>> groups) {
-        return groups.size() == 2 || groups.size() == 3
-                ? Optional.empty()
-                : Optional.of(groups.size() + " block(s); want 2 or 3 (arrange, act, assert)."
-                        + " Fix: one blank line after the arrange statements and one after the act statement,"
-                        + " no blank line inside a block.");
-    }
+  private static int end(final Node node) {
+    return node.getRange().orElseThrow().end.line;
+  }
 
-    private static Optional<String> assertionRule(final List<List<Statement>> groups) {
-        final var early = groups.subList(0, groups.size() - 1).stream()
-                .flatMap(List::stream)
-                .anyMatch(TestLayoutTest::asserts);
-        if (early) {
-            return Optional.of("an assertion sits before the last block."
-                    + " Fix: move every assertThat call to the last block, or split the test.");
-        }
-        return groups.getLast().stream().anyMatch(TestLayoutTest::asserts)
-                ? Optional.empty()
-                : Optional.of("the last block has no assertThat, assertThatThrownBy, assertThatExceptionOfType"
-                        + " or assertThatCode call. Fix: end the test with its assertion block.");
-    }
-
-    private static List<List<Statement>> groups(final List<String> lines, final List<Statement> statements) {
-        final var starts = IntStream.range(0, statements.size())
-                .filter(index -> index == 0 || gap(lines, statements.get(index - 1), statements.get(index)) > 0)
-                .boxed()
-                .toList();
-        return IntStream.range(0, starts.size())
-                .mapToObj(group -> statements.subList(
-                        starts.get(group), group + 1 < starts.size() ? starts.get(group + 1) : statements.size()))
-                .toList();
-    }
-
-    private static boolean asserts(final Statement statement) {
-        return !statement
-                .findAll(MethodCallExpr.class, call -> ASSERTIONS.contains(call.getNameAsString()))
-                .isEmpty();
-    }
-
-    private static long gap(final List<String> lines, final Node before, final Node after) {
-        return blankLines(lines, end(before) + 1, begin(after) - 1);
-    }
-
-    private static long blankLines(final List<String> lines, final int from, final int to) {
-        return IntStream.rangeClosed(from, to)
-                .filter(line -> lines.get(line - 1).isBlank())
-                .count();
-    }
-
-    private static int begin(final Node node) {
-        return node.getRange().orElseThrow().begin.line;
-    }
-
-    private static int end(final Node node) {
-        return node.getRange().orElseThrow().end.line;
-    }
-
-    record BrokenMethod(String name, String message) {}
+  record BrokenMethod(String name, String message) {}
 }

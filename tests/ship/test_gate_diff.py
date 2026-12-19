@@ -31,6 +31,17 @@ checkstyle {
 }
 """
 
+COVERAGE = """
+limit {
+    counter = "LINE"
+    minimum = "0.80".toBigDecimal()
+}
+limit {
+    counter = "BRANCH"
+    minimum = "0.80".toBigDecimal()
+}
+"""
+
 CHECKSTYLE = """<?xml version="1.0"?>
 <!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
 <module name="Checker">
@@ -129,6 +140,12 @@ class GateDiffTest(unittest.TestCase):
         text = self.read(rel)
         self.assertIn(old, text)
         self.write(rel, text.replace(old, new))
+
+    def commit_base(self, rel, text):
+        """Make text the state of rel on the base branch."""
+        self.write(rel, text)
+        self.commit("base change")
+        self.git("tag", "-f", "base")
 
     def commit(self, message="change"):
         self.git("add", "-A")
@@ -421,6 +438,29 @@ class GateDiffTest(unittest.TestCase):
 
     def test_passes_when_max_warnings_stays_and_other_build_lines_change(self):
         self.replace("build.gradle.kts", "checkstyle {", "checkstyle {\n    toolVersion = \"14.5.0\"")
+        self.assert_passes()
+
+    def test_fails_when_quality_mode_is_set_to_warn(self):
+        self.write("gradle.properties", "quality.mode=warn\n")
+        self.assert_fails("gradle.properties:1: quality.mode=warn: the gate only reports")
+
+    def test_passes_when_quality_mode_is_error(self):
+        self.write("gradle.properties", "quality.mode=error\n")
+        self.assert_passes()
+
+    def test_fails_when_werror_is_removed(self):
+        self.commit_base("build.gradle.kts", BUILD + 'tasks.withType<JavaCompile> { options.compilerArgs.add("-Werror") }\n')
+        self.replace("build.gradle.kts", 'options.compilerArgs.add("-Werror")', "")
+        self.assert_fails("-Werror removed")
+
+    def test_fails_when_a_coverage_minimum_is_lowered(self):
+        self.commit_base("build.gradle.kts", BUILD + COVERAGE)
+        self.replace("build.gradle.kts", 'counter = "BRANCH"\n    minimum = "0.80"', 'counter = "BRANCH"\n    minimum = "0.50"')
+        self.assert_fails("coverage minimum BRANCH lowered (0.80 → 0.50)")
+
+    def test_passes_when_a_coverage_minimum_is_raised(self):
+        self.commit_base("build.gradle.kts", BUILD + COVERAGE)
+        self.replace("build.gradle.kts", 'counter = "LINE"\n    minimum = "0.80"', 'counter = "LINE"\n    minimum = "0.90"')
         self.assert_passes()
 
     # Checkstyle config

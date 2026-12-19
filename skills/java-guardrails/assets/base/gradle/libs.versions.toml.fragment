@@ -5,10 +5,11 @@ errorprone = "2.53.0"
 archunit = "1.5.1"
 javaparser = "3.28.2"
 nullaway = "0.14.4"
-jspecify = "1.0.0"
-palantir-java-format = "2.102.0"
+jspecify = "1.0.1"
+google-java-format = "2.0.0"
 checkstyle = "14.5.0"
 pmd = "7.30.0"
+jacoco = "0.8.16"
 
 [libraries]
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

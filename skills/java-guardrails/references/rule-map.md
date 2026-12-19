@@ -9,6 +9,7 @@ java-style: package-private by default (convention: only api)    → ArchUnit:pu
 java-style: pure decisions; I/O classes apart (domain → io)      → ArchUnit:domainDoesNotDependOnIo (frozen)
 java-style: final var locals                                     → Checkstyle:FinalLocalVariable (incl. for-each)
 java-style: final parameters                                     → Checkstyle:FinalParameters
+java-style: var where the initializer names the type             → ErrorProne:Varifier
 java-style: final fields (private fields only)                   → ErrorProne:FieldCanBeFinal
 java-style: switch over an enum names every case                 → ErrorProne:MissingCasesInEnumSwitch
 java-style: a named method, not a lambda in a constant           → ErrorProne:UnnecessaryLambda
@@ -24,13 +25,28 @@ java-style: .toList(), not Collectors.toList()                   → ArchUnit:st
 java-style: cyclomatic complexity 5 or less                      → Checkstyle:CyclomaticComplexity (switch = 1)
 java-style: lambda stays short                                   → Checkstyle:LambdaBodyLength (max 10 lines)
 java-style: split a method that does two things                  → Checkstyle:MethodLength (max 150 lines)
-java-style: formatter in the full gate                           → Spotless:palantirJavaFormat (spotlessCheck)
+java-style: formatter in the full gate                           → Spotless:googleJavaFormat (spotlessCheck)
 java-style: one blank line between members, no double blanks     → Checkstyle:EmptyLineSeparator (fields too)
-java-style: never null to decide a case (optional block)         → NullAway:JSpecifyMode on @NullMarked packages
+java-style: never null to decide a case (optional block)         → NullAway:JSpecifyMode on @NullMarked packages,
+                                                                   ErrorProne:RequireExplicitNullMarking
 house: constructor injection, no @Inject/@Value/@Property field  → ArchUnit:constructorInjectionOnly (frozen)
 house: no System.out/err, printStackTrace                        → ArchUnit:NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS
 house: no java.util.logging                                      → ArchUnit:noJavaUtilLogging
 testing: AssertJ only, no JUnit Assertions or Hamcrest           → ArchUnit:assertjOnly
+code/java: an unused lambda, catch or resource variable is _     → Checkstyle:UnusedLambdaParameterShouldBeUnnamed,
+                                                                   UnusedCatchParameterShouldBeUnnamed,
+                                                                   UnusedTryResourceShouldBeUnnamed
+code/java: pattern matching: `when` over a nested if, no type
+           arguments, no null check before instanceof, no
+           reassigned pattern variable                           → Checkstyle:WhenShouldBeUsed,
+                                                                   UnnecessaryTypeArgumentsWithRecordPattern,
+                                                                   UnnecessaryNullCheckWithInstanceOf,
+                                                                   PatternVariableAssignment
+house: braces, no star import, no empty block                    → Checkstyle:NeedBraces, AvoidStarImport, EmptyBlock
+house: Java names                                                → Checkstyle:PackageName, TypeName, MethodName,
+                                                                   ParameterName, LocalVariableName
+house: no javac or default Error Prone warning                   → javac:-Werror
+house: 80% of lines and branches in unit tests (optional block)  → jacoco:jacocoTestCoverageVerification
 code/java: JSON as a text block, not an escaped one-line string → Checkstyle:jsonTextBlock
 testing: one assertThat chain, never SoftAssertions              → ArchUnit:noSoftAssertions
 testing: names should<Outcome>When<Trigger>                      → ArchUnit:testNamesSayOutcomeAndTrigger
@@ -51,7 +67,7 @@ gate: a branch never loosens a gate (suppression, baseline,
       config, deleted test)                                      → Ship scripts/gate-diff.py (exit 1)
 ```
 
-Not enforced, review only: `final` on package-private and public fields, lambda parameters, a comment that restates
+Not enforced, review only: blank lines between the paragraphs of a method, caller above callee, nested ternaries, `final` on package-private and public fields, lambda parameters, a comment that restates
 code, Javadoc outside seam interfaces, `stream().forEach` with a side effect, enums over strings, interfaces only at
 seams, Mockito only at boundaries, `null` checks used as logic, `@EnabledIf` skips. `gate-diff.py` lists each new
 comment line; the code reviewer judges it.
