@@ -1,6 +1,6 @@
 ---
 name: code
-description: Use when you write or review production code - where logic goes, services and controllers, types, errors, names, smells and comments - and its notes on Java, concurrency, messaging and scheduled jobs, HTTP API design and security, and proving a change done. Lists each code notes file and when to read it.
+description: Use when you add or change an endpoint, controller, service, repository, domain type or build file, fix a bug, refactor, or review a diff - in Java, Micronaut or any stack. Says where logic goes, how to model types and errors, names, smells and comments, and links notes on Java, concurrency, messaging and scheduled jobs, HTTP APIs, security and proving a change done.
 ---
 
 # Code
@@ -9,9 +9,10 @@ Code earns its place when the next change is easy and a test can reach every dec
 
 ## Before you change code
 
-1. Read the code around the change and the project's own rules. A project rule wins. Where it and a rule here
-   disagree, follow the project rule and raise the disagreement as an open question, because two rules that disagree
-   are followed by chance.
+1. Read the code around the change and the project's own rules. A project rule wins, and so does a rule in the
+   stack rules file Ship gave you (a language's rule pack) on the same point: complexity, interfaces, comments. Where
+   a project rule and a rule here disagree, follow the project rule and raise the disagreement as an open question
+   (a Decision in a Ship job), because two rules that disagree are followed by chance.
 2. Look for a change that deletes a branch, mode or layer instead of adding one. A moved branch is two copies of one
    rule, and copies diverge.
 3. Add nothing for a case no current caller has: no parameter, config key, hook or pattern, because every later change
@@ -34,10 +35,10 @@ Code earns its place when the next change is easy and a test can reach every dec
   deleting each pass-through method, single-caller wrapper or one-implementation adapter inside a module; if no
   complexity comes back in its callers, remove it, because it adds a layer to trace and hides nothing.
 - When callers read two or more fields of a record to decide something, move that logic onto the record.
-- Keep each method under the project's complexity gate, or cyclomatic 10 if none is set. A method with more than 7
+- Keep each method under the project's complexity gate, or the stack rules' limit, or cyclomatic 10 if neither is set. A method with more than 7
   parameters, or a change that takes a file past 1000 lines, is a finding unless a structural reason is stated.
 
-Example of a needless interface: [examples.md](examples.md#an-interface-with-one-implementation).
+Example of a needless interface: [references/examples.md](references/examples.md#an-interface-with-one-implementation).
 
 ## Types
 
@@ -78,7 +79,7 @@ Example of a needless interface: [examples.md](examples.md#an-interface-with-one
   interrupt leaves the thread impossible to cancel or shut down.
 - Validate and compute before you mutate, so a method that fails leaves state as it was.
 
-Example of an expected case in the type: [examples.md](examples.md#an-expected-case-in-the-type).
+Example of an expected case in the type: [references/examples.md](references/examples.md#an-expected-case-in-the-type).
 
 ## Names and smells
 
@@ -111,14 +112,15 @@ Example of an expected case in the type: [examples.md](examples.md#an-expected-c
 
 ## Files
 
-Read a note only when the change matches it:
+Before your first edit, read every note the change matches, in full:
 
-- `java.md`: Java or a build file.
-- `concurrency.md`: threads, async work, remote calls, retries, locks, pools or caches.
-- `async-jobs.md`: a message consumer or producer, a scheduled or batch job, or work that can run twice.
-- `http-api.md`: a list endpoint, a change to a published request or response, an API version, or a client of another
-  service.
-- `security.md`: outside input, a secret, a token or a guard.
-- `verify.md`: calling a change done, its evidence, a red check, a conflict or a quarantine.
-- `examples.md`: the worked examples the sections above link to.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.
+- [references/java.md](references/java.md): any Java source or build file, so every change in a Java repo: Java idioms, text blocks,
+  `Optional`, `BigDecimal`, exact arithmetic, resources, and the build's Java level.
+- [references/concurrency.md](references/concurrency.md): threads, async work, remote calls, timeouts, retries, locks, pools or caches.
+- [references/async-jobs.md](references/async-jobs.md): a message consumer or producer, a scheduled or batch job, work that can run twice, or
+  deleting data.
+- [references/http-api.md](references/http-api.md): an endpoint, a list endpoint, a change to a published request or response, an API
+  version, or a client of another service.
+- [references/security.md](references/security.md): outside input, a secret, a token, a session or a guard.
+- [references/verify.md](references/verify.md): calling a change done, its evidence, a red check, a conflict or a quarantine.
+- [references/examples.md](references/examples.md): the worked examples the sections above link to.

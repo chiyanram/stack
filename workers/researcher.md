@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Use before the interview. Answers a job's research questions with facts about today's code, blind to the wanted change.
+description: Use before the interview. Answers a job's research questions with facts about today's code, blind to the wanted change. Writes research.md.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 ---

@@ -9,6 +9,8 @@
   job.py set   <job_dir> <path>=<json> [<path>=<json> ...]
   job.py push  <job_dir> <path>=<json>                  append to a list
   job.py show  <job_dir>                                print job.json
+  job.py check <job_dir> <ticket> pushed               the push gate, run before `git push`: as `to pushed`
+                                                        with no PR number yet; prints READY TO PUSH (exit 0)
 
 `to` moves only when the stage's evidence is on disk. It prints `MOVED: <who> <stage>` (exit 0), or
 `NOT MOVED: <who> <stage>` and one `- <what is missing>. <fix>` line per problem (exit 1). The evidence:
@@ -27,16 +29,20 @@
                       map.md with nothing under `## Open` and `## Not yet clear` and a line under `## Route`
   ticket  build       the job is at tickets; spec-lint.py passes; every `after` ticket is merged; the
                       worktree exists. Takes the checkout-guard.py snapshot of the main checkout when none is open.
+          (every ticket stage from checks on: spec-lint.py still passes and approval.md still answers the spec)
           checks      build.md has a `## Slice N` section for every slice; checkout-guard.py prints
                       CHECKOUT: SAME for the builder turns since the last check. Changes the human says
                       are theirs are accepted with `checkout-guard.py accept`, a command of its own so
                       that the host can ask the human, and are listed in the ticket's `acceptedCheckout`
           review      no builder turn is unchecked; the last checks-N.md is RESULT: GREEN at the worktree's HEAD
           passed      as review, and the last round has review-code.md and a file for every lens in the
-                      ticket's `lenses`, each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD
+                      ticket's `lenses` (and security and observability for a diff over 2 files or 50 lines),
+                      each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD; approval.md answers every
+                      `## Decision` of the build log and the reviews
           pushed      as passed, so a CI fix is checked and reviewed again; the PR number is recorded; at
-                      the first push, no other ticket is at build, checks, review or needs-human
-          ready       the PR number is recorded; ready.py prints READY (job.py runs it and prints its reasons)
+                      the first push, no other ticket is at build, checks, review or needs-human, or waits
+                      with every `after` ticket merged
+          ready       the ticket is pushed; as pushed; the base is recorded; ready.py prints READY
           merged      the ticket is at pushed or ready (job.py cannot see the forge: the lead agent checks it)
   `stopped` (job), `waiting` (ticket) and `needs-human` (both) need no evidence.
 
@@ -46,14 +52,16 @@ digits, `.`, `_` and `-`, so it cannot name a folder outside the job.
 A value that is not valid JSON is stored as a string. `stop` is null or {"kind": …, "text": …};
 job-files.md lists the kinds. Every write sets "updated".
 """
-import glob, json, os, re, subprocess, sys, datetime
+import contextlib, fcntl, glob, json, os, re, subprocess, sys, datetime
+
+import decisions
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JOB_STAGES = ("queued", "research", "interview", "spec", "design-review", "approval", "tickets", "done", "stopped", "needs-human")
 TICKET_STAGES = ("waiting", "build", "checks", "review", "passed", "pushed", "ready", "merged", "needs-human")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENDS = ("research", "design", "prototype", "map")
-STOPS = ("awaiting-answers", "awaiting-approval", "awaiting-slice", "awaiting-push", "needs-human")
+STOPS = ("awaiting-answers", "awaiting-approval", "awaiting-slice", "awaiting-push", "awaiting-merge", "needs-human")
 ONE_WAY = re.compile(r"\bONE-WAY\b(?!:\s*(?:none|no|n/a)\b)", re.IGNORECASE)
 
 def now():
@@ -62,6 +70,16 @@ def now():
 def load(job_dir):
     with open(os.path.join(job_dir, "job.json")) as f:
         return json.load(f)
+
+@contextlib.contextmanager
+def locked(job_dir):
+    """One writer at a time: two builders' turns that end together must not lose each other's update."""
+    with open(os.path.join(job_dir, "job.json.lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 def save(job_dir, job):
     job["updated"] = now()
@@ -138,11 +156,14 @@ def gate_ran(job_dir):
         return []
     return ["the design was designed twice and design-review.md has no VERDICT line. Run the design review"]
 
-def choices_answered(job_dir):
-    spec, go = text(os.path.join(job_dir, "spec.md")), text(os.path.join(job_dir, "approval.md"))
-    choices = sorted(set(re.findall(r"\bspec-\d+\b", spec)), key=lambda c: int(c.split("-")[1]))
-    return [f"{c} has no `{c}: <answer>` line in approval.md. Ask it and record the answer"
-            for c in choices if not re.search(rf"\b{c}\b[*_`]*\s*:\s*\S", go)]
+def choices_answered(job_dir, ticket_dir=None):
+    return [f"{did} has no `{did}: <answer>` line in approval.md (raised in {name}). Ask it and record the answer"
+            for did, name in decisions.unanswered(job_dir, ticket_dir)]
+
+def spec_follows_answers(job_dir):
+    return [f"{did} was answered `{given}`, against the recommended `{rec}`, and the spec does not say `Decided: {given}`. "
+            f"Rewrite the spec and design for `{given}`, add `Decided: {given}` to {did}, and lint again"
+            for did, given, rec in decisions.against_recommendation(job_dir)]
 
 def go_answered(job_dir, job):
     spec = text(os.path.join(job_dir, "spec.md"))
@@ -151,7 +172,7 @@ def go_answered(job_dir, job):
         if job.get("path", {}).get("short") and not re.search(r"\bspec-\d+\b", spec) and not one_way:
             return []
         return ["approval.md is missing. Ask the approval questions and record each answer in it"]
-    return choices_answered(job_dir)
+    return choices_answered(job_dir) + spec_follows_answers(job_dir)
 
 def short_allowed(job_dir, job):
     repos = as_list(job.get("repos"))
@@ -231,7 +252,7 @@ def job_problems(job_dir, job, stage):
             return ["the job has no ticket"]
         if open_:
             return [f"{', '.join(open_)} not merged (or passed, in a repo with no remote). Finish every ticket first"]
-        return [] if has("retro.md") else ["retro.md is missing. Run the retro first (references/retro.md)"]
+        return [] if has("retro.md") else ["retro.md is missing. Run the retro first (methods/retro.md)"]
     return []
 
 def head(wt):
@@ -254,26 +275,46 @@ def last_checks(ticket, ticket_dir):
     found = re.search(r"^# Checks at (\S+)", text(path), re.MULTILINE)
     return path, first_line(path), bool(found) and same_commit(found.group(1), head(ticket.get("worktree") or ""))
 
-def checkout_problems(ticket, ticket_dir):
-    """The builder's turns since the last clean check left the main checkout as it was."""
-    tid, state = ticket.get("id"), os.path.join(ticket_dir, "checkout.json")
+def guard_problems(ticket, state):
     guard = os.path.join(HERE, "checkout-guard.py")
     repo = main_checkout(ticket.get("worktree") or "")
-    run_accept = f"On their yes run `python3 {guard} accept {repo} {state}`, a command of its own so that the host can ask them, then this again"
-    ask = f"Ask the human whether that change is theirs. {run_accept}"
-    if not os.path.exists(state):
-        checks = last_checks(ticket, ticket_dir)
-        if (checks and checks[2]) or (checks is None and ticket.get("stage") == "checks"):
-            return []  # no builder turn since the last check
-        if ticket.get("stage") == "waiting":
-            return [f"the ticket was never at `build`. Start every builder turn with `to {tid} build`"]
-        return [f"the worktree changed since the last checks and no snapshot covers that builder turn: every builder turn starts with `to {tid} build`",
-                f"Ask the human whether the main checkout is as they left it. {run_accept}"]
     found = run("checkout-guard.py", "check", repo, state)
     if found.returncode == 0:
         return []
     lines = [l[2:] for l in found.stdout.splitlines() if l.startswith("- ")] or [(found.stderr or found.stdout).strip()]
-    return [f"the main checkout changed during the build: {l}" for l in lines] + [ask]
+    return [f"the main checkout changed during the build: {l}" for l in lines] + [
+        f"Ask the human whether that change is theirs. On their yes run `python3 {guard} accept {repo} {state}`, "
+        "a command of its own so that the host can ask them, then this again"]
+
+def checkout_problems(ticket, ticket_dir):
+    """The builder's turns since the last clean check left the main checkout as it was."""
+    tid, state = ticket.get("id"), os.path.join(ticket_dir, "checkout.json")
+    checked = os.path.join(ticket_dir, "checked.json")
+    guard = os.path.join(HERE, "checkout-guard.py")
+    repo = main_checkout(ticket.get("worktree") or "")
+    run_accept = f"On their yes run `python3 {guard} accept {repo} {state}`, a command of its own so that the host can ask them, then this again"
+    if not os.path.exists(state):
+        checks = last_checks(ticket, ticket_dir)
+        if (checks and checks[2]) or (checks is None and ticket.get("stage") == "checks"):
+            # no builder turn moved HEAD since the last check; the snapshot taken then shows any other change
+            return guard_problems(ticket, checked) if os.path.exists(checked) else []
+        if ticket.get("stage") == "waiting":
+            return [f"the ticket was never at `build`. Start every builder turn with `to {tid} build`"]
+        return [f"the worktree changed since the last checks and no snapshot covers that builder turn: every builder turn starts with `to {tid} build`",
+                f"Ask the human whether the main checkout is as they left it. {run_accept}"]
+    return guard_problems(ticket, state)
+
+def tiny_diff(ticket):
+    """At most 2 files and under 50 changed lines since the base; True when the base is not recorded."""
+    wt, base = ticket.get("worktree") or "", ticket.get("base")
+    if not base:
+        return True
+    found = subprocess.run(["git", "-C", wt, "diff", "--numstat", f"{base}...HEAD"], capture_output=True, text=True)
+    if found.returncode != 0:
+        return True
+    rows = [line.split("\t") for line in found.stdout.splitlines() if line.strip()]
+    changed = sum(int(a) + int(d) for a, d, *_ in rows if a.isdigit() and d.isdigit())
+    return len(rows) <= 2 and changed < 50
 
 def review_problems(job, ticket, ticket_dir):
     round_dir = last(ticket_dir, "round-*", r"round-(\d+)$")
@@ -281,6 +322,8 @@ def review_problems(job, ticket, ticket_dir):
         return ["no review round. Run the round"]
     lenses = {"code"} | {os.path.basename(p)[len("review-"):-len(".md")] for p in glob.glob(os.path.join(round_dir, "review-*.md"))}
     lenses |= set(as_list(ticket.get("lenses")))
+    if not tiny_diff(ticket):
+        lenses |= {"security", "observability"}  # tickets.md step 4: only a tiny diff gets the code lens alone
     problems, at = [], head(ticket.get("worktree", ""))
     for lens in sorted(lenses):
         name = f"{os.path.basename(round_dir)}/review-{lens}.md"
@@ -295,7 +338,7 @@ def review_problems(job, ticket, ticket_dir):
                 problems.append(f"{name} reviewed {sha[:7] or 'no commit'}, and the worktree is at {at[:7]}. Run a new round")
     return problems
 
-def ticket_problems(job_dir, job, ticket, stage):
+def ticket_problems(job_dir, job, ticket, stage, pre_push=False):
     tid = ticket.get("id")
     ticket_dir = os.path.join(job_dir, "tickets", tid)
     if stage in ("waiting", "needs-human"):
@@ -307,13 +350,19 @@ def ticket_problems(job_dir, job, ticket, stage):
     no_wt = [] if os.path.isdir(ticket.get("worktree") or "") else [
         f"the worktree {ticket.get('worktree') or '(not recorded)'} does not exist. Make it and set tickets.{tid}.worktree"]
     if stage == "build":
-        problems = lint(job_dir)
+        problems = lint(job_dir) + go_answered(job_dir, job)
         stages = {t.get("id"): t.get("stage") for t in job.get("tickets", [])}
         problems += [f"{a} is `{stages.get(a, 'unknown')}`, not merged. {tid} waits for it" for a in as_list(ticket.get("after"))
                      if stages.get(a) != "merged"]
         return problems + no_wt
     if stage != "merged" and no_wt:
         return no_wt
+    if stage in ("checks", "review", "passed", "pushed", "ready"):
+        spec = lint(job_dir) + go_answered(job_dir, job)
+        if spec:
+            return spec + ["The spec changed after the tickets started: fix it and get its answers before the ticket moves on"]
+    if stage == "ready" and ticket.get("stage") not in ("pushed", "ready"):
+        return [f"{tid} is `{ticket.get('stage')}`. Only a pushed ticket gets the ready check: push it first"]
     if stage == "checks":
         slices, build = ticket.get("slices"), text(os.path.join(ticket_dir, "build.md"))
         if not isinstance(slices, int) or slices < 1:
@@ -321,7 +370,7 @@ def ticket_problems(job_dir, job, ticket, stage):
         missing = [str(n) for n in range(1, slices + 1) if not re.search(rf"^## Slice {n}\b", build, re.MULTILINE)]
         problems = [f"build.md has no `## Slice {', '.join(missing)}` section. Spawn the builder again"] if missing else []
         return problems + checkout_problems(ticket, ticket_dir)
-    if stage in ("review", "passed", "pushed"):
+    if stage in ("review", "passed", "pushed", "ready"):
         if os.path.exists(os.path.join(ticket_dir, "checkout.json")):
             return [f"the builder's last turn is not checked. Run `to {tid} checks` first"]
         checks = last_checks(ticket, ticket_dir)
@@ -334,14 +383,20 @@ def ticket_problems(job_dir, job, ticket, stage):
             return [f"{name} did not run at the worktree's HEAD ({head(ticket.get('worktree') or '')[:7]}). Run the checks again"]
         if stage == "review":
             return []
-        problems = review_problems(job, ticket, ticket_dir)
+        problems = review_problems(job, ticket, ticket_dir) + choices_answered(job_dir, ticket_dir)
         if stage == "passed":
             return problems
-        busy = [] if ticket.get("pushes") else [
-            f"{t.get('id')} is `{t.get('stage')}`" for t in job.get("tickets", [])
-            if t.get("id") != tid and t.get("stage") in ("build", "checks", "review", "needs-human")]
-        return problems + no_pr + ([f"{', '.join(busy)}. Every ticket built with {tid} passes before the first push"] if busy else [])
-    if stage == "ready":
+        if stage == "pushed":
+            stages = {t.get("id"): t.get("stage") for t in job.get("tickets", [])}
+            startable = lambda t: t.get("stage") == "waiting" and all(stages.get(a) == "merged" for a in as_list(t.get("after")))
+            busy = [] if ticket.get("pushes") else [
+                f"{t.get('id')} is `{t.get('stage')}`" + (" and can start" if t.get("stage") == "waiting" else "")
+                for t in job.get("tickets", [])
+                if t.get("id") != tid and (t.get("stage") in ("build", "checks", "review", "needs-human") or startable(t))]
+            pr_needed = [] if pre_push else no_pr
+            return problems + pr_needed + ([f"{', '.join(busy)}. Every ticket built with {tid} passes before the first push"] if busy else [])
+        if problems:
+            return problems
         if no_pr or not ticket.get("base"):
             return no_pr + ([] if ticket.get("base") else [f"the base is not recorded. Set tickets.{tid}.base to BASE_REF"])
         found = run("ready.py", "--job-dir", job_dir, "--ticket-dir", ticket_dir, "--wt", ticket.get("worktree") or "", "--base", ticket["base"])
@@ -353,6 +408,24 @@ def ticket_problems(job_dir, job, ticket, stage):
             return [f"{tid} is `{ticket.get('stage')}`. Only a pushed or ready ticket whose PR the forge shows as merged moves to merged"]
         return no_pr
     return []
+
+def check(job_dir, args):
+    """job.py check <job_dir> <ticket> pushed: the push gate before `git push`, with no PR number yet."""
+    if len(args) != 2 or args[1] != "pushed":
+        raise SystemExit("usage: job.py check <job_dir> <ticket> pushed")
+    job = load(job_dir)
+    ticket = next((t for t in job.get("tickets", []) if t.get("id") == args[0]), None)
+    if ticket is None or not ID.match(args[0]):
+        print(f"job.py: no ticket {args[0]!r} in job.json", file=sys.stderr)
+        return 2
+    problems = ticket_problems(job_dir, job, ticket, "pushed", pre_push=True)
+    if problems:
+        print(f"NOT READY TO PUSH: {args[0]}")
+        for problem in problems:
+            print(f"- {problem}")
+        return 1
+    print(f"READY TO PUSH: {args[0]}")
+    return 0
 
 def move(job_dir, args):
     """job.py to <job_dir> [<ticket>] <stage>. Returns the exit code."""
@@ -379,20 +452,27 @@ def move(job_dir, args):
         return 1
     if who != "job":
         state = os.path.join(job_dir, "tickets", who, "checkout.json")
+        checked = os.path.join(job_dir, "tickets", who, "checked.json")
         if stage == "build" and not os.path.exists(state):
             os.makedirs(os.path.dirname(state), exist_ok=True)
             taken = run("checkout-guard.py", "snapshot", main_checkout(holder["worktree"]), state)
             if taken.returncode != 0:
                 print(f"NOT MOVED: {who} {stage}\n- checkout-guard.py could not take the snapshot: {(taken.stderr or taken.stdout).strip()}")
                 return 1
-        if stage == "checks" and os.path.exists(state):
-            try:
-                accepted = json.loads(text(state)).get("accepted") or []
-            except ValueError:
-                accepted = []
-            if accepted:
-                holder["acceptedCheckout"] = (holder.get("acceptedCheckout") or []) + accepted
-            os.remove(state)
+            if os.path.exists(checked):
+                os.remove(checked)
+        if stage == "checks":
+            for path in (state, checked):
+                try:
+                    accepted = json.loads(text(path)).get("accepted") or [] if os.path.exists(path) else []
+                except ValueError:
+                    accepted = []
+                if accepted:
+                    holder["acceptedCheckout"] = (holder.get("acceptedCheckout") or []) + accepted
+            if os.path.exists(state):
+                os.remove(state)
+            # the checkout as checked: a later turn that skips `to build` is compared with it
+            run("checkout-guard.py", "snapshot", main_checkout(holder["worktree"]), checked)
         if stage == "pushed" and holder.get("stage") != "pushed":
             holder["pushes"] = (holder.get("pushes") or 0) + 1
     holder["stage"] = stage
@@ -458,7 +538,14 @@ def main(argv):
         print(job_dir)
         return
     if cmd == "to":
-        sys.exit(move(where, argv[3:]))
+        with locked(where):
+            sys.exit(move(where, argv[3:]))
+    if cmd == "check":
+        sys.exit(check(where, argv[3:]))
+    with locked(where):
+        edit(where, cmd, argv)
+
+def edit(where, cmd, argv):
     job = load(where)
     before = stages(job)
     if cmd == "set":
@@ -480,4 +567,11 @@ def main(argv):
     save(where, job)
 
 if __name__ == "__main__":
-    main(sys.argv)
+    try:
+        main(sys.argv)
+    except FileNotFoundError as error:
+        raise SystemExit(f"job.py: {error.filename}: no such file. Check the job folder, or create the job with `new`")
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"job.py: job.json is not valid JSON ({error}). Only job.py writes it: restore it from its last good state")
+    except (TypeError, AttributeError, IndexError, KeyError) as error:
+        raise SystemExit(f"job.py: cannot apply {' '.join(sys.argv[1:4])!r}: {error}. Check the path and the value")

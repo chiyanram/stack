@@ -23,7 +23,8 @@ PY = sys.executable or "python3"
 # Written by scripts/sync.py. A skill path through a host's link resolves to skills/<name>/ and stays allowed.
 GENERATED = [".claude/agents", ".github/agents", ".claude/skills", ".agents/skills"]
 SHIP_SCRIPTS = "skills/ship/scripts/"
-STACK_PACKS = "skills/ship/references/stack/"
+SHIP_TESTS = "tests/ship/"
+STACK_PACKS = "skills/ship/rules/"
 CATALOG = re.compile(r"^skills/java-guardrails/assets/.+/libs\.versions\.toml\.fragment$")
 GIT_COMMIT = re.compile(r"(?:^|[;&|(`\s])git(?:\s+-[cC]\s+\S+)*\s+commit(?![\w-])")
 SUBJECT = re.compile(r"^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S")
@@ -65,12 +66,12 @@ def suite(folder, pattern="test_*.py"):
 
 
 def test_for(path):
-    """The test file that covers a Ship script, or None when it has none."""
+    """The test file in tests/ship/ that covers a Ship script or is one, or None when it has none."""
     name = os.path.basename(path)
     if name.startswith("test_"):
         return name
     test = "test_" + os.path.splitext(name)[0].replace("-", "_") + ".py"
-    return test if os.path.isfile(os.path.join(ROOT, SHIP_SCRIPTS, test)) else None
+    return test if os.path.isfile(os.path.join(ROOT, SHIP_TESTS, test)) else None
 
 
 def message_problems(message):
@@ -108,12 +109,12 @@ def post_edit(path):
         ok, out = packs()
         if not ok:
             failures.append(f"packs.py --check failed after the edit to {path}:\n{out}")
-    if path.startswith(SHIP_SCRIPTS) and path.endswith((".py", ".sh")):
+    if path.startswith((SHIP_SCRIPTS, SHIP_TESTS)) and path.endswith((".py", ".sh")):
         test = test_for(path)
         if test:
-            ok, out = suite(SHIP_SCRIPTS, test)
+            ok, out = suite(SHIP_TESTS, test)
             if not ok:
-                failures.append(f"{SHIP_SCRIPTS}{test} failed after the edit to {path}:\n{out}")
+                failures.append(f"{SHIP_TESTS}{test} failed after the edit to {path}:\n{out}")
     if (under(path, "scripts") and path.endswith(".py")) or CATALOG.match(path):
         ok, out = suite("scripts")
         if not ok:
@@ -137,10 +138,10 @@ def pre_commit():
     for name, (ok, out) in [("packs.py --check", packs()), ("the scripts/ suite", suite("scripts"))]:
         if not ok:
             failures.append(f"{name} failed:\n{out}")
-    if any(p.startswith(SHIP_SCRIPTS) for p in changed_paths()):
-        ok, out = suite(SHIP_SCRIPTS)
+    if any(p.startswith((SHIP_SCRIPTS, SHIP_TESTS)) for p in changed_paths()):
+        ok, out = suite(SHIP_TESTS)
         if not ok:
-            failures.append(f"the {SHIP_SCRIPTS} suite failed:\n{out}")
+            failures.append(f"the {SHIP_TESTS} suite failed:\n{out}")
     return failures
 
 

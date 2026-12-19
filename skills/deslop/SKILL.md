@@ -1,6 +1,6 @@
 ---
 name: deslop
-description: Use only when the person asks for a deslop pass (/deslop), when an implemented branch is ready for review and its diff needs a behaviour-neutral cleanup first — restating comments, defensive checks for states that cannot occur, type laundering, one-use indirection, unnamed fallbacks and shims, dead code, deep nesting, and style that fights the surrounding file. Diff-scoped; never a repo-wide pass, never a replacement for review.
+description: Use when the person asks for a deslop pass (/deslop), or when an implemented branch is ready for review and its diff needs a behaviour-neutral cleanup first — restating comments, defensive checks for states that cannot occur, type laundering, one-use indirection, unnamed fallbacks and shims, dead code, deep nesting, and style that fights the surrounding file. Diff-scoped; never a repo-wide pass, never a replacement for review.
 ---
 
 # Deslop
@@ -123,4 +123,3 @@ The fix is at what produced the null: one constructor, and an injected final col
 
 ## Files
 
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

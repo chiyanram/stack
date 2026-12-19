@@ -1,6 +1,7 @@
 ---
 name: verify
 description: "Use only when the person types /verify create or /verify maintain. Create: write a project-local verification skill that launches the app and drives it the way a user does (HTTP service, CLI, UI), with a feature map, and prove it end to end. Maintain: a periodic pass that keeps that skill and its feature map honest against the code and a live run."
+disable-model-invocation: true
 ---
 
 # Verify
@@ -94,4 +95,3 @@ Keep concise run notes (features covered, unreachable prerequisites, confirmed d
 
 - `references/feature-map-example/`: the shape of a feature map (README index and one file per feature); open at
   Create step 3.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.

@@ -7,7 +7,9 @@
 # Exit 0 only when every command passed and every AC-n is cited.
 # Exit 2 (RESULT: BLOCKED) when a command could not run at all (exit 126 or 127: not executable or not found):
 # a tool that did not run is never reported as clean or as a code failure. Exit 2 from the kit's own checks
-# (gate-diff.py, api-diff.sh: "could not run") counts as BLOCKED too.
+# (gate-diff.py, house-style.py, api-diff.sh: "could not run") counts as BLOCKED too.
+# Exit 2 (RESULT: BLOCKED) too when no command is given or the spec is missing. A pipeline fails when any
+# command in it fails (pipefail).
 # Exit 1 (RESULT: RED), before any command runs, when the worktree has uncommitted or untracked files: the
 # result would be stamped with a commit that is not what ran, and the builder is the one who commits.
 set -u
@@ -15,6 +17,13 @@ WT=$1; OUT=$2; SPEC=$3; shift 3
 TICKET=""
 [ "${1:-}" = "--ticket" ] && { TICKET=${2:?--ticket needs an id}; shift 2; }
 [ "${1:-}" = "--" ] && shift
+# Nothing to run, or no spec to read the AC-n from, is never GREEN: the gate did not run.
+usage_blocked() {
+  { echo 'RESULT: BLOCKED'; echo; echo "# Checks not run"; echo; echo "$1"; } > "$OUT"
+  exit 2
+}
+[ $# -gt 0 ] || usage_blocked "No command was given: pass the lint and the full gate after --."
+[ -f "$SPEC" ] || usage_blocked "No spec at $SPEC: pass the job's spec.md."
 # The result goes on the first line. Written through a temp file: `sed -i` with a `\n` replacement is GNU only.
 prepend() {
   { printf '%s\n\n' "$1"; cat "$OUT"; } > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
@@ -50,11 +59,11 @@ fi
 } > "$OUT"
 for cmd in "$@"; do
   log=$(mktemp)
-  (cd "$WT" && bash -c "$cmd") > "$log" 2>&1
+  (cd "$WT" && bash -o pipefail -c "$cmd") > "$log" 2>&1
   code=$?
   last=$(grep -v '^[[:space:]]*$' "$log" | tail -n 1 | tr '|' '/' | cut -c1-160)
   case $code in 126|127) blocked=1; last="could not run: $last";; esac
-  case $code:$cmd in 2:*gate-diff.py*|2:*api-diff.sh*) blocked=1; last="could not run: $last";; esac
+  case $code:$cmd in 2:*gate-diff.py*|2:*house-style.py*|2:*api-diff.sh*) blocked=1; last="could not run: $last";; esac
   echo "| \`$cmd\` | $code | $last |" >> "$OUT"
   [ $code -ne 0 ] && fail=1 && { echo; echo "<details><summary>$cmd</summary>"; echo; echo '```'; tail -n 40 "$log"; echo '```'; echo "</details>"; } >> "$OUT.fail"
   rm -f "$log"

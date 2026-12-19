@@ -1,0 +1,148 @@
+{
+  "about": "Round 2 runs 2-18 (PREREGISTRATION-2.md); run 1, the pilot, ran in the cloud.",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "runs": [
+    {
+      "id": "t3-a-2",
+      "repo": "chiyanram/ship-eval2-t3-a",
+      "prefix": "/ship ",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-a-3",
+      "repo": "chiyanram/ship-eval2-t3-a",
+      "prefix": "/ship ",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-b-1",
+      "repo": "chiyanram/ship-eval2-t3-b",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-b-2",
+      "repo": "chiyanram/ship-eval2-t3-b",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-b-3",
+      "repo": "chiyanram/ship-eval2-t3-b",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-c-1",
+      "repo": "chiyanram/ship-eval2-t3-c",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-c-2",
+      "repo": "chiyanram/ship-eval2-t3-c",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t3-c-3",
+      "repo": "chiyanram/ship-eval2-t3-c",
+      "prompt": [
+        "prompts/round2/prompt-T3.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-a-1",
+      "repo": "chiyanram/ship-eval2-t4-a",
+      "prefix": "/ship ",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-a-2",
+      "repo": "chiyanram/ship-eval2-t4-a",
+      "prefix": "/ship ",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-a-3",
+      "repo": "chiyanram/ship-eval2-t4-a",
+      "prefix": "/ship ",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-b-1",
+      "repo": "chiyanram/ship-eval2-t4-b",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-b-2",
+      "repo": "chiyanram/ship-eval2-t4-b",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-b-3",
+      "repo": "chiyanram/ship-eval2-t4-b",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-c-1",
+      "repo": "chiyanram/ship-eval2-t4-c",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-c-2",
+      "repo": "chiyanram/ship-eval2-t4-c",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    },
+    {
+      "id": "t4-c-3",
+      "repo": "chiyanram/ship-eval2-t4-c",
+      "prompt": [
+        "prompts/round2/prompt-T4.md",
+        "prompts/round2/autonomy-2.md"
+      ]
+    }
+  ]
+}

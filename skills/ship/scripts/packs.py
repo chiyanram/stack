@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "stack")
+STACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rules")
 STANDARDS_DIR = os.path.join(os.path.expanduser("~"), ".ship", "standards")
 LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
@@ -96,7 +96,7 @@ def parse_pack(path):
             if not lens:
                 raise PackError(f"{where}: rule has no [lens: …] tag")
             applies = re.search(r"\[applies: ([^\]]+)\]", line)
-            enforced = re.search(r"\[enforced: ([a-z]+):[^\]]+\]", line)
+            enforced = re.search(r"\[enforced: ([a-z-]+):[^\]]+\]", line)
             if enforced and enforced[1] not in GUARDRAILS:
                 raise PackError(f"{where}: unknown guardrail tool {enforced[1]!r}")
             rules.append({

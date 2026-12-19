@@ -35,4 +35,3 @@ A squash-merged branch is not an ancestor of the base, so `MERGED` reads `no`; i
 ## Files
 
 - `scripts/worktree-audit.sh`: the audit; run it at step 1.
-- `THIRD_PARTY_NOTICES.md`: the authors and licences of the material adapted here; read only when asked.
