@@ -6,6 +6,9 @@ import sys
 import tempfile
 import unittest
 
+# The developer's own git config must not reach the test repos: core.fsmonitor leaves a socket and a daemon in each.
+os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "git-safe.py")
 
 
