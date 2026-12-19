@@ -9,15 +9,15 @@
 java -version                      # must say 25; if not: brew install openjdk@25
 claude setup-token                 # sign in, then copy the token it prints
 export CLAUDE_CODE_OAUTH_TOKEN=<paste the token>
-git clone -b claude/project-thread-k2c975 https://github.com/chiyanram/stack ship-runner
+git clone -b claude/project-thread-g1n88s https://github.com/chiyanram/stack ship-runner
 cd ship-runner/evals/runner
 ```
 
 ## Run
 
 ```bash
-python3 run_evals.py round2-remaining.json --dry-run   # checks git access and sign-in, lists the runs
-python3 run_evals.py round2-remaining.json             # runs them, 3 at a time
+python3 run_evals.py round2.json --dry-run   # checks git access and sign-in, lists the runs
+python3 run_evals.py round2.json             # runs them, 3 at a time
 ```
 
 Stopped half way? Run the same command again: finished runs are skipped. `--only t3-b-1,t3-b-2` picks runs,
@@ -41,5 +41,5 @@ and `result.json`, and `summary.csv` with cost, time, turns and autonomy marks f
 ## Manifests
 
 A manifest lists runs: `id`, fixture `repo` (`owner/name` or a git URL), `prompt` files joined with a blank line,
-and an optional `prefix` such as `/ship `. `round2-remaining.json` holds round 2's runs 2 to 18; its prompts in
+and an optional `prefix` such as `/ship `. `round2.json` holds all 18 round 2 runs (`round2-remaining.json`, runs 2 to 18, is kept from before the pilot stopped counting); its prompts in
 `prompts/round2/` are copies of `evals/ablation/prompt-T3.md`, `prompt-T4.md` and `autonomy-2.md`.

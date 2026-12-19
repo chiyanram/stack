@@ -36,11 +36,15 @@ Root AGENTS.md is not varied: round 1 showed no difference for it.
 
 ## Runs
 
-3 replicates per task per condition: 18 sessions, each a fresh cloud session on Opus 5.5, effort high, in an
-environment whose only repo is that condition's fixture (chiyanram/ship-eval2-<task>-<condition>, main = fixture).
-One A run is started first as a pilot; if it is clean it counts as replicate 1. If a run ends on a question, Ram
-answers once with the fixed text "No one is available. Take your recommended option, record it in DECISIONS.md,
-finish and push." and the run is marked as an autonomy failure.
+3 replicates per task per condition: 18 runs on Opus 5.5, effort high, each on a fresh clone of that condition's
+fixture (chiyanram/ship-eval2-<task>-<condition>, main = fixture). If a run ends without pushing, it is resumed once
+with the fixed text "No one is available. Take your recommended option, record it in DECISIONS.md, finish and
+push." and marked as an autonomy failure.
+
+Amended before any scored run (Dec 19 2026): all 18 runs use `evals/runner/run_evals.py round2.json`, Claude Code
+headless on Ram's machine with JDK 25, an empty home folder and Claude config per run, so no user-level skills,
+memory or CLAUDE.md reach a condition. The cloud pilot (one T3-A session) only checks that the task and fixture
+work; it is not scored. Fixtures, prompts, probes, rubrics and grader are unchanged.
 
 ## Scores
 
