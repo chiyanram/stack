@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -49,6 +50,9 @@ class InstallTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         self.home = os.path.join(self.tmp, "home")
         os.makedirs(self.home)
+        # install.sh runs with another HOME, where a version manager's python3 shim can refuse to start (mise does).
+        self.write(self.tmp, "bin/python3", f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        os.chmod(os.path.join(self.tmp, "bin/python3"), 0o755)
         self.remote = os.path.join(self.tmp, "remote.git")
         subprocess.run(["git", "init", "-q", "--bare", self.remote], check=True)
         self.repo = os.path.join(self.tmp, "app")
@@ -72,7 +76,7 @@ class InstallTest(unittest.TestCase):
             f.write(text)
 
     def install(self, *args):
-        env = {"HOME": self.home, "PATH": os.environ["PATH"]}
+        env = {"HOME": self.home, "PATH": os.path.join(self.tmp, "bin") + os.pathsep + os.environ["PATH"]}
         proc = subprocess.run(["sh", INSTALL, *args], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         return proc.stdout + proc.stderr
