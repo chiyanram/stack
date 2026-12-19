@@ -2,8 +2,10 @@
 # Install Ship for Claude Code and GitHub Copilot, for you (all repos, the default) or into a project (committed with it).
 #   install.sh                      ask: user (the default) or project (the git repo you are in)
 #   install.sh --project <dir>      into the git repo at <dir>: .agents/skills, .claude/skills (links),
-#                                   .claude/agents, .github/agents. You review and commit the new files.
-#   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills
+#                                   .claude/agents, .github/agents, .claude/rules/ship, .github/instructions/ship.
+#                                   You review and commit the new files.
+#   install.sh --user               for you: ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills,
+#                                   and the rules in ~/.claude/rules/ship and ~/.copilot/instructions/ship
 #   install.sh --add-safe-rules     also let Ship read its worktrees and run its own scripts without asking (Claude Code)
 #   install.sh --clean <dir>        also remove an older install that lived inside <dir> (its job files stay)
 # Installs every skill in skills/. Never overwrites a skill or agent it did not write.
@@ -57,6 +59,8 @@ if [ "$MODE" = project ]; then
   LINK_PREFIX="../../.agents/skills/"
   CLAUDE_AGENTS="$PROJECT/.claude/agents"
   COPILOT_AGENTS="$PROJECT/.github/agents"
+  CLAUDE_RULES="$PROJECT/.claude/rules/ship"
+  COPILOT_RULES="$PROJECT/.github/instructions/ship"
 else
   SKILL_HOME="$HOME/.agents/skills"
   LINK_HOSTS="$HOME/.claude/skills
@@ -64,6 +68,8 @@ $HOME/.copilot/skills"
   LINK_PREFIX="$HOME/.agents/skills/"
   CLAUDE_AGENTS="$HOME/.claude/agents"
   COPILOT_AGENTS="$HOME/.copilot/agents"
+  CLAUDE_RULES="$HOME/.claude/rules/ship"
+  COPILOT_RULES="$HOME/.copilot/instructions/ship"
 fi
 
 # LINK_HOSTS holds one path per line: split words on newlines only, so a path with a space stays whole.
@@ -146,6 +152,24 @@ for f in "$CLAUDE_AGENTS"/*.md "$COPILOT_AGENTS"/*.agent.md; do
   esac
 done
 
+# Native rule files (a YAML header with paths: and applyTo:) go to one ship/ folder per host, which Ship owns
+# whole: Claude Code loads *.md there by paths:, Copilot loads *.instructions.md by applyTo:.
+put_rules() {
+  if [ -e "$1" ] && [ ! -e "$1/$MARKER" ]; then
+    echo "skipped $1: a folder with this name exists and was not written by Ship" >&2
+    return
+  fi
+  rm -rf "$1"
+  mkdir -p "$1"
+  for f in "$KIT"/skills/ship/rules/*.md; do
+    [ "$(head -n 1 "$f")" = "---" ] || continue
+    cp "$f" "$1/$(basename "$f" .md)$2"
+  done
+  : > "$1/$MARKER"
+}
+put_rules "$CLAUDE_RULES" .md
+put_rules "$COPILOT_RULES" .instructions.md
+
 # The old wildcard commit rules also matched `git -C x.factory/y push origin commit`. Remove them always.
 # With --add-safe-rules: read the worktrees (../<repo>.ship/...), and run Ship's own scripts
 # at their exact paths. git in a worktree goes through git-safe.py, which allows no push.
@@ -186,10 +210,10 @@ if [ -n "$CLEAN" ]; then
 fi
 
 if [ "$MODE" = project ]; then
-  echo "installed skills:$SKILLS and the agents into $PROJECT (.agents/skills, .claude/skills, .claude/agents, .github/agents)"
+  echo "installed skills:$SKILLS, the agents and the rules into $PROJECT (.agents/skills, .claude/skills, .claude/agents, .github/agents, .claude/rules/ship, .github/instructions/ship)"
   echo "Review them with git -C $PROJECT status, then commit them with the project. Nothing was committed."
 else
-  echo "installed skills:$SKILLS (in ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills), and the agents"
+  echo "installed skills:$SKILLS (in ~/.agents/skills, linked from ~/.claude/skills and ~/.copilot/skills), the agents, and the rules (~/.claude/rules/ship, ~/.copilot/instructions/ship)"
 fi
 if [ "$SAFE_RULES" = yes ]; then
   echo "Claude Code: Ship reads its worktrees and runs its scripts without asking (~/.claude/settings.json). Push still asks."
