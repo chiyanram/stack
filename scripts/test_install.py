@@ -132,6 +132,16 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(read(os.path.join(self.repo, ".claude/skills/factory/notes.md")), "mine\n")
         self.assertIn("it has no Ship marker", out)
 
+    def test_a_failed_kit_check_shows_what_the_check_said(self):
+        self.write(self.tmp, "broken/python3", "#!/bin/sh\necho 'stale: .claude/agents/builder.md'\nexit 1\n")
+        os.chmod(os.path.join(self.tmp, "broken/python3"), 0o755)
+        env = {"HOME": self.home, "PATH": os.path.join(self.tmp, "broken") + os.pathsep + os.environ["PATH"]}
+        proc = subprocess.run(["sh", INSTALL, "--user"], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("stale: .claude/agents/builder.md", proc.stderr)
+        self.assertIn("nothing installed", proc.stderr)
+        self.assertEqual(tree(self.home), {}, "installed from a kit that failed its check")
+
     def test_settings_change_only_to_add_the_safe_rules(self):
         settings = os.path.join(self.home, ".claude/settings.json")
         mine = '{\n  "permissions": {\n    "allow": [\n      "Bash(make test)"\n    ]\n  }\n}\n'
