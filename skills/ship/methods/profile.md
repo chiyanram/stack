@@ -12,6 +12,5 @@ Write exactly these sections:
   - `guardrails:` the checks that run in the full gate, from this list: `spotless`, `checkstyle`, `pmd`, `archunit`, `errorprone`, `nullaway`, `testlayout`, `pitest`, `locking`, `dependency-analysis`, `openapi`, `oasdiff` (also `openapi spec:` with its path), `golden`; or `none`.
   - `start:` the command that starts the service locally with its dependencies (from the README, a compose file or the build), or `unknown`; the run lens uses it.
   - `commit convention:`, `branch pattern:` (placeholders `<key>`, `<job>`, `<ticket>`, `<slug>`; default `ship/<job>-<ticket>`), `changelog:` (a file or `none`), `tiny diff: at most 2 files, under 50 lines`.
-  - `stack warnings:` each unsupported combination from `RULES/index.md` the repo has, or `none`.
   - `review guide:` `REVIEW.md` when the repo has one at its root on `base:`, else `none`. With `none`, offer `SKILL_DIR/assets/REVIEW.md` in one line; on yes, the first ticket adds it, so it lands through that ticket's PR.
 - `## Overrides (human)`: kept as it was, or empty. Its values win over every other section.

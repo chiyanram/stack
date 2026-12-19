@@ -2,8 +2,6 @@
 
 Load when: `**/src/main/java/**/*.java`, `**/src/main/resources/application*.yml`, `**/src/main/resources/application*.properties`, `**/pom.xml`, `**/build.gradle*`, `**/gradle.properties`, `**/micronaut-cli.yml`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Serialization and validation
 
 - Annotate every type that crosses the JSON boundary with `@Serdeable` (or `@Serdeable.Serializable` / `.Deserializable`), because Micronaut Serialization refuses types that are not marked. [lens: code] [applies: micronaut>=4] [source: https://micronaut-projects.github.io/micronaut-serialization/latest/guide/#quickStart]

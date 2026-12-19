@@ -2,8 +2,6 @@
 
 Load when: `**/src/test/java/**/*.java`, `**/src/integrationTest/**`, `**/src/test/resources/**/*.feature`, `**/src/test/resources/junit-platform.properties`, `**/src/test/resources/application-test.yml`, `**/docker-compose*.y*ml`, `**/compose*.y*ml`, `**/pom.xml`, `**/build.gradle*`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Build and versions
 
 - Keep JUnit 5.14.x on Micronaut 4 and let `micronaut-test` manage it, because micronaut-test 4.10 manages JUnit 5.14 and no 4.x release targets JUnit 6. [lens: code] [applies: micronaut-test<5] [source: https://github.com/micronaut-projects/micronaut-test/blob/v4.10.2/gradle/libs.versions.toml]
