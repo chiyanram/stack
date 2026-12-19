@@ -64,10 +64,19 @@ Apply a rule only when its `applies` tag matches the repo profile's `stack:` lin
 
 ## Telemetry
 
-- Choose one telemetry path and record it in the profile (`telemetry=host|agent|otel`); its rules, sampling included, are in `observability-otel.md`, because each path is configured differently and two paths at once duplicate telemetry. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto]
+- Choose one telemetry path and record it in the profile (`telemetry=host|agent|otel`); its setup rules follow; sampling and the rest are in `observability-otel.md`, because each path is configured differently and two paths at once duplicate telemetry. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto]
 - Write logs through `ExecutionContext.getLogger()` (or the Micronaut-injected `java.util.logging.Logger`), because those logs carry the invocation id into Application Insights. [lens: observability] [applies: telemetry=host] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-java#logger]
 - Keep the host `logLevel` at `Information` or lower for non-user categories, because dependencies are logged at Information and disappear at Warning. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring#dependencies]
 - Carry the correlation id (and the entry point that started the run) in the queue message metadata when one function enqueues work for another, because the trace and the log trail stop at a queue that does not carry them. [lens: observability] [source: https://github.com/addyosmani/agent-skills/blob/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74/skills/observability-and-instrumentation/SKILL.md#L79-L104]
+
+### Telemetry path
+
+- On the agent path, set `APPLICATIONINSIGHTS_ENABLE_AGENT=true`, and remove the old `XDT_MicrosoftApplicationInsights_Java` and `ApplicationInsightsAgent_EXTENSION_VERSION` settings, because apps that keep them start slowly. [lens: observability] [applies: telemetry=agent] [source: https://learn.microsoft.com/en-us/troubleshoot/azure/azure-monitor/app-insights/telemetry/auto-instrumentation-troubleshoot#slow-startup-times]
+- On the OpenTelemetry path, set `"telemetryMode": "OpenTelemetry"` in `host.json`, `APPLICATIONINSIGHTS_CONNECTION_STRING` and `JAVA_APPLICATIONINSIGHTS_ENABLE_TELEMETRY=true`, and add `azure-functions-java-opentelemetry` (plus `azure-monitor-opentelemetry-autoconfigure` for Application Insights), because the worker then streams its own telemetry and the host does not duplicate it. [lens: observability] [applies: telemetry=otel] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto#configure-application-settings]
+- On the OpenTelemetry path, add no second request instrumentation (an Azure Monitor distro) in the worker, because the same request is then reported twice. [lens: observability] [applies: telemetry=otel] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto#duplicate-request-telemetry]
+- On the OpenTelemetry path, filter worker logs with OTel settings, not `host.json`, because `host.json` filters reach only the host process. [lens: observability] [applies: telemetry=otel] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto#log-filtering]
+- On the OpenTelemetry path, run unit tests with `-Dotel.traces.exporter=none`, `-Dotel.metrics.exporter=none` and `-Dotel.logs.exporter=none`, because tests otherwise export telemetry. [lens: code] [applies: telemetry=otel] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto#considerations-for-opentelemetry]
+- Use `APPLICATIONINSIGHTS_CONNECTION_STRING`, never together with `APPINSIGHTS_INSTRUMENTATIONKEY`, and `APPLICATIONINSIGHTS_AUTHENTICATION_STRING` for Entra authentication. [lens: security] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings#applicationinsights_connection_string]
 
 ## Not yet verified
 

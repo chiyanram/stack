@@ -158,6 +158,18 @@ class PacksTest(unittest.TestCase):
         self.assertIn("bad.md:5: rule has no [lens: …] tag", str(raised.exception))
         self.assertEqual(2, packs.main(["--check"], self.dir, standards))
 
+    def test_a_plain_service_change_loads_no_functions_or_cucumber_rules(self):
+        kit = packs.load_packs()
+        stack = {"java": "25", "micronaut": "5.2.10", "telemetry": "otel", "junit": "6.0.1"}
+        plain = ["src/main/java/x/OrderController.java", "src/test/java/x/OrderControllerTest.java",
+                 "src/main/resources/application.yml", "build.gradle.kts"]
+        text = packs.render(*packs.select(kit, plain, stack, "all", False), "all", False)
+        self.assertNotIn("telemetryMode", text)
+        self.assertNotIn("Cucumber", text)
+        text = packs.render(*packs.select(kit, ["host.json", "src/test/resources/a.feature"], stack, "all", False), "all", False)
+        self.assertIn("telemetryMode", text)
+        self.assertIn("Cucumber", text)
+
     def test_the_kit_packs_parse(self):
         self.assertGreater(len(packs.load_packs()), 0)
 
