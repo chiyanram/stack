@@ -2,8 +2,6 @@
 
 Load when: `**/build.gradle`, `**/build.gradle.kts`, `**/settings.gradle`, `**/settings.gradle.kts`, `**/gradle.properties`, `**/gradle/libs.versions.toml`, `**/gradle/wrapper/*`, `**/gradlew`, `**/gradlew.bat`, `**/gradle.lockfile`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Micronaut plugin
 
 - Pin the Micronaut Gradle plugins (`io.micronaut.application`, `io.micronaut.library`, `io.micronaut.platform.catalog`) to a plugin release and set the framework separately with `micronaut = "<platform version>"` under `[versions]` in `gradle/libs.versions.toml` (or `micronautVersion` in `gradle.properties`, or `micronaut { version.set("…") }`), because the plugin has its own version line and, unset, it picks its own default platform, not the one the design names. [lens: code] [applies: micronaut>=4] [source: https://micronaut-projects.github.io/micronaut-gradle-plugin/latest/#_selecting_the_micronaut_platform_version]

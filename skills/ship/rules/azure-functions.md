@@ -2,14 +2,12 @@
 
 Load when: `**/host.json`, `**/local.settings.json`, `**/function.json`, `**/*Function*.java`, `**/src/main/java/**/functions/**`, `**/pom.xml`, `**/applicationinsights.json`, `**/*.tf`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Java version
 
 - Keep `<javaVersion>` in the `azure-functions-maven-plugin` `<runtime>`, `java.version` in `pom.xml` and the Java version in Terraform equal, because Azure runs the version in `pom.xml` and the three must agree. [lens: code] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-java#specify-the-deployment-version]
 - Use Java 21 or 25 for a new function app, because Java 25 is GA on Functions (supported until May 2029) and Java 21 is supported until September 2028. [lens: code] [source: https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages#languages-by-runtime-version]
-- Never move a Linux Consumption app to Java 25, because Java 21 is the last Java version on Linux Consumption; Java 25 needs Flex Consumption, Premium, Dedicated or Windows Consumption. [lens: code] [applies: java>=25, plan=consumption-linux] [source: https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages#languages-by-runtime-version]
-- Never host a Micronaut 5 function on Linux Consumption, because Micronaut 5 needs Java 25 and Linux Consumption stops at Java 21. [lens: code] [applies: micronaut>=5, plan=consumption-linux] [source: https://micronaut.io/2026/05/20/micronaut-framework-5-0-0-released/]
+- Never move a Linux Consumption app to Java 25, because Java 21 is the last Java version on Linux Consumption; Java 25 needs Flex Consumption, Premium, Dedicated or Windows Consumption. [lens: code] [applies: plan=consumption-linux] [source: https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages#languages-by-runtime-version]
+- Never host a Micronaut 5 function on Linux Consumption, because Micronaut 5 needs Java 25 and Linux Consumption stops at Java 21. [lens: code] [applies: plan=consumption-linux] [source: https://micronaut.io/2026/05/20/micronaut-framework-5-0-0-released/]
 - Plan the upgrade of a function app on Java 8, 11 or 17, because their support on Functions ends 2027-09-01 and the notice says to upgrade to Java 25. [lens: code] [applies: java<21] [source: https://azure.microsoft.com/updates?id=568586]
 - Set the Java version in `functionAppConfig.runtime`, and never set `FUNCTIONS_WORKER_RUNTIME`, `FUNCTIONS_EXTENSION_VERSION`, `WEBSITE_RUN_FROM_PACKAGE`, `WEBSITE_CONTENTSHARE`, `properties.javaVersion` or `alwaysOn`, because Flex Consumption deprecates these settings. [lens: code] [applies: plan=flex] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-app-settings#flex-consumption-plan-deprecations]
 
