@@ -65,7 +65,7 @@ Apply a rule only when its `applies` tag matches the repo profile's `stack:` lin
 ## Telemetry
 
 - Choose one telemetry path and record it in the profile (`telemetry=host|agent|otel`); its rules, sampling included, are in `observability-otel.md`, because each path is configured differently and two paths at once duplicate telemetry. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto]
-- Write logs through `ExecutionContext.getLogger()` (or the Micronaut-injected `java.util.logging.Logger`), because those logs carry the invocation id into Application Insights. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-java#logger]
+- Write logs through `ExecutionContext.getLogger()` (or the Micronaut-injected `java.util.logging.Logger`), because those logs carry the invocation id into Application Insights. [lens: observability] [applies: telemetry=host] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-java#logger]
 - Keep the host `logLevel` at `Information` or lower for non-user categories, because dependencies are logged at Information and disappear at Warning. [lens: observability] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring#dependencies]
 - Carry the correlation id (and the entry point that started the run) in the queue message metadata when one function enqueues work for another, because the trace and the log trail stop at a queue that does not carry them. [lens: observability] [source: https://github.com/addyosmani/agent-skills/blob/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74/skills/observability-and-instrumentation/SKILL.md#L79-L104]
 
