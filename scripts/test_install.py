@@ -75,9 +75,9 @@ class InstallTest(unittest.TestCase):
         with open(path, "w") as f:
             f.write(text)
 
-    def install(self, *args):
+    def install(self, *args, script=INSTALL):
         env = {"HOME": self.home, "PATH": os.path.join(self.tmp, "bin") + os.pathsep + os.environ["PATH"]}
-        proc = subprocess.run(["sh", INSTALL, *args], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+        proc = subprocess.run(["sh", script, *args], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         return proc.stdout + proc.stderr
 
@@ -129,6 +129,21 @@ class InstallTest(unittest.TestCase):
         self.install("--project", spaced)
         self.assertTrue(os.path.islink(os.path.join(spaced, ".claude/skills/ship")))
         self.assertEqual(tree(self.home), {}, "a project install wrote into HOME")
+
+    def test_a_skill_the_kit_dropped_is_removed_when_only_its_python_cache_is_left(self):
+        # git pull deletes the skill's files but keeps the ignored __pycache__, so the folder stays in the kit.
+        kit = os.path.join(self.tmp, "kit")
+        shutil.copytree(KIT, kit, symlinks=True, ignore=shutil.ignore_patterns(".git", "worktrees", "__pycache__"))
+        self.write(kit, "skills/factory/scripts/__pycache__/packs.cpython-313.pyc", "")
+        self.write(self.home, ".agents/skills/factory/SKILL.md", "the old skill\n")
+        self.write(self.home, ".agents/skills/factory/.installed-by-factory-kit", "")
+        link = os.path.join(self.home, ".claude/skills/factory")
+        os.makedirs(os.path.dirname(link))
+        os.symlink(os.path.join(self.home, ".agents/skills/factory"), link)
+        out = self.install("--user", script=os.path.join(kit, "install.sh"))
+        self.assertIn("removed old skill factory", out)
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".agents/skills/factory")))
+        self.assertFalse(os.path.lexists(link), "left a link to the removed skill")
 
     def test_clean_keeps_a_factory_folder_ship_did_not_write(self):
         self.write(self.repo, ".claude/skills/factory/notes.md", "mine\n")

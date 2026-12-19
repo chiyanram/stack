@@ -128,7 +128,7 @@ for dest in "$SKILL_HOME"/*/; do
   [ -d "$dest" ] || continue
   dest=${dest%/}
   name=$(basename "$dest")
-  [ -e "$dest/$MARKER" ] && [ ! -d "$KIT/skills/$name" ] || continue
+  [ -e "$dest/$MARKER" ] && [ ! -f "$KIT/skills/$name/SKILL.md" ] || continue
   rm -rf "$dest"
   for host in $LINK_HOSTS; do
     [ "$(readlink "$host/$name" 2>/dev/null)" != "$LINK_PREFIX$name" ] || rm "$host/$name"
