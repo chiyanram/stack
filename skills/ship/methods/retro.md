@@ -48,7 +48,7 @@ Deleting a rule is better than adding one. A rule whose mistake can no longer ha
 ## Write
 
 `JOB_DIR/retro.md`:
-- `## Outcomes`: per ticket, the rounds to PASS, whether round 1 passed, and per lens the findings fixed and declined; then each escape found in earlier jobs. Counts belong here, not in `lessons.md`.
+- `## Outcomes`: per ticket, the rounds to PASS, whether round 1 passed, and per lens the findings fixed and declined; then the job's elapsed minutes, from `request.md`'s modification time to the last `mergedAt`, and its cost when the human gives it, else `unknown`; then each escape found in earlier jobs. Counts belong here, not in `lessons.md`.
 - `## Accepted`: each finding with its problem, evidence, level, proposal and route.
 - `## Rejected`: each candidate you dropped, and why.
 - `## Prune`: each rule that should go, and why.
