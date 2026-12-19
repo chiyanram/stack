@@ -5,7 +5,7 @@ The base gate: Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit and Te
 ## Apply
 
 1. Read the base package from the repo profile (for example `com.acme.orders`).
-2. Merge `assets/base/gradle/libs.versions.toml.fragment` into `gradle/libs.versions.toml` (create it if missing). Where the repo already has an alias, keep one entry with the newer version and point the snippet at the repo's alias.
+2. Merge `assets/base/gradle/libs.versions.toml.fragment` into `gradle/libs.versions.toml` (create it if missing). Where the repo already has an alias, keep one entry with the newer version and point the snippet at the repo's alias. Merge `assets/base/gradle.properties.fragment` into `gradle.properties` and `assets/base/settings.gradle.kts.snippet` into `settings.gradle.kts`, and move every `repositories { }` block out of the build files into settings.
 3. Paste blocks 1 to 7 of `assets/base/build.gradle.kts.snippet` into `build.gradle.kts`, with the `import` line at the top. Keep the repo's own `useJUnitPlatform()`.
 4. Paste block 8 (NullAway) only on a Micronaut 5 or JSpecify repo, and add `@NullMarked` to every `package-info.java` of main code. Paste block 13 (coverage) only when the repo's owner wants a coverage gate.
 5. Copy `assets/base/config/` to `config/`. Copy `assets/base/src/test/resources/archunit.properties` to `src/test/resources/`; merge it if the file exists.
@@ -48,6 +48,8 @@ JaCoCo         a class with no test, below 80% of lines           check         
 ArchUnit       System.out.println in a main class                 test            gets field <java.lang.System.out>
 ArchUnit       a public class outside api (frozen rule)           test            has modifier PUBLIC
 TestLayoutTest a test method with no blank line (one block)       test            1 block(s); want 2 or 3
+Config cache   tasks.check { doLast { println(project.name) } }  check           invocation of 'Task.project' at execution time is unsupported
+Settings repos repositories { mavenCentral() } in build.gradle.kts check           repository 'MavenRepo' was added by build file
 ```
 
 ## Gotchas
@@ -79,5 +81,6 @@ TestLayoutTest a test method with no blank line (one block)       test          
 
 - `assets/base/build.gradle.kts.snippet`: blocks 1 to 8, 13 and 14; open at steps 3 and 4, and to ratchet with `quality.mode=warn`.
 - `assets/base/gradle/libs.versions.toml.fragment`: the versions proven together; open at step 2.
+- `assets/base/gradle.properties.fragment`, `assets/base/settings.gradle.kts.snippet`: Gradle's own gates (configuration cache, repositories only in settings) and build cache; open at step 2.
 - `assets/base/config/`: Checkstyle and PMD configs; open at step 5, and to ratchet Checkstyle or PMD.
 - `assets/base/src/`: `ArchitectureTest`, `TestLayoutTest` and `archunit.properties`; open at steps 5 and 6, or when a rule in them fails.
