@@ -22,7 +22,7 @@ For `code`, `security` and `observability`, apply the method to the diff: every 
 
 With `PREV`, apply the method to the new changes only. Check each `PREV/fixes.md` item tagged with your lens at HEAD: one still open is CHANGES, starting `open from round M:`. Do not raise a closed finding again: one fixed at HEAD, written as a Note, settled in `approval.md`, or about code the new changes leave untouched. A new finding sits in the new changes or is caused by them. The `run` lens still runs every step at HEAD.
 
-Report fewer, more useful findings:
+Report every defect that could cause wrong behaviour, a failing test or a misleading result. Shape them this way:
 - **A pattern once.** When the same mistake recurs, write one finding at its first place and end it with `Also at:` and the other places on one line, so one fix covers them all.
 - **No nits.** Leave out naming, wording, formatting and style that no documented standard or rules file names, and anything a formatter or linter enforces.
 - **Pre-existing issues never block.** A problem in code the diff does not touch, copy or newly call is not a finding. When it sits in a file the diff changes and your proof is `ran` or `read`, add one line under `## Pre-existing`: `file:line` and the failure. Leave out the rest.

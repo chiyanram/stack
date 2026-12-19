@@ -1,10 +1,10 @@
 # Multi-repo
 
-Ship runs in the repo the session started in (`HOME`) and builds there. A job that also touches other repos builds in each of them through its own worktree; the job's files stay in `HOME/.ship`.
+Ship runs in the repo the session started in (`HOME_REPO`) and builds there. A job that also touches other repos builds in each of them through its own worktree; the job's files stay in `HOME_REPO/.ship`.
 
 ## The repo list
 
-`SHIP/repo-list.md` lists the other repos (`HOME` itself is never listed). When an input names a repo that is not on it, ask for its path and one line on what it holds, then add it:
+`SHIP/repo-list.md` lists the other repos (`HOME_REPO` itself is never listed). When an input names a repo that is not on it, ask for its path and one line on what it holds, then add it:
 
 ```markdown
 # Work repos
@@ -14,7 +14,7 @@ Ship runs in the repo the session started in (`HOME`) and builds there. A job th
 - `../observability`: alerts and dashboards as code (GitHub)
 ```
 
-Paths are relative to `HOME`. One line each: what the repo holds.
+Paths are relative to `HOME_REPO`. One line each: what the repo holds.
 
 ## Tickets across repos
 

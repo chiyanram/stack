@@ -42,9 +42,6 @@ The operator's code style for all Java, tests included, on any framework version
 - Prefer a method reference (`String::trim`, `Objects::nonNull`) where it reads better than the lambda. [lens: code] [source: operator]
 - Name by intent: a method is a verb phrase, a type is a noun, no abbreviations, no type suffixes such as `Impl` on a package-private class when a better name exists. [lens: code] [source: operator]
 - Split a method that does two things into two private methods, each named for its one job. [lens: code] [source: operator]
-- Write a method as paragraphs (check, prepare, act, return) with one blank line between them and 2 or 3 statements in each, because the formatter keeps blank lines but never adds them. A method of 3 statements or fewer is one paragraph. [lens: code] [source: operator]
-- Put the caller above the method it calls, because a class then reads from top to bottom. [lens: code] [source: operator]
-- Give each ternary one condition; name the inner value or return early for the second one, because a nested ternary hides which condition picks the value. [lens: code] [source: operator]
 
 ## Formatting
 

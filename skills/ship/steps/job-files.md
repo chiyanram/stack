@@ -1,9 +1,9 @@
 # Job files
 
-Every job file lives in `HOME/.ship/`, which `JOB init` keeps out of git (`.git/info/exclude`), so no job file is ever committed. Another repo in a multi-repo job gets only a worktree and a PR.
+Every job file lives in `HOME_REPO/.ship/`, which `JOB init` keeps out of git (`.git/info/exclude`), so no job file is ever committed. Another repo in a multi-repo job gets only a worktree and a PR.
 
 ```
-HOME/.ship/
+HOME_REPO/.ship/
   repos/<repo>.md        repo profile, written by the lead agent (methods/profile.md)
   repo-list.md           the other repos a job may touch (multi-repo.md)
   jobs/<id>/

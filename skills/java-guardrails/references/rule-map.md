@@ -67,7 +67,7 @@ gate: a branch never loosens a gate (suppression, baseline,
       config, deleted test)                                      → Ship scripts/gate-diff.py (exit 1)
 ```
 
-Not enforced, review only: blank lines between the paragraphs of a method, caller above callee, nested ternaries, `final` on package-private and public fields, lambda parameters, a comment that restates
+Not enforced, review only: `final` on package-private and public fields, lambda parameters, a comment that restates
 code, Javadoc outside seam interfaces, `stream().forEach` with a side effect, enums over strings, interfaces only at
 seams, Mockito only at boundaries, `null` checks used as logic, `@EnabledIf` skips. `gate-diff.py` lists each new
 comment line; the code reviewer judges it.

@@ -18,7 +18,7 @@ Before any designer starts, write `JOB_DIR/designs/brief.md`:
 
 ### 2. Spawn the designers
 
-Spawn three **designer** agents, in parallel when the host can, each with `JOB_DIR`, `HOME`, `REFS`, its option number `N` and one `CONSTRAINT`. Each must produce a **radically different** interface for the deepened module:
+Spawn three **designer** agents, in parallel when the host can, each with `JOB_DIR`, `HOME_REPO`, `REFS`, its option number `N` and one `CONSTRAINT`. Each must produce a **radically different** interface for the deepened module:
 
 - Option 1: "Minimize the interface: aim for 1–3 entry points max. Maximise leverage per entry point."
 - Option 2: "Maximise flexibility: support many use cases and extension."

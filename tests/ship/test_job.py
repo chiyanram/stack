@@ -9,6 +9,8 @@ import unittest
 
 from test_spec_lint import DESIGN, SPEC
 
+os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "job.py")
 
 
@@ -525,6 +527,35 @@ class JobTest(unittest.TestCase):
         self.checks_file()
         self.review("code")
         self.refused("t1", "passed", says="review-security.md is missing")
+
+    def tiny(self):
+        return self.job("tiny", self.job_dir, "t1")
+
+    def test_tiny_names_why_a_diff_is_not_tiny(self):
+        self.at_tickets()
+        self.job("set", self.job_dir, 'tickets.t1.base="main"')
+        self.commit("Fix.java")
+        self.assertEqual(self.tiny().stdout, "TINY: yes\n")
+        self.commit("src/main/resources/application.yml")
+        result = self.tiny()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("TINY: no\n"), result.stdout)
+        self.assertIn("application.yml is an app-setting file", result.stdout)
+
+    def test_an_auth_file_needs_the_security_and_observability_lenses(self):
+        self.at_tickets()
+        self.job("set", self.job_dir, 'tickets.t1.base="main"')
+        self.moved("t1", "build")
+        self.commit("src/main/java/AuthFilter.java")
+        self.write(os.path.join(self.ticket_dir, "build.md"), "## Slice 1\n\ndone\n")
+        self.moved("t1", "checks")
+        self.checks_file()
+        self.review("code")
+        self.refused("t1", "passed", says="review-security.md is missing")
+
+    def test_tiny_refuses_an_unknown_ticket(self):
+        self.at_tickets()
+        self.assertEqual(self.job("tiny", self.job_dir, "t9").returncode, 2)
 
     def test_merged_needs_a_pushed_ticket(self):
         self.at_tickets()

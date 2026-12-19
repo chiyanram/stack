@@ -2,7 +2,7 @@
 
 Write the two files below from what the interview and research settled. Ask the human nothing while you write: what is still open is a Decision.
 
-Read `JOB_DIR/approval.md` if it exists, `interview.md`, `request.md`, `research.md`, each repo's profile, `JOB_DIR/rules-<repo>.md` (design to the stack rules that touch your file tree), and the code. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching. Use `acceptance-criteria.md`, `scenarios.md`, `program-design.md` and `one-way.md` in this folder.
+Read `JOB_DIR/approval.md` if it exists, `interview.md`, `request.md`, `research.md`, each repo's profile, `JOB_DIR/rules-<repo>.md` (design to the stack rules that touch your file tree), and the code. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching. Use `acceptance-criteria.md`, `scenarios.md`, `program-design.md` and `one-way.md` in this folder; on the short path, which has no design, skip `program-design.md`.
 
 ### `JOB_DIR/spec.md`: behaviour only, no paths and no code
 

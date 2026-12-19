@@ -11,8 +11,8 @@ Code earns its place when the next change is easy and a test can reach every dec
 
 1. Read the code around the change and the project's own rules. A project rule wins, and so does a rule in the
    stack rules file Ship gave you (a language's rule pack) on the same point: complexity, interfaces, comments. Where
-   a project rule and a rule here disagree, follow the project rule and raise the disagreement as an open question
-   (a Decision in a Ship job), because two rules that disagree are followed by chance.
+   a project rule and a rule here disagree, follow the project rule and say so in one line (in a Ship job, under
+   `## Noticed, not touched` in `build.md`), because two rules that disagree are followed by chance.
 2. Look for a change that deletes a branch, mode or layer instead of adding one. A moved branch is two copies of one
    rule, and copies diverge.
 3. Add nothing for a case no current caller has: no parameter, config key, hook or pattern, because every later change

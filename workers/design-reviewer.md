@@ -6,7 +6,7 @@ model: opus
 ---
 ## Inputs
 
-`JOB_DIR`, `HOME`, `REFS`.
+`JOB_DIR`, `HOME_REPO`, `REFS`.
 
 ## Read
 

@@ -18,7 +18,7 @@ These hold for unit, integration and acceptance tests alike.
 
 - Before adding or changing a test, answer four questions: what behaviour or contract it protects, which credible regression makes it fail, why existing tests do not already catch that, and whether it needs a production seam nothing else uses. A test with no answer is not added, because a test that cannot name its regression only adds cost. [lens: code] [source: operator]
 - Prove each contract once, at the strongest boundary that can see it. A second test that fails for the same reason (the same contract at the same boundary, an integration test re-proving a unit test, a copied fixture) is CHANGES, because duplicated proof doubles the cost of every change. [lens: code] [source: operator]
-- Set no coverage target; judge tests by the regressions they catch, because a coverage number rewards tests that assert nothing. [lens: code] [source: operator]
+- Write no test only to raise coverage; judge tests by the regressions they catch, because a coverage number rewards tests that assert nothing. A repo's own coverage gate still applies. [lens: code] [source: operator]
 - A test whose expected value is produced by the code under test, a list copied from the type under test, or a fake that implements the behaviour being asserted is CHANGES, because it proves itself, not the code. [lens: code] [source: operator]
 - Use AssertJ for every assertion, never JUnit `assertEquals`/`assertTrue` or Hamcrest; Ship's `house-style.py` fails them in every repo. [lens: code] [enforced: archunit:assertjOnly] [source: operator]
 - Write one fluent `assertThat(…)` chain per outcome. For several fields of one result use `extracting(…).containsExactly(…)` or `usingRecursiveComparison()`, and never `SoftAssertions` or a row of separate `assertThat` calls on one object, because one chain states one outcome. [lens: code] [source: operator]
@@ -52,18 +52,6 @@ These hold for unit, integration and acceptance tests alike.
 - Use `org.testcontainers:testcontainers-junit-jupiter`, because the artifact names changed in Testcontainers 2.0. [lens: code] [applies: testcontainers>=2] [source: https://java.testcontainers.org/test_framework_integration/junit_5/#adding-testcontainers-junit-5-support-to-your-project-dependencies]
 - Use `org.testcontainers:junit-jupiter`, because that is the 1.x artifact name. [lens: code] [applies: testcontainers<2] [source: https://github.com/micronaut-projects/micronaut-test/blob/v4.10.2/gradle/libs.versions.toml]
 - Never put `withReuse(true)` or `testcontainers.reuse.enable` in CI config, because reuse is experimental, not for CI, and works only from `~/.testcontainers.properties` or an environment variable. [lens: code] [source: https://java.testcontainers.org/features/reuse/]
-
-## Acceptance
-
-- Run Cucumber JVM on the JUnit Platform with a `@Suite` class, `@IncludeEngines("cucumber")`, `@SelectPackages` or `@SelectClasspathResource`, and `junit-platform-suite` on the test classpath, because Surefire does not find feature files without the Suite engine. [lens: code] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#suites-with-different-configurations]
-- Remove `junit-platform-runner` and `junit-platform-suite-commons` from the build, because JUnit 6 removed them (`junit-platform-suite` replaces the second). [lens: code] [applies: junit>=6] [source: https://docs.junit.org/6.0.0/release-notes/#v6.0.0-junit-platform-deprecations-and-breaking-changes]
-- Set `cucumber.publish.quiet=true` (or leave publish off), because publishing sends reports to an outside service. [lens: security] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#configuration-options]
-- Set `cucumber.junit-platform.naming-strategy=long` with Surefire 3.5.4 or newer (`surefire` for 3.5.2 and older), because otherwise scenario names are lost in reports. [lens: observability] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#running-cucumber-with-maven-surefire-or-sbt]
-- Write a report with `cucumber.plugin` (for example `json:target/cucumber.json`), because CI needs a file to attach. [lens: observability] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#configuration-options]
-- If `cucumber.execution.parallel.enabled=true`, tag scenarios that share state and map the tag to `cucumber.execution.exclusive-resources.<tag>.read-write`, because parallel scenarios otherwise race. [lens: code] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#exclusive-resources]
-- Filter runs with `cucumber.filter.tags` tag expressions, not by commenting out scenarios, because the filter is the supported switch. [lens: code] [source: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-junit-platform-engine#configuration-options]
-- Write steps that say what the system does, not how (no URLs, field names, "click", "type"), because steps must not change when the implementation changes. [lens: code] [source: https://cucumber.io/docs/bdd/better-gherkin/]
-- Add a variant as a new scenario, and do not edit existing ones, because that keeps scenarios stable. [lens: code] [source: https://cucumber.io/docs/bdd/better-gherkin/]
 
 ## Not yet verified
 
