@@ -45,7 +45,7 @@ class PacksTest(unittest.TestCase):
         self.packs = packs.load_packs(self.dir)
 
     def run_select(self, files, stack, lens="all", every=False):
-        chosen, rules, notes, unknown, _ = packs.select(self.packs, files, stack, lens, every)
+        chosen, rules, notes, unknown, _, _ = packs.select(self.packs, files, stack, lens, every)
         return chosen, [r["text"].split(".")[0][2:] for _, r in rules], [r["text"].split(".")[0][2:] for _, r in notes], unknown
 
     def test_globs_select_the_pack_only_for_matching_paths(self):
@@ -100,7 +100,7 @@ class PacksTest(unittest.TestCase):
         self.assertIn("- A taste rule. [lens: code] [source: x] (demo)", notes)
 
     def test_rule_enforced_by_a_repo_guardrail_is_left_out(self):
-        _, rules, _, _, built = packs.select(self.packs, ["host.json"], {}, "all", False, {"archunit"})
+        _, rules, _, _, built, _ = packs.select(self.packs, ["host.json"], {}, "all", False, {"archunit"})
         self.assertEqual(built, 1)
         self.assertNotIn("Built rule", [r["text"].split(".")[0][2:] for _, r in rules])
 
@@ -111,7 +111,7 @@ class PacksTest(unittest.TestCase):
 
     def test_a_hyphenated_guardrail_tool_is_read(self):
         write(os.path.join(self.dir, "deps.md"), "# Deps\n\nLoad when: `*.x`.\n\n- R. [lens: code] [enforced: dependency-analysis:unused] [source: x]\n")
-        _, _, _, _, built = packs.select(packs.load_packs(self.dir), ["a.x"], {}, "all", False, {"dependency-analysis"})
+        _, _, _, _, built, _ = packs.select(packs.load_packs(self.dir), ["a.x"], {}, "all", False, {"dependency-analysis"})
         self.assertEqual(built, 1)
 
     def test_all_ignores_files(self):
@@ -140,7 +140,7 @@ class PacksTest(unittest.TestCase):
         standards = tempfile.mkdtemp()
         write(os.path.join(standards, "logging.md"), "# Logging standard\n\nLoad when: `**/*.java`.\nSource: https://wiki.example/logging, read 2026-12-16\n\n- Log the correlation id on every request. [lens: observability]\n- Never log a token. [lens: security]\n")
         loaded = packs.load_packs(self.dir, standards)
-        chosen, rules, _, _, _ = packs.select(loaded, ["src/main/java/A.java"], {}, "observability", False)
+        chosen, rules, _, _, _, _ = packs.select(loaded, ["src/main/java/A.java"], {}, "observability", False)
         self.assertEqual(chosen, ["demo", "standards/logging"])
         self.assertEqual([name for name, r in rules if "correlation id" in r["text"]], ["standards/logging"])
         self.assertFalse(any("token" in r["text"] for _, r in rules))
@@ -169,6 +169,35 @@ class PacksTest(unittest.TestCase):
         text = packs.render(*packs.select(kit, ["host.json", "src/test/resources/a.feature"], stack, "all", False), "all", False)
         self.assertIn("telemetryMode", text)
         self.assertIn("Cucumber", text)
+
+    def test_a_section_with_code_strings_loads_only_when_the_code_has_one(self):
+        write(os.path.join(self.dir, "traced.md"), "# Traced\n\nLoad when: `**/*.java`.\n\n## Always\n\n- Plain rule. [lens: code] [source: x]\n\n"
+              "## Spans\n\nLoad when code has: `@NewSpan`, `import io.opentelemetry`.\n\n- Span rule. [lens: observability] [source: x]\n")
+        kit = packs.load_packs(self.dir)
+        repo = tempfile.mkdtemp()
+        write(os.path.join(repo, "A.java"), "class A {}\n")
+        plain = packs.select(kit, ["A.java", "New.java"], {}, "all", False, code=packs.read_code(repo, ["A.java", "New.java"]))
+        self.assertEqual([r["text"][2:12] for _, r in plain[1]], ["Plain rule"])
+        self.assertEqual(plain[5], ["traced: Spans"])
+        self.assertIn("traced: Spans", packs.render(*plain, "all", False))
+        design = os.path.join(repo, "design.md")
+        write(design, "Add `@NewSpan` on reserve().\n")
+        planned = packs.select(kit, ["A.java"], {}, "all", False, code=packs.read_code(repo, ["A.java"], [design]))
+        self.assertEqual(len(planned[1]), 2)
+        write(os.path.join(repo, "A.java"), "import io.opentelemetry.api.trace.Span;\n")
+        self.assertEqual(len(packs.select(kit, ["A.java"], {}, "all", False, code=packs.read_code(repo, ["A.java"]))[1]), 2)
+        self.assertEqual(len(packs.select(kit, ["A.java"], {}, "all", False)[1]), 2)
+        self.assertIn("Span rule", packs.render(*packs.select(kit, [], {}, "all", True, code=""), "all", False))
+
+    def test_code_strings_outside_a_section_are_a_parse_error(self):
+        write(os.path.join(self.dir, "bad.md"), "# Bad\n\nLoad when: `**/*.java`.\n\nLoad when code has: `x`.\n")
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
+    def test_code_flag_needs_a_folder(self):
+        profile = os.path.join(self.dir, "p.md")
+        write(profile, "stack: java=25\n")
+        self.assertEqual(2, packs.main(["--profile", profile, "--files", "A.java", "--code", os.path.join(self.dir, "none")], self.dir, self.dir))
 
     def test_the_kit_packs_parse(self):
         self.assertGreater(len(packs.load_packs()), 0)

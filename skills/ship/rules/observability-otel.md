@@ -13,6 +13,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 
 ## Spans
 
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `Span.`, `Tracer`.
+
 - Name a span with the most general string that identifies the operation (`get_account`, never `get_account/42`), because span names group statistics and an id in the name explodes cardinality. [lens: observability] [source: https://opentelemetry.io/docs/specs/otel/trace/api/#span]
 - Name an HTTP server span `{method} {http.route}`, never the raw URI path, because instrumentation must not use the URI path as the target. [lens: observability] [source: https://opentelemetry.io/docs/specs/semconv/http/http-spans/#name]
 - Set the span kind by role: SERVER for an inbound request or invocation, CLIENT for an outbound call awaiting a reply, PRODUCER to create or send a message, CONSUMER to process one, INTERNAL otherwise, because service maps and latency views are built from the kind. [lens: observability] [source: https://opentelemetry.io/docs/specs/otel/trace/api/#spankind]
@@ -27,6 +29,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 
 ## Metrics
 
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `io.micrometer`, `@Timed`, `@Counted`, `MeterRegistry`, `metrics:`.
+
 - Pass the unit at instrument creation in UCUM, never in the name: seconds `s` for durations, `1` for ratios, `{request}` style for counts, because units in names break the naming conventions. [lens: observability] [applies: metrics-api=otel] [source: https://opentelemetry.io/docs/specs/semconv/general/metrics/#instrument-units]
 - Name metrics lowercase and dot-namespaced, with no `_total` suffix on a Counter or UpDownCounter, because delta backends misread `_total`. [lens: observability] [applies: metrics-api=otel] [source: https://opentelemetry.io/docs/specs/semconv/general/naming/]
 - Use a Histogram for a duration, a Counter for a monotonic count, an UpDownCounter for an additive value that goes down, and an asynchronous Gauge for a non-additive value, because the instrument fixes the aggregation. [lens: observability] [source: https://opentelemetry.io/docs/specs/otel/metrics/supplementary-guidelines/#instrument-selection]
@@ -37,6 +41,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 
 ## Logs
 
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `OpenTelemetryAppender`, `AsyncAppender`, `MDC`, `<appender`.
+
 - Log inside an active span, so `trace_id` and `span_id` reach the MDC and every log line joins its trace. [lens: observability] [source: https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/docs/logger-mdc-instrumentation.md]
 - Never put the OTel Logback appender behind an `AsyncAppender`, because the logging thread loses the trace correlation. [lens: observability] [source: https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/instrumentation/logback/logback-appender-1.0/library/README.md]
 - Call `OpenTelemetryAppender.install(openTelemetry)` at start-up when you use the library appender rather than the agent, because the SDK must be set programmatically. [lens: code] [source: https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/instrumentation/logback/logback-appender-1.0/library/README.md]
@@ -45,6 +51,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 - Write nothing to stdout or stderr and add no console exporter in a Function on the OpenTelemetry path, because the host captures console output and duplicates it. [lens: observability] [applies: telemetry=otel] [source: https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto#console-logging]
 
 ## Context propagation
+
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `Baggage`, `PropagatedContext`, `ReactorPropagation`, `Context.wrap`, `ServiceBus`, `servicebus`, `Diagnostic-Id`, `PARENT_TRACE_CONTEXT_KEY`.
 
 - Propagate W3C `traceparent` and `tracestate`, and keep `otel.propagators` at `tracecontext, baggage` unless a downstream needs more, because that is the interoperable format and the Micronaut default. [lens: observability] [source: https://www.w3.org/TR/trace-context/#version-format]
 - Put no personal data in `tracestate` or Baggage, and strip Baggage before calls to third parties, because instrumentation copies Baggage into outgoing headers. [lens: security] [source: https://opentelemetry.io/docs/concepts/signals/baggage/]
@@ -59,6 +67,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 
 ## Semantic conventions
 
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `Span.`, `OTEL_SERVICE_NAME`, `service.name`, `faas.`.
+
 - Give HTTP server spans `http.request.method`, `url.path`, `url.scheme`, `http.route` and `http.response.status_code`, and client spans `http.request.method`, `server.address`, `server.port` and `url.full`. [lens: observability] [source: https://opentelemetry.io/docs/specs/semconv/http/http-spans/#http-server-span]
 - Strip `user:pass@` from `url.full` and replace signed-URL query values (`sig` and the like) with `REDACTED`, because these attributes are exported as written. [lens: security] [source: https://opentelemetry.io/docs/specs/semconv/http/http-spans/#http-client-span]
 - Give a Function invocation span kind SERVER, the function name as its name, `faas.trigger`, `faas.invocation.id` (not `faas.invocation_id`) and `faas.coldstart`; a timer adds `faas.cron` and `faas.invocation.start_time` (not `faas.time`). [lens: observability] [source: https://opentelemetry.io/docs/specs/semconv/faas/faas-spans/]
@@ -66,6 +76,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 - Set the resource `service.name`, `service.version` and `deployment.environment.name`, and set `OTEL_SERVICE_NAME` for local and container runs of a Function, because without them every app reports as `unknown_service` or `java-function-app`. [lens: observability] [source: https://opentelemetry.io/docs/specs/semconv/resource/service/]
 
 ## Micronaut tracing
+
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `micronaut-tracing`, `opentelemetry-`.
 
 - Add `micronaut-tracing-opentelemetry-annotation` as an annotation processor when code uses `@NewSpan`, `@ContinueSpan`, `@SpanTag` or `@WithSpan`, because without it no interceptor runs. [lens: code] [source: https://micronaut-projects.github.io/micronaut-tracing/latest/guide/index.html]
 - Put `@SpanTag` only on a method that also has `@NewSpan` or `@ContinueSpan`, because otherwise the tag is ignored. [lens: code] [source: https://micronaut-projects.github.io/micronaut-tracing/latest/guide/index.html]
@@ -77,6 +89,8 @@ Spans, metrics, logs and context propagation in code and config. Telemetry rules
 - Run either the Java agent or `micronaut-tracing-opentelemetry` in one service, never both, because both instrument the same calls and every span is doubled. [lens: observability] [source: https://micronaut-projects.github.io/micronaut-tracing/latest/guide/index.html]
 
 ## Sampling
+
+Load when code has: `import io.opentelemetry`, `import io.micronaut.tracing`, `@NewSpan`, `@ContinueSpan`, `@WithSpan`, `@SpanTag`, `@SpanAttribute`, `otel.`, `otel:`, `tracing:`, `traceparent`, `sampling`, `Sampler`.
 
 - On the host path, keep `logging.applicationInsights.samplingSettings.excludedTypes` at `Request;Exception` in `host.json`, because host sampling is on by default and drops invocations and failures. This setting does nothing on the agent or OpenTelemetry path. [lens: observability] [applies: telemetry=host] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-host-json#applicationinsights]
 - On the agent path, state the sampling choice in `applicationinsights.json`; to keep every request set `sampling.percentage` to `100`, because since agent 3.4.0 the default is about 5 requests per second. Use only percentages close to 100/N (100, 50, 33.333, 25). [lens: observability] [applies: telemetry=agent] [source: https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-configuration]
