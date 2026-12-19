@@ -24,7 +24,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
-python3 "$KIT/scripts/sync.py" check >/dev/null || { echo "kit is stale: run $KIT/scripts/sync.py" >&2; exit 1; }
+CHECK=$(python3 "$KIT/scripts/sync.py" check) || { printf '%s\n' ${CHECK:+"$CHECK"} "nothing installed: this check failed: python3 $KIT/scripts/sync.py check" >&2; exit 1; }
 
 # No flag: ask, with the user install as the default. A project install adds files the team must commit.
 if [ -z "$MODE" ]; then
