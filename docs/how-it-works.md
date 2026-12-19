@@ -26,8 +26,8 @@ reviews, watches CI and makes the ready check. A red check, a review with CHANGE
 | Merge | you | You merge on the forge. Ship never merges and stops watching the PR after the ready check. |
 | Retro | lead agent | Records the job's outcomes and suggests changes, each with evidence. |
 
-The short path skips research and the interview, and skips plan approval when there is nothing to ask. Ship offers it for a small, clear
-fix or a bug with steps to reproduce, only when `sort.py` allows it, and you accept it. A bug's first test reproduces it.
+The short path skips research and the interview, and skips plan approval when there is nothing to ask. Ship takes it for a small, clear
+fix or a bug with steps to reproduce, only when `sort.py` allows it, and says why; say "full path" to override. A bug's first test reproduces it.
 
 ## The lead agent and its subagents
 

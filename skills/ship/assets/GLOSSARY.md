@@ -39,7 +39,7 @@ commit. _Avoid_: phase, layer
 _Avoid_: lane
 
 **Short path**: The path of a small, clear Job, or of a bug with steps to reproduce: no Research, no Interview, and no plan approval when nothing is to be asked.
-The lead agent offers it; the human accepts it. _Avoid_: oneshot
+The lead agent takes it when `sort.py` allows it and says why; the human can ask for the full path. _Avoid_: oneshot
 
 **End**: Where a Job stops short of a merged change: research, design, prototype or Map. _Avoid_: mode, job type
 
