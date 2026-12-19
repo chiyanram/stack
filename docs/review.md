@@ -59,7 +59,7 @@ for you; `/ship rework` gives it two more rounds.
 Before a push, Ship sorts each ticket's risk:
 
 - **Low:** the final diff is tiny, the change is two-way (a revert undoes it), and no Decision came up in the build or
-  the reviews. Low-risk tickets share one push question.
+  the reviews. Low-risk tickets are pushed without a question; Ship says so.
 - **High:** everything else. Each high-risk push, and every force push, is asked alone.
 
 The PR body states the risk and the reason under **Merge Danger**.

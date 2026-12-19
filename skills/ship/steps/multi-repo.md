@@ -4,7 +4,7 @@ Ship runs in the repo the session started in (`HOME_REPO`) and builds there. A j
 
 ## The repo list
 
-`SHIP/repo-list.md` lists the other repos (`HOME_REPO` itself is never listed). When an input names a repo that is not on it, ask for its path and one line on what it holds, then add it:
+`SHIP/repo-list.md` lists the other repos (`HOME_REPO` itself is never listed). When an input names a repo that is not on it, look for a git repo of that name beside `HOME_REPO` (in its parent folder). Found once → add it, with one line on what it holds from its README or build file, and say so. Not found, or more than one match → ask for its path. Then add it:
 
 ```markdown
 # Work repos
