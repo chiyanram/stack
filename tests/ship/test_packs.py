@@ -164,10 +164,10 @@ class PacksTest(unittest.TestCase):
         plain = ["src/main/java/x/OrderController.java", "src/test/java/x/OrderControllerTest.java",
                  "src/main/resources/application.yml", "build.gradle.kts"]
         text = packs.render(*packs.select(kit, plain, stack, "all", False), "all", False)
-        self.assertNotIn("telemetryMode", text)
+        self.assertNotIn("functionTimeout", text)
         self.assertNotIn("Cucumber", text)
         text = packs.render(*packs.select(kit, ["host.json", "src/test/resources/a.feature"], stack, "all", False), "all", False)
-        self.assertIn("telemetryMode", text)
+        self.assertIn("functionTimeout", text)
         self.assertIn("Cucumber", text)
 
     def test_a_section_with_code_strings_loads_only_when_the_code_has_one(self):

@@ -6,7 +6,7 @@ A company standard (a wiki page, a guideline, a policy) is kept as rules in `~/.
 
 1. Fetch the page in full; a Confluence page with the Atlassian MCP.
 2. Write one rule for each requirement that code or infrastructure in a repo can break: what to do, then `because` and the page's reason when it gives one. Keep the page's own terms and numbers. Leave out the rest of the page.
-3. Lay the file out as a rule pack ([rules/index.md](../rules/index.md), Rule format):
+3. Lay the file out as a rule pack ([rules/index.md](../rules/index.md), Tagged format):
 
    ```
    # <page title>
