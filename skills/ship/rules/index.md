@@ -23,18 +23,3 @@ Shared rules for one technology area each. Facts about one repo belong in its pr
 - `[source: URL]`: always.
 
 Rules under `## Taste` or `## Not yet verified` give a Note, never CHANGES.
-
-## Unsupported combinations
-
-The profile lists each of these that it finds under `stack warnings:` in the profile's `## Ship`. A reviewer that sees one in a diff writes a finding.
-
-| Combination | Why |
-|---|---|
-| Micronaut 5 on Java < 25 | Java 25 is the Micronaut 5 baseline |
-| Micronaut 5 or Java 25 on Linux Consumption | Linux Consumption stops at Java 21 |
-| Micronaut 5 with JUnit 5 | micronaut-test 5.x manages JUnit 6 |
-| Micronaut 4 with JUnit 6 | micronaut-test 4.10 manages JUnit 5.14 |
-| Micronaut 4 on Java 25 | tested in Micronaut CI, not stated as supported |
-| JUnit 6 with Surefire or Failsafe < 3.0.0 | not supported by JUnit 6 |
-| Flex Consumption with deployment slots | Flex has no slots |
-| Azure Functions on Java 8, 11 or 17 | out of support after 2027-09-01 |
