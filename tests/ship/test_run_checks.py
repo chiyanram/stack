@@ -5,6 +5,9 @@ import subprocess
 import tempfile
 import unittest
 
+# The developer's own git config must not reach the test repos: core.fsmonitor leaves a socket and a daemon in each.
+os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "ship", "scripts", "run-checks.sh")
 SPEC = "# Spec\n\n## Acceptance criteria\n\nAC-1 — should hold a book when it is out\nAC-2 — should refuse a second hold\n"
 

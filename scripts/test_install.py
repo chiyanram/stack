@@ -10,6 +10,9 @@ import subprocess
 import tempfile
 import unittest
 
+# The developer's own git config must not reach the test repos: core.fsmonitor leaves a socket and a daemon in each.
+os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(KIT, "install.sh")
 INSTALLED = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".github/agents/")
