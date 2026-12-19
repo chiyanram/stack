@@ -177,18 +177,48 @@ def lint_packs():
     except packs.PackError as error:
         errors.append(f"pack does not parse for scripts/packs.py: {error}")
     index = open(os.path.join(folder, "index.md")).read()
+    sources = open(os.path.join(folder, "SOURCES.md")).read() if os.path.isfile(os.path.join(folder, "SOURCES.md")) else ""
     for f in sorted(os.listdir(folder)):
-        if not f.endswith(".md") or f == "index.md":
+        if not f.endswith(".md") or f in packs.NOT_PACKS:
             continue
         rel = os.path.relpath(os.path.join(folder, f), ROOT)
-        lines = open(os.path.join(folder, f)).read().splitlines()
+        text = open(os.path.join(folder, f)).read()
+        if f"]({f})" not in index:
+            errors.append(f"{rel}: not listed in index.md")
+        if text.startswith("---\n"):
+            errors += lint_native_rule(rel, f, text, sources, packs)
+            continue
+        lines = text.splitlines()
         if not any(line.startswith("Load when: ") for line in lines[:4]):
             errors.append(f"{rel}: needs a 'Load when:' line right under the title")
         for n, line in enumerate(lines, 1):
             if line.startswith("- ") and not re.search(r"\[lens: (code|security|observability)\]", line):
                 errors.append(f"{rel}:{n}: rule has no [lens: code|security|observability] tag")
-        if f"]({f})" not in index:
-            errors.append(f"{rel}: not listed in index.md")
+    return errors
+
+
+def lint_native_rule(rel, name, text, sources, packs):
+    """A native rule file: Copilot's applyTo: lists the same globs as Claude Code's paths:, and every
+    heading with rules has its sources under the file's section of SOURCES.md."""
+    try:
+        header = packs.parse_header(text[4:].partition("\n---\n")[0], rel)
+    except packs.PackError as error:
+        return [str(error)]
+    errors = []
+    if sorted(header.get("paths", [])) != sorted(header.get("applyTo", [])):
+        errors.append(f"{rel}: applyTo: must list the same globs as paths:, comma-separated, so Copilot loads the file "
+                      "for the same files as Claude Code")
+    section = sources.split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0] if f"\n## {name}\n" in sources else None
+    if section is None:
+        return errors + [f"{rel}: needs a '## {name}' section in SOURCES.md with a line per heading"]
+    heading, has_rules = None, False
+    for line in text.partition("\n---\n")[2].splitlines() + ["## "]:
+        if line.startswith("## "):
+            if heading and has_rules and not re.search(rf"^- {re.escape(heading)}: \S", section, re.M):
+                errors.append(f"{rel}: '## {heading}' needs a '- {heading}: <source>' line under '## {name}' in SOURCES.md")
+            heading, has_rules = line[3:].strip(), False
+        elif line.startswith("- "):
+            has_rules = True
     return errors
 
 

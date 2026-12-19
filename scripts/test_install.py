@@ -1,6 +1,6 @@
 """Tests for install.sh's promises: run with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
-install.sh writes only its skill and agent files, never touches a repo's code or job files, never overwrites a file
+install.sh writes only its skill, agent and rule files, never touches a repo's code or job files, never overwrites a file
 Ship did not write, never commits, never pushes, and edits ~/.claude/settings.json only to add the safe rules.
 """
 import json
@@ -16,7 +16,7 @@ os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(KIT, "install.sh")
-INSTALLED = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".github/agents/")
+INSTALLED = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".github/agents/", ".claude/rules/ship/", ".github/instructions/ship/")
 
 
 def git(cwd, *args):
@@ -122,6 +122,22 @@ class InstallTest(unittest.TestCase):
         out = self.install("--user")
         self.assertEqual(read(os.path.join(self.home, ".agents/skills/testing/SKILL.md")), "my own testing skill\n")
         self.assertIn("was not installed by Ship", out)
+
+    def test_each_host_gets_the_native_rule_files_under_its_own_name(self):
+        self.install("--user")
+        claude = sorted(os.listdir(os.path.join(self.home, ".claude/rules/ship")))
+        copilot = sorted(os.listdir(os.path.join(self.home, ".copilot/instructions/ship")))
+        self.assertIn("gradle.md", claude)
+        self.assertIn("gradle.instructions.md", copilot)
+        self.assertEqual([f[:-3] for f in claude if f.endswith(".md")], [f[:-16] for f in copilot if f.endswith(".instructions.md")])
+        self.assertNotIn("index.md", claude, "installed a file that is not a native rule")
+        self.assertEqual(read(os.path.join(self.home, ".claude/rules/ship/gradle.md")), read(os.path.join(KIT, "skills/ship/rules/gradle.md")))
+
+    def test_a_rules_folder_ship_did_not_write_is_kept(self):
+        self.write(self.repo, ".claude/rules/ship/mine.md", "my rule\n")
+        out = self.install("--project", self.repo)
+        self.assertEqual(os.listdir(os.path.join(self.repo, ".claude/rules/ship")), ["mine.md"])
+        self.assertIn("was not written by Ship", out)
 
     def test_a_project_path_with_a_space_installs_there(self):
         spaced = os.path.join(self.tmp, "my app")

@@ -203,5 +203,66 @@ class PacksTest(unittest.TestCase):
         self.assertGreater(len(packs.load_packs()), 0)
 
 
+NATIVE = """---
+paths:
+  - "**/build.gradle.kts"
+applyTo: "**/build.gradle.kts"
+ship-code-has:
+  - "Testcontainers"
+---
+# Native demo
+
+## Build
+
+- Code rule.
+
+## Security
+
+- Security rule.
+
+## Not yet verified
+
+- Unverified rule.
+"""
+
+
+class NativeRuleFileTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        write(os.path.join(self.dir, "native.md"), NATIVE)
+        write(os.path.join(self.dir, "SOURCES.md"), "# Rule sources\n\n- not a rule\n")
+        self.packs = packs.load_packs(self.dir)
+
+    def run_select(self, lens="all", code=None):
+        chosen, rules, notes, _, _, skipped = packs.select(self.packs, ["app/build.gradle.kts"], {}, lens, False, code=code)
+        return chosen, [r["text"] for _, r in rules], [r["text"] for _, r in notes], skipped
+
+    def test_the_paths_header_selects_the_file_and_sources_md_is_not_a_pack(self):
+        self.assertEqual([name for name, _, _ in self.packs], ["native"])
+        self.assertEqual(self.run_select()[0], ["native"])
+        self.assertEqual(packs.select(self.packs, ["README.md"], {}, "all", False)[0], [])
+
+    def test_the_security_heading_is_the_security_lens_and_the_rest_is_code(self):
+        self.assertEqual(self.run_select("security")[1], ["- Security rule."])
+        self.assertEqual(self.run_select("code")[1:3], (["- Code rule."], ["- Unverified rule."]))
+
+    def test_ship_code_has_holds_the_whole_file_back_until_the_code_uses_it(self):
+        _, rules, notes, skipped = self.run_select(code="import io.micronaut.Foo;")
+        self.assertEqual((rules, notes), ([], []))
+        self.assertEqual(skipped, ["native: Build", "native: Security", "native: Not yet verified"])
+        self.assertEqual(len(self.run_select(code="new Testcontainers()")[1]), 2)
+
+    def test_a_tag_on_a_native_rule_is_an_error_that_names_the_fix(self):
+        write(os.path.join(self.dir, "native.md"), NATIVE.replace("- Code rule.", "- Code rule. [lens: code]"))
+        with self.assertRaises(packs.PackError) as caught:
+            packs.load_packs(self.dir)
+        self.assertIn("## Security or ## Observability", str(caught.exception))
+
+    def test_an_unknown_header_key_is_an_error(self):
+        write(os.path.join(self.dir, "native.md"), NATIVE.replace("applyTo:", "globs:"))
+        with self.assertRaises(packs.PackError):
+            packs.load_packs(self.dir)
+
+
 if __name__ == "__main__":
     unittest.main()
