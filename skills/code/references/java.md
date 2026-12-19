@@ -35,11 +35,10 @@ Read this when the change touches Java code or a Maven or Gradle build file. The
 - Dispatch on a sealed type with a pattern `switch`, never an `if`/`else if` chain of `instanceof`, because the chain
   has no exhaustiveness check and a new subtype takes the last branch. Test and bind in one step
   (`x instanceof Type t`), never a test then a cast.
-- Name an unused catch parameter, lambda parameter or pattern variable `_`, because a named one reads as used. In a
-  record pattern, write the component type or `_`, never `var`.
-- Use `var` only when the initializer names the type (a constructor, a factory, a literal), and never with `<>`,
-  because the reader cannot see a hidden type and `var` with a diamond infers `Object`. A framework style guide that
-  bans `var` does not apply to application code.
+- Name an unused catch parameter, lambda parameter or pattern variable `_`, because a named one reads as used.
+- Use `var` freely: `final var` for a local, and `var` in a record pattern (`case Paid(var amount)`). Write the type
+  only where the names around it do not say what the value is. Never pair `var` with `<>`, because the diamond then
+  infers `Object`. A framework style guide that bans `var` does not apply to application code.
 - Use `Optional` only as a return type, never as a field, parameter or collection element, because an `Optional`
   parameter has three states and every callee must check all three. Unwrap it with `map`, `orElse`, `orElseGet` or
   `orElseThrow`, never `get()` or `isPresent()` then `get()`, because `get()` hides that it throws.
