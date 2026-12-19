@@ -2,8 +2,6 @@
 
 Load when: `**/*alert*.tf`, `**/*monitor*.tf`, `**/*dashboard*.tf`, `**/*workbook*.tf`, `**/*.kql`, `**/workbooks/**/*.json`, `**/dashboards/**/*.json`, `**/applicationinsights.json`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Metrics
 
 - Never use a user id, request id, raw URL or error text as a metric dimension; use small fixed sets (route template, status class, provider), because each value combination is a separate series and unbounded values belong in logs and traces. [lens: observability] [source: https://github.com/addyosmani/agent-skills/blob/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74/skills/observability-and-instrumentation/SKILL.md#L125-L130]

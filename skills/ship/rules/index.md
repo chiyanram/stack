@@ -2,9 +2,7 @@
 
 Shared rules for one technology area each. Facts about one repo belong in its profile; the profile's `## Overrides (human)` wins over every pack.
 
-## Which pack to load
-
-Each pack's first line after its title is `Load when:` with its file globs. Load a pack when a file in the diff (or, for the spec side, in the design's file tree) matches one of them. Load every pack that matches; never load the others. A pack with an `Applies:` line under `Load when:` holds only for a repo whose `stack:` line meets it.
+## Packs
 
 - [java-style.md](java-style.md): the operator's style for all Java, tests included
 - [java-micronaut.md](java-micronaut.md): Java code, Micronaut config, build files
@@ -15,19 +13,16 @@ Each pack's first line after its title is `Load when:` with its file globs. Load
 - [alerts-dashboards.md](alerts-dashboards.md): alerts, KQL, workbooks, dashboards, and the metrics code emits
 - [observability-otel.md](observability-otel.md): spans, metrics, logs, context propagation, the telemetry path and sampling
 
-## How agents get the rules
+## Rule format
 
-Agents do not read the packs. Before the spec, before slice 1 and before each review round, the lead agent runs `scripts/packs.py`, which matches the globs, the lens and the profile's `stack:` line (`stack: java=21, micronaut=4.10.2, plan=premium, …`) and writes only the rules that apply. It also reads the human's company standards in `~/.ship/standards/`, which have this format. The rules below describe what the script does.
+`scripts/packs.py` picks the rules for each change, so no agent reads the packs. Line 3 of a pack is `Load when:` with its file globs. An optional `Applies:` line under it holds for every rule in the pack. Each rule is one bullet that ends with tags:
 
-## How to apply a rule
+- `[lens: code|security|observability]`: always.
+- `[applies: micronaut>=5]`: only for these versions. A comma means AND; two bullets mean OR. Tools: `java`, `micronaut`, `micronaut-test`, `junit`, `testcontainers`, `azurerm`, `plan`, `telemetry` (`host`, `agent`, `otel`), `metrics-api` (`micrometer`, `otel`).
+- `[enforced: tool:check]`: a build check covers it; `java-guardrails/references/rule-map.md` lists the checks.
+- `[source: URL]`: always.
 
-Each rule ends with tags: `[lens: code|security|observability]`, an optional `[applies: …]`, and `[source: URL]`.
-
-1. **Lens.** A reviewer applies only the rules tagged with its lens. The builder and the spec side apply all lenses.
-2. **Versions.** `[applies: micronaut>=5]` holds when the profile's `stack:` line says so. A comma means AND; two bullets mean OR. Tools: `java`, `micronaut`, `micronaut-test`, `junit`, `testcontainers`, `azurerm`, `plan`, `telemetry` (`host`, `agent`, `otel`), `metrics-api` (`micrometer`, `otel`). A rule with no `applies` tag holds for every version.
-3. **Unknown version.** When the `stack:` line says `unknown` for a tool, skip the rules tagged with it, and add the Note "version unknown: N version rules skipped".
-4. **Enforced by the build.** A rule tagged `[enforced: tool:check]` is left out when the profile's `guardrails:` line names that tool; the build error teaches it instead. The `java-guardrails` skill holds the proven checks a Ship job adds to a repo; `java-guardrails/references/rule-map.md` maps each tag to its check.
-5. **Notes only.** A rule under `## Not yet verified` or `## Taste` is reported as a Note, never as CHANGES.
+Rules under `## Taste` or `## Not yet verified` give a Note, never CHANGES.
 
 ## Unsupported combinations
 

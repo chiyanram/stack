@@ -2,8 +2,6 @@
 
 Load when: `**/*.tf`, `**/*.tfvars`, `**/*.tftest.hcl`, `**/.terraform.lock.hcl`, `**/backend*.hcl`, `**/.tflint.hcl`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Versions and files
 
 - Pin `azurerm` in `required_providers` as `~> <major>.<minor>`, with the major taken from the repo profile's `stack:` line (never a hard-coded `5.0`), set `required_version`, and pin each registry module `version`, because unpinned versions change plans. [lens: code] [source: https://developer.hashicorp.com/terraform/language/style#version-pinning]

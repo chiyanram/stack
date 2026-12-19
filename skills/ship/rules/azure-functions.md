@@ -2,8 +2,6 @@
 
 Load when: `**/host.json`, `**/local.settings.json`, `**/function.json`, `**/*Function*.java`, `**/src/main/java/**/functions/**`, `**/pom.xml`, `**/applicationinsights.json`, `**/*.tf`.
 
-Apply a rule only when its `applies` tag matches the repo profile's `stack:` line. A rule with no `applies` tag holds for every version. When a version is unknown, apply only the untagged rules and add the Note "version unknown: N version rules skipped". Each reviewer applies only the rules tagged with its lens.
-
 ## Java version
 
 - Keep `<javaVersion>` in the `azure-functions-maven-plugin` `<runtime>`, `java.version` in `pom.xml` and the Java version in Terraform equal, because Azure runs the version in `pom.xml` and the three must agree. [lens: code] [source: https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-java#specify-the-deployment-version]
