@@ -10,7 +10,7 @@ The base gate: Spotless, Checkstyle, PMD, Error Prone, NullAway, ArchUnit and Te
 4. Paste block 8 (NullAway) only on a Micronaut 5 or JSpecify repo, and add `@NullMarked` to every `package-info.java` of main code.
 5. Copy `assets/base/config/` to `config/`. Copy `assets/base/src/test/resources/archunit.properties` to `src/test/resources/`; merge it if the file exists.
 6. Copy both files in `assets/base/src/test/java/` to `src/test/java/<base package as path>/` without `.template`, and replace every `__BASE_PACKAGE__`.
-7. If the repo's I/O package is not `io` or its public package is not `api`, change those names in `domainDoesNotDependOnIo` and `publicOnlyInApi`.
+7. If the repo's I/O package is not `io` or its public package is not `api`, change those names in `domainDoesNotDependOnIo` and `publicOnlyInApi`. When the profile's `stack:` line says `telemetry=host`, delete the rule `noJavaUtilLogging`: the Functions logger is a `java.util.logging.Logger`.
 8. Run `./gradlew spotlessApply` only when the repo is small enough to format in this MR; otherwise keep `ratchetFrom`.
 9. Ratchet the old violations (below), prove each check (below), then `./gradlew check` must pass.
 10. After the merge, profile the repo again so its `guardrails:` line names the tools.
