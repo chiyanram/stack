@@ -69,7 +69,7 @@ _Avoid_: assumption
 Ticket; only the human merges it. _Avoid_: approval
 
 **Risk**: A Ticket's push risk: low when its final diff is tiny, it is two-way, and it raised no Decision; high
-otherwise. Low-risk Tickets share one push question.
+otherwise. Low-risk Tickets are pushed without a question.
 
 ## Before the build
 

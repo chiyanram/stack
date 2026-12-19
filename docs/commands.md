@@ -26,7 +26,7 @@ A stop is a question Ship asks in the chat; you never have to type a command to 
 | `needs-human` | a Decision, a red check twice in a row, a ticket still failing review at the round limit, or anything else only you can settle; the stop says which |
 
 One-way Decisions, the build start and the push of a high-risk ticket are always asked alone; "yes all" never covers
-them. Low-risk tickets share one push question. See [Review rounds](review.md#push-by-risk).
+them. Low-risk tickets are pushed without a question. See [Review rounds](review.md#push-by-risk).
 
 ## Files you can edit
 

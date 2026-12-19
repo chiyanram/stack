@@ -18,18 +18,18 @@ input ─claim─► sort ─┬─ foggy or too big ──► a map: one decisi
 every ticket that can start, all of them before the first push:
    build ► checks ► review by lens ─ CHANGES ─► builder
 then per ticket, in the spec's order:
-   PUSH? (you) ► ready PR ► CI ─ red ─► builder ► ready check ► YOU merge on the forge
+   PUSH (asks you only when high risk) ► ready PR ► CI ─ red ─► builder ► ready check ► YOU merge on the forge
 ```
 
 Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear. [assets/REVIEW.md](assets/REVIEW.md) is the review guide a profile offers a repo that has none.
 
 ## Setup (every command)
 
-1. `HOME_REPO` = `git rev-parse --show-toplevel`: the repo the human started the session in. Not a git repo → ask "This folder is not a git repo. Run `git init` here?" and on yes run it.
+1. `HOME_REPO` = `git rev-parse --show-toplevel`: the repo the human started the session in. Not a git repo → run `git init` there and say so in one line.
 2. `SKILL_DIR` = this skill's folder. `SKILLS` = its parent folder (the sibling skills). `REFS` = `SKILL_DIR/methods`. `RULES` = `SKILL_DIR/rules`. `JOB` = `SKILL_DIR/scripts/job.py`.
 3. `SHIP` = `HOME_REPO/.ship`. When `HOME_REPO/.factory` exists from the kit's old name and `SHIP` does not, ask "Move `.factory/` to `.ship/`? Finish or stop its open jobs first." and on yes run `mv HOME_REPO/.factory SHIP`, then `python3 JOB init HOME_REPO`; do the same for `~/.factory` and `~/.ship`. When it is missing, run `python3 JOB init HOME_REPO`: it creates the folder and keeps it out of git. Say so in one line. `JOB_DIR` = `SHIP/jobs/<id>`, `TICKET_DIR` = `JOB_DIR/tickets/<ticket>`, and `PROFILE` = `SHIP/repos/<repo>.md` for the ticket's repo.
 4. Read `~/.ship/gotchas.md` when it exists: the human's standing corrections, which win over this skill's defaults.
-5. No commit yet (`git -C HOME_REPO rev-parse --verify HEAD` fails) → ask "This repo has no commit yet, and Ship branches from one. Make an empty first commit on `<branch>`?" On yes: `git -C HOME_REPO commit --allow-empty -m "Initial commit"`.
+5. No commit yet (`git -C HOME_REPO rev-parse --verify HEAD` fails) → run `git -C HOME_REPO commit --allow-empty -m "Initial commit"`, since Ship branches from a commit, and say so in one line.
 6. Say in one line which kit runs: `git -C SKILL_DIR rev-parse --short HEAD` when the skill folder is a git checkout, else the first line of `SKILL_DIR/.kit-version` when it exists, else "kit version unknown".
 7. Read [job-files.md](steps/job-files.md) once per session: the job folder, `job.json` and the stages.
 8. Write job state only through `JOB`; never edit `job.json` by hand. Set a stage with `python3 JOB to JOB_DIR <stage>` (the job) or `python3 JOB to JOB_DIR <ticket> <stage>` (a ticket), and any other value with `python3 JOB set JOB_DIR <path>=<json>`. `to` moves only when the stage's evidence is on disk. When it prints `NOT MOVED`, do what its lines say and run it again; never go on without the move. Run `JOB` with no arguments to see its commands and each stage's evidence.
@@ -72,7 +72,7 @@ Terms: [assets/GLOSSARY.md](assets/GLOSSARY.md); read it when a word is unclear.
    - the design: the file tree and call tree from `design.md`, and every `ONE-WAY` mark
    - a contested design only: the runner-up shape with why it lost, and each design-review finding you rejected, with its reason in one line
    This list is the whole page; other steps name what goes on it, not a second page.
-   Then ask the approval questions in this chat (see **Stops are questions**): first the Decisions that are not one-way, in one round; then each one-way Decision on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `approval.md`. An answer that picks another option than you recommended changes the plan: rewrite the spec and design for it, add `Decided: <option>` under that Decision in `spec.md`, and lint again before the build (`JOB` refuses the tickets until the spec says so). A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/ship go <job>` builds it.
+   Then ask the approval questions in this chat (see **Stops are questions**): first the Decisions that are not one-way, in one round; then each one-way Decision on its own; then "Start the build? Slices run without a stop; say 'stop per slice' to read each one first." Record a "stop per slice" answer in `approval.md`. With no Decision, no `ONE-WAY` mark and no `assumed` Default, ask nothing: show the page, write `Start the build: no question, nothing to decide` in `approval.md`, and start the tickets. An answer that picks another option than you recommended changes the plan: rewrite the spec and design for it, add `Decided: <option>` under that Decision in `spec.md`, and lint again before the build (`JOB` refuses the tickets until the spec says so). A job that ends at `design` ends here in place of that last question: set stage `done` and say that `/ship go <job>` builds it.
 
 ## Stops are questions
 
@@ -80,7 +80,7 @@ A stop is a question you ask in this chat, never a command the human must type. 
 
 - **The answer** can be "yes" (take your recommendation), an option (`b`), or free text. Free text that changes a Decision: restate it in one line and confirm before you act.
 - **Not a yes:** "sure, I guess", "whatever you think", "looks fine?". Ask again, naming what is still open.
-- **One-way Decisions, the build start and the push of a high-risk ticket** are each asked alone. A "yes all" never covers them. Low-risk tickets share one push question ([push.md](steps/push.md), Push).
+- **One-way Decisions, the build start and the push of a high-risk ticket** are each asked alone. A "yes all" never covers them. Low-risk tickets are pushed without a question ([push.md](steps/push.md), Push).
 - Record each answer in `approval.md` (plan approval) or the stop's file as it comes, so a new session can resume. A Decision's answer is a line of its own, `<id>: <answer>` (`spec-2: b`): `JOB` reads it.
 
 ## `/ship go <job>`
@@ -120,7 +120,7 @@ From plan approval to a reviewed ticket: [tickets.md](steps/tickets.md). Read it
 - **Verdicts are first lines.** Read only the first line of a review to pick the next step. A malformed first line: spawn that agent again. Never guess a verdict.
 - **Precedence.** `approval.md` > `interview.md` > `spec.md` and `design.md` > `research.md`. The later artifact wins; live code beats any summary.
 - **Decisions are the human's.** A Decision is added scope, changed behaviour, an accepted risk, a one-way step, or a pick between real options. Its id names its source: `spec-1`, `build-1`, `code-1`. Write it with options and your recommendation; never settle it yourself.
-- **Hands off the code.** You never edit a ticket's worktree, never push without the human's yes in this conversation, and never merge.
+- **Hands off the code.** You never edit a ticket's worktree, never push a high-risk ticket or force-push without the human's yes in this conversation, and never merge.
 - **Foreground agents.** Spawn every agent in the foreground and wait for it, because the next step reads the file it writes. Spawn a round's reviewers, and the builders of tickets in different repos, in parallel when the host can, else one after another.
 - **End every reply with the open question**, or, when none is open, the command that resumes the job.
 

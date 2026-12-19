@@ -17,11 +17,11 @@ reviews, watches CI and makes the ready check. A red check, a review with CHANGE
 | Interview | lead agent and you | Asks only what the code cannot answer, with a recommendation for each question. |
 | Spec and design | lead agent | Writes the acceptance criteria, the slices and the program design. |
 | Design review | designers, design reviewer | Only for a contested design: two designers design blind, and a fresh reviewer attacks the result. |
-| Plan approval | you | You approve the plan and answer each Decision. Nothing is built before this. |
+| Plan approval | you | You approve the plan and answer each Decision. Nothing is built before this. With nothing to decide, Ship shows the plan and starts the build. |
 | Build | builder | Builds each slice tests first, one commit per slice, in the ticket's own worktree. |
 | Checks | lead agent | Runs the repo's lint and full gate. |
 | Review | reviewers | One fresh reviewer per lens. See [Review rounds](review.md). |
-| Push | you | You say yes; Ship pushes and opens a ready PR. Low-risk tickets share one question. |
+| Push | you, for high risk | Ship pushes a low-risk ticket and opens a ready PR, and says so. A high-risk ticket or a force push waits for your yes. |
 | CI and ready check | lead agent | Watches CI, then `ready.py` returns READY or ESCALATE. |
 | Merge | you | You merge on the forge. Ship never merges and stops watching the PR after the ready check. |
 | Retro | lead agent | Records the job's outcomes and suggests changes, each with evidence. |
