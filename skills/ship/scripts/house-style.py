@@ -8,6 +8,14 @@ java-guardrails also has some of these as build checks; this one runs in every S
 
   test source   a JUnit or Hamcrest assertion (import or call)          → AssertJ: assertThat(...), assertThatThrownBy(...)
   Java/Kotlin   JSON in a one-line string with escaped quotes            → a text block, formatted as JSON
+  Gradle build  a new Groovy build file (*.gradle)                       → build.gradle.kts / settings.gradle.kts
+                a version in a build file ("g:a:1.0", id(...) version)   → gradle/libs.versions.toml (settings files exempt)
+                apply(plugin = ...), apply plugin:, classpath(...)      → plugins { alias(libs.plugins....) }
+                an eager task API (create, getByName, all, withType {}) → register, named, configureEach
+                afterEvaluate                                            → lazy properties, pluginManager.withPlugin
+                sourceCompatibility / targetCompatibility               → java { toolchain { languageVersion = ... } }
+  catalog       an alias with an underscore in gradle/*.versions.toml    → dashes
+  wrapper       an -all distribution, or no distributionSha256Sum        → -bin and the published SHA-256
 
 Each finding is one line, `file:line: <what> — <how to fix>`, then a summary line.
 Exit 0 when nothing breaks a rule, 1 when something does, 2 when git or the arguments fail (never clean on error).
@@ -21,6 +29,12 @@ CODE = (".java", ".kt", ".groovy")
 TEST_DIRS = re.compile(r"(^|/)src/(test|integrationTest|testFixtures)/")
 ASSERTJ = "use AssertJ: assertThat(actual).isEqualTo(expected), assertThatThrownBy(() -> ...).isInstanceOf(...)"
 TEXT_BLOCK = 'write the JSON as a text block ("""), one field per line, formatted as JSON'
+GRADLE = (".gradle", ".gradle.kts")
+SETTINGS = re.compile(r"(^|/)settings\.gradle(\.kts)?$")
+CATALOG = re.compile(r"(^|/)gradle/[^/]+\.versions\.toml$")
+WRAPPER = re.compile(r"(^|/)gradle/wrapper/gradle-wrapper\.properties$")
+CATALOG_FIX = "declare it in gradle/libs.versions.toml and use libs.<alias> or alias(libs.plugins.<alias>)"
+LAZY = "configureEach { } on the lazy collection: tasks.withType<T>().configureEach { }, tasks.named(\"x\") { }"
 RULES = (
     (
         "test",
@@ -38,7 +52,47 @@ RULES = (
         ASSERTJ,
     ),
     ("code", re.compile(r'"\s*[\[{]\s*\\"|\\"[\w.$-]+\\"\s*:'), "JSON in an escaped one-line string", TEXT_BLOCK),
+    ("project build", re.compile(r"[\"'][\w.-]+:[\w.-]+:\d[^\"'\s]*[\"']"), "version literal in a build file", CATALOG_FIX),
+    ("project build", re.compile(r"\bid\s*\(?\s*[\"'][\w.-]+[\"']\s*\)?\s+version\b"), "plugin version in a build file", CATALOG_FIX),
+    (
+        "build",
+        re.compile(r"\bapply\s*\(\s*plugin\b|\bapply\s+plugin\s*:|\bclasspath\s*\(\s*([\"']|libs\.)|\bclasspath\s+[\"']"),
+        "plugin applied outside the plugins block",
+        "apply it in plugins { alias(libs.plugins.<alias>) }",
+    ),
+    (
+        "build",
+        re.compile(r"\btasks\.(create|getByName|getByPath|findByName|findByPath|replace)\s*[(<]|\bby\s+tasks\.(creating|getting)\b"),
+        "eager task API",
+        "tasks.register(...) to add a task, tasks.named(...) to configure one, by tasks.registering / by tasks.existing",
+    ),
+    ("build", re.compile(r"\b(whenTaskAdded|whenObjectAdded)\b|\btasks\.all\s*[({]"), "eager task API", LAZY),
+    ("build", re.compile(r"\.withType\s*(<[^>]+>\s*(\(\s*\))?|\([^)]*\))\s*\{"), "eager task API: withType { }", LAZY),
+    ("build", re.compile(r"^\s*task\s+\w+\s*[({]"), "eager task API: task x { }", "tasks.register(\"x\") { }"),
+    (
+        "build",
+        re.compile(r"\bafterEvaluate\b"),
+        "afterEvaluate in a build file",
+        "use lazy properties (Property, Provider) and pluginManager.withPlugin(...) instead",
+    ),
+    (
+        "build",
+        re.compile(r"\b(source|target)Compatibility\b"),
+        "Java version set by source/targetCompatibility",
+        "java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }",
+    ),
+    ("catalog", re.compile(r"^\s*[\w.-]*_[\w.-]*\s*="), "underscore in a version catalog alias", "use dashes: group-artifact"),
+    ("wrapper", re.compile(r"^\s*distributionUrl\s*=.*-all\.zip"), "-all Gradle distribution", "point distributionUrl at gradle-<version>-bin.zip"),
 )
+SCOPES = {
+    "code": lambda path: path.endswith(CODE),
+    "test": lambda path: path.endswith(CODE) and bool(TEST_DIRS.search(path)),
+    "build": lambda path: path.endswith(GRADLE),
+    "project build": lambda path: path.endswith(GRADLE) and not SETTINGS.search(path),
+    "catalog": lambda path: bool(CATALOG.search(path)),
+    "wrapper": lambda path: bool(WRAPPER.search(path)),
+}
+COMMENTS = ("//", "*", "/*", "#")
 
 
 def added_lines(repo, base):
@@ -61,15 +115,32 @@ def added_lines(repo, base):
             number += 1
 
 
+def git(repo, *args):
+    result = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or f"git {args[0]} failed")
+    return result.stdout
+
+
 def findings(lines):
     for path, number, text in lines:
-        if not path.endswith(CODE) or text.lstrip().startswith(("//", "*", "/*")):
+        if text.lstrip().startswith(COMMENTS):
             continue
         for scope, pattern, what, fix in RULES:
-            if scope == "test" and not TEST_DIRS.search(path):
-                continue
-            if pattern.search(text):
+            if SCOPES[scope](path) and pattern.search(text):
                 yield f"{path}:{number}: {what} — {fix}"
+
+
+def file_findings(repo, base):
+    """Rules on whole files: a Groovy build file the branch adds, a wrapper it changes without a checksum."""
+    for status, path in (line.split("\t", 1) for line in git(repo, "diff", "--name-status", "--no-renames", f"{base}...HEAD").splitlines()):
+        if status == "A" and path.endswith(".gradle"):
+            yield f"{path}:1: Groovy build file added — write it in the Kotlin DSL: {path}.kts"
+        if status in ("A", "M") and WRAPPER.search(path) and "distributionSha256Sum" not in git(repo, "show", f"HEAD:{path}"):
+            yield (
+                f"{path}:1: wrapper without distributionSha256Sum — set it to the SHA-256 published for that distribution "
+                "(https://gradle.org/release-checksums/)"
+            )
 
 
 def main(argv=None):
@@ -78,7 +149,7 @@ def main(argv=None):
     parser.add_argument("--base", required=True)
     args = parser.parse_args(argv)
     try:
-        found = list(findings(added_lines(args.repo, args.base)))
+        found = list(findings(added_lines(args.repo, args.base))) + list(file_findings(args.repo, args.base))
     except (RuntimeError, OSError) as error:
         print(f"house-style: could not run: {error}")
         return 2

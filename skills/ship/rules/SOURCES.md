@@ -5,9 +5,8 @@ Where each rule in the native rule files comes from, by file and heading. Not in
 ## gradle.md
 
 - Micronaut plugin: <https://micronaut-projects.github.io/micronaut-gradle-plugin/latest/#_selecting_the_micronaut_platform_version>
-- Versions: <https://docs.gradle.org/current/userguide/version_catalogs.html>
 - Wrapper: <https://docs.gradle.org/current/userguide/gradle_wrapper.html#sec:upgrading_wrapper>
-- Security: <https://docs.gradle.org/current/userguide/gradle_wrapper.html#configuring_checksum_verification>, <https://docs.gradle.org/current/userguide/gradle_wrapper.html#wrapper_checksum_verification>
+- Security: <https://docs.gradle.org/current/userguide/gradle_wrapper.html#wrapper_checksum_verification>
 - Dependency locking: <https://docs.gradle.org/current/userguide/dependency_locking.html#fine_tuning_dependency_locking_behaviour_with_lock_mode>, <https://docs.gradle.org/current/userguide/dependency_locking.html#sec:understanding_the_locking_mechanism_during_dependency_resolution>, <https://docs.gradle.org/current/userguide/dependency_locking.html#lock_all_configurations_in_one_build_execution>
 
 ## testing.md

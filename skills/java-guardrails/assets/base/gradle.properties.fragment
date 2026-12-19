@@ -1,0 +1,8 @@
+# Gradle's own gates and speed-ups. Merge into the root gradle.properties; a key the repo already sets keeps one line.
+# The configuration cache fails the build on any problem (its default).
+# org.gradle.warning.mode=fail is left out: io.micronaut.application applies com.diffplug.eclipse.apt, which uses an
+# API that Gradle 10 removes, so every Micronaut application build would fail on that deprecation.
+org.gradle.configuration-cache=true
+org.gradle.caching=true
+org.gradle.parallel=true
+org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8

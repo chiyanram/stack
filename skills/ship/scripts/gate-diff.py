@@ -12,7 +12,10 @@ Reads `git diff BASE...HEAD` (committed changes since the merge base) and report
                  -XepExcludedPaths, -XepDisableAllChecks, Error Prone disabled, PIT maxSurviving raised,
                  PIT exclusion added (excludedMethods, excludedClasses, excludedTestClasses, avoidCallsTo),
                  dependency-analysis severity warn or ignore, a dependency excluded, LockMode.STRICT removed,
-                 -Werror removed, a JaCoCo coverage minimum lowered or removed
+                 -Werror removed, a JaCoCo coverage minimum lowered or removed, archives made non-reproducible
+                 (preserveFileTimestamps true, reproducibleFileOrder false)
+  settings file  FAIL_ON_PROJECT_REPOS or the STABLE_CONFIGURATION_CACHE preview removed
+  gradle.properties  configuration cache turned off or its problems set to warn, warning mode no longer fail
   quality mode   quality.mode=warn (the java-guardrails switch that only reports)
   baseline       src/main/openapi/accepted-breaks.txt grew (an accepted breaking API change)
   gate config    any added line in a Checkstyle suppressions.xml; a new <exclude-pattern> or <exclude name>, or a
@@ -105,6 +108,13 @@ LINE_RULES = (
         re.compile(r"\bexcludeTestsMatching\b|\bexclude\s*\(?\s*[\"'][^\"':]*(Test|IT)[^\"':]*[\"']"),
         "tests excluded from the run",
         "make the tests pass, or delete them with the behaviour they cover",
+    ),
+    (
+        (".gradle", ".kts"),
+        re.compile(r"\b(is)?[pP]reserveFileTimestamps\s*(=\s*true|\.set\(\s*true\s*\))|"
+                   r"\b(is)?[rR]eproducibleFileOrder\s*(=\s*false|\.set\(\s*false\s*\))"),
+        "archives no longer reproducible",
+        "keep Gradle's defaults: preserveFileTimestamps = false, reproducibleFileOrder = true",
     ),
     (
         LINE_SUFFIXES,
@@ -222,6 +232,10 @@ def line_of(text, pattern, default=1):
 
 def is_build_file(path):
     return path.endswith(".gradle") or path.endswith(".gradle.kts")
+
+
+def is_gradle_properties(path):
+    return os.path.basename(path) == "gradle.properties"
 
 
 def is_suppressions(path):
@@ -384,6 +398,12 @@ def build_findings(path, base_text, head_text):
         yield path, line_of(head_text, "dependencyLocking", line_of(base_text, "LockMode.STRICT")), (
             "strict dependency locking removed"
         ), FIX_BUILD
+    for name, near, what in (
+        ("FAIL_ON_PROJECT_REPOS", "repositoriesMode", "repositories no longer limited to settings"),
+        ("STABLE_CONFIGURATION_CACHE", "enableFeaturePreview", "STABLE_CONFIGURATION_CACHE preview removed"),
+    ):
+        if name in (base_text or "") and name not in (head_text or ""):
+            yield path, line_of(head_text, near, line_of(base_text, name)), what, FIX_BUILD
     if WERROR.search(base_text or "") and not WERROR.search(head_text or ""):
         yield path, line_of(base_text, WERROR.pattern), "-Werror removed", FIX_BUILD
     minimums = coverage_minimums(head_text)
@@ -402,6 +422,26 @@ def build_findings(path, base_text, head_text):
     for name, new in sorted(after.items()):
         if new == "OFF" and before.get(name) != "OFF":
             yield path, line_of(head_text, rf"\b{name}\b"), f"Error Prone {name} turned off", FIX_BUILD
+
+
+def gradle_property(text, key):
+    match = re.search(rf"^\s*{re.escape(key)}\s*[=:]\s*(\S*)", text or "", re.MULTILINE)
+    return match[1].lower() if match else None
+
+
+def properties_findings(path, base_text, head_text):
+    """Gradle's own gates in gradle.properties: the configuration cache and the warning mode."""
+    cache = "org.gradle.configuration-cache"
+    if gradle_property(base_text, cache) == "true" and gradle_property(head_text, cache) != "true":
+        yield path, line_of(head_text, re.escape(cache), line_of(base_text, re.escape(cache))), "configuration cache turned off", FIX_BUILD
+    problems = f"{cache}.problems"
+    if gradle_property(head_text, problems) == "warn" and gradle_property(base_text, problems) != "warn":
+        yield path, line_of(head_text, re.escape(problems)), "configuration cache problems only warn", FIX_BUILD
+    mode = "org.gradle.warning.mode"
+    if gradle_property(base_text, mode) == "fail" and gradle_property(head_text, mode) != "fail":
+        yield path, line_of(head_text, re.escape(mode), line_of(base_text, re.escape(mode))), "Gradle deprecations no longer fail", (
+            "keep org.gradle.warning.mode=fail and move off the deprecated API"
+        )
 
 
 def comment_lines(change):
@@ -443,11 +483,16 @@ def analyse(repo, base):
         findings.extend(file_findings(change))
         findings.extend(ship_file_findings(repo, merge_base, change))
         comments.extend(comment_lines(change))
-        if change.new_path and (is_build_file(change.new_path) or is_checkstyle_config(change.new_path)):
-            base_text = show(repo, merge_base, change.old_path)
-            head_text = show(repo, "HEAD", change.new_path)
-            check = build_findings if is_build_file(change.new_path) else checkstyle_findings
-            findings.extend(check(change.new_path, base_text, head_text or ""))
+        checks = (
+            (is_build_file, build_findings),
+            (is_checkstyle_config, checkstyle_findings),
+            (is_gradle_properties, properties_findings),
+        )
+        for matches, check in checks:
+            if change.new_path and matches(change.new_path):
+                base_text = show(repo, merge_base, change.old_path)
+                head_text = show(repo, "HEAD", change.new_path)
+                findings.extend(check(change.new_path, base_text, head_text or ""))
     reported = {(path, line) for path, line, _, _ in findings}
     return findings, [c for c in comments if (c[0], c[1]) not in reported]
 

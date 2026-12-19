@@ -14,6 +14,7 @@ SPEC = importlib.util.spec_from_file_location("house_style", SCRIPT)
 house_style = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(house_style)
 
+ASSETS = os.path.join(os.path.dirname(SCRIPT), "..", "..", "java-guardrails", "assets")
 TEST = "src/test/java/shop/OrderTest.java"
 MAIN = "src/main/java/shop/Order.java"
 
@@ -85,6 +86,98 @@ class HouseStyleTest(unittest.TestCase):
 
     def test_a_comment_is_not_code(self):
         self.write(TEST, "// assertEquals(5, total) was the old style\n")
+        self.commit()
+        self.assertEqual(self.run_check()[0], 0)
+
+    # Gradle build files
+
+    def test_a_lazy_kotlin_build_passes(self):
+        self.write("build.gradle.kts", 'plugins {\n    alias(libs.plugins.micronaut.application)\n}\n'
+                                       'java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }\n'
+                                       'dependencies { implementation(libs.micronaut.http) }\n'
+                                       'tasks.withType<JavaCompile>().configureEach { options.release = 25 }\n'
+                                       'tasks.register<Copy>("copySpec") { from(layout.buildDirectory) }\n'
+                                       'tasks.named<Test>("test") { useJUnitPlatform() }\n')
+        self.write("settings.gradle.kts", 'plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }\n')
+        self.write("gradle/libs.versions.toml", '[libraries]\nmicronaut-http = { module = "io.micronaut:micronaut-http" }\n')
+        self.commit()
+        self.assertEqual(self.run_check(), (0, "house-style: clean\n"))
+
+    def test_the_java_guardrails_snippets_pass(self):
+        for part in sorted(os.listdir(ASSETS)):
+            with open(os.path.join(ASSETS, part, "build.gradle.kts.snippet")) as f:
+                self.write(f"{part}/build.gradle.kts", f.read())
+        self.commit()
+        self.assertEqual(self.run_check(), (0, "house-style: clean\n"))
+
+    def test_versions_and_plugins_outside_the_catalog_fail(self):
+        self.write("build.gradle.kts", 'plugins {\n    id("io.micronaut.application") version "5.0.0"\n}\n'
+                                       'dependencies {\n    implementation("org.assertj:assertj-core:3.27.7")\n}\n'
+                                       'apply(plugin = "jacoco")\n')
+        self.commit()
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("build.gradle.kts:2: plugin version in a build file — declare it in gradle/libs.versions.toml", out)
+        self.assertIn("build.gradle.kts:5: version literal in a build file", out)
+        self.assertIn("build.gradle.kts:7: plugin applied outside the plugins block — apply it in plugins {", out)
+
+    def test_eager_task_apis_fail_with_their_lazy_twin(self):
+        self.write("build.gradle.kts", 'tasks.create("docs") { }\n'
+                                       'tasks.getByName("test") { }\n'
+                                       'tasks.withType<Test> { useJUnitPlatform() }\n'
+                                       'tasks.all { group = "x" }\n'
+                                       'val docs by tasks.creating\n'
+                                       'afterEvaluate { }\n')
+        self.commit()
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("build.gradle.kts:1: eager task API — tasks.register(...)", out)
+        self.assertIn("build.gradle.kts:2: eager task API — tasks.register(...)", out)
+        self.assertIn("build.gradle.kts:3: eager task API: withType { } — configureEach", out)
+        self.assertIn("build.gradle.kts:4: eager task API — configureEach", out)
+        self.assertIn("build.gradle.kts:5: eager task API", out)
+        self.assertIn("build.gradle.kts:6: afterEvaluate in a build file", out)
+        self.assertIn("house-style: 6 finding(s)", out)
+
+    def test_compatibility_settings_ask_for_a_toolchain(self):
+        self.write("build.gradle.kts", "java {\n    sourceCompatibility = JavaVersion.VERSION_25\n}\n")
+        self.commit()
+        self.assertIn("build.gradle.kts:2: Java version set by source/targetCompatibility — java { toolchain", self.run_check()[1])
+
+    def test_a_new_groovy_build_file_fails_but_an_edit_to_one_does_not(self):
+        self.write("legacy/build.gradle", "dependencies { }\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "legacy")
+        self.git("branch", "-f", "main")
+        self.write("legacy/build.gradle", "repositories { mavenCentral() }\n")
+        self.write("app/build.gradle", "dependencies { }\n")
+        self.commit()
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("app/build.gradle:1: Groovy build file added — write it in the Kotlin DSL: app/build.gradle.kts", out)
+        self.assertNotIn("legacy/build.gradle:", out)
+
+    def test_catalog_aliases_use_dashes(self):
+        self.write("gradle/libs.versions.toml", '[versions]\nassertj = "3.27.7"\n[libraries]\n'
+                                                'assertj_core = { module = "org.assertj:assertj-core", version.ref = "assertj" }\n')
+        self.commit()
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("gradle/libs.versions.toml:4: underscore in a version catalog alias — use dashes", out)
+        self.assertIn("house-style: 1 finding(s)", out)
+
+    def test_a_wrapper_needs_the_bin_distribution_and_its_checksum(self):
+        props = "gradle/wrapper/gradle-wrapper.properties"
+        self.write(props, "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-all.zip\n")
+        self.commit()
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn(f"{props}:1: -all Gradle distribution — point distributionUrl at gradle-<version>-bin.zip", out)
+        self.assertIn(f"{props}:1: wrapper without distributionSha256Sum — set it to the SHA-256", out)
+
+    def test_a_wrapper_with_its_checksum_passes(self):
+        self.write("gradle/wrapper/gradle-wrapper.properties",
+                   "distributionSha256Sum=0123abcd\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip\n")
         self.commit()
         self.assertEqual(self.run_check()[0], 0)
 

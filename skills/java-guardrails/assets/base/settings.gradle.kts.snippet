@@ -1,0 +1,24 @@
+// Merge into the repo's settings.gradle.kts. A settings plugin cannot read the version catalog, so it keeps its literal.
+// FAIL_ON_PROJECT_REPOS fails the build when a build file declares a repository: every repository lives here.
+// STABLE_CONFIGURATION_CACHE turns on the stricter checks the configuration cache will make the default.
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+rootProject.name = "__REPO_NAME__"
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+    }
+}
+
+enableFeaturePreview("STABLE_CONFIGURATION_CACHE")

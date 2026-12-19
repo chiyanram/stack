@@ -399,6 +399,42 @@ class GateDiffTest(unittest.TestCase):
         self.replace("build.gradle.kts", "    lockMode = LockMode.STRICT", "    lockMode = LockMode.LENIENT")
         self.assert_fails("strict dependency locking removed")
 
+    def test_fails_when_project_repositories_are_allowed_again(self):
+        self.commit_base("settings.gradle.kts", "dependencyResolutionManagement {\n"
+                                                "    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS\n}\n")
+        self.replace("settings.gradle.kts", "FAIL_ON_PROJECT_REPOS", "PREFER_PROJECT")
+        self.assert_fails("settings.gradle.kts:2: repositories no longer limited to settings")
+
+    def test_fails_when_the_stable_configuration_cache_preview_is_removed(self):
+        self.commit_base("settings.gradle.kts", 'rootProject.name = "demo"\nenableFeaturePreview("STABLE_CONFIGURATION_CACHE")\n')
+        self.replace("settings.gradle.kts", 'enableFeaturePreview("STABLE_CONFIGURATION_CACHE")\n', "")
+        self.assert_fails("STABLE_CONFIGURATION_CACHE preview removed")
+
+    def test_fails_when_the_configuration_cache_is_turned_off(self):
+        self.commit_base("gradle.properties", "org.gradle.caching=true\norg.gradle.configuration-cache=true\n")
+        self.replace("gradle.properties", "configuration-cache=true", "configuration-cache=false")
+        self.assert_fails("gradle.properties:2: configuration cache turned off")
+
+    def test_fails_when_configuration_cache_problems_only_warn(self):
+        self.commit_base("gradle.properties", "org.gradle.configuration-cache=true\n")
+        self.write("gradle.properties", "org.gradle.configuration-cache=true\norg.gradle.configuration-cache.problems=warn\n")
+        self.assert_fails("gradle.properties:2: configuration cache problems only warn")
+
+    def test_fails_when_deprecations_no_longer_fail(self):
+        self.commit_base("gradle.properties", "org.gradle.warning.mode=fail\n")
+        self.replace("gradle.properties", "=fail", "=summary")
+        self.assert_fails("gradle.properties:1: Gradle deprecations no longer fail")
+
+    def test_passes_when_gradle_properties_change_without_loosening(self):
+        self.commit_base("gradle.properties", "org.gradle.configuration-cache=true\norg.gradle.warning.mode=fail\n")
+        self.write("gradle.properties", "org.gradle.configuration-cache=true\norg.gradle.warning.mode=fail\norg.gradle.parallel=true\n")
+        self.assert_passes()
+
+    def test_fails_when_archives_are_no_longer_reproducible(self):
+        self.replace("build.gradle.kts", "checkstyle {", "tasks.withType<Jar>().configureEach {\n"
+                                                      "    isPreserveFileTimestamps = true\n}\ncheckstyle {")
+        self.assert_fails("archives no longer reproducible")
+
     def test_fails_when_accepted_breaks_grows(self):
         self.write("src/main/openapi/accepted-breaks.txt", "GET /a api removed without deprecation\n")
         self.commit_base_again()
