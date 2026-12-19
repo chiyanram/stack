@@ -72,6 +72,7 @@ Before an agent runs, `packs.py` picks the rules it needs into one small rules f
 | Input | Decides |
 |---|---|
 | the pack's file globs × the files in the change | which packs apply |
+| a section's `Load when code has:` strings × the code and design of the change | which sections of a pack apply |
 | each rule's `[lens: …]` × the reviewer's lens | which rules a reviewer reads |
 | each rule's `[applies: …]` × the profile's `stack:` line | which versions hold |
 | each rule's `[enforced: …]` × the profile's `guardrails:` line | rules the build already enforces are left out |

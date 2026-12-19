@@ -16,7 +16,7 @@ Shared rules for one technology area each. Facts about one repo belong in its pr
 
 ## Rule format
 
-`scripts/packs.py` picks the rules for each change, so no agent reads the packs. Line 3 of a pack is `Load when:` with its file globs. An optional `Applies:` line under it holds for every rule in the pack. Each rule is one bullet that ends with tags:
+`scripts/packs.py` picks the rules for each change, so no agent reads the packs. Line 3 of a pack is `Load when:` with its file globs. An optional `Applies:` line under it holds for every rule in the pack. A `## ` section whose next line is `Load when code has:` with strings in backticks loads only when one of them is in the listed code or the design (`packs.py --code`, `--text`); the spec side keeps every section. Each rule is one bullet that ends with tags:
 
 - `[lens: code|security|observability]`: always.
 - `[applies: micronaut>=5]`: only for these versions. A comma means AND; two bullets mean OR. Tools: `java`, `micronaut`, `micronaut-test`, `junit`, `testcontainers`, `azurerm`, `plan`, `telemetry` (`host`, `agent`, `otel`), `metrics-api` (`micrometer`, `otel`).

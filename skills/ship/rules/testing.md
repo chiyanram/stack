@@ -43,6 +43,8 @@ These hold for unit, integration and acceptance tests alike.
 
 ## Integration
 
+Load when code has: `import org.testcontainers`, `@Testcontainers`, `@Container`, `ComposeContainer`, `GenericContainer`, `withExposedService`, `testcontainers.`.
+
 - Start dependencies with an explicit Testcontainers `ComposeContainer` (Compose v2), not `DockerComposeContainer`, because Compose v1 is deprecated by Docker. [lens: code] [source: https://java.testcontainers.org/modules/docker_compose/#composecontainer-vs-dockercomposecontainer]
 - Do not turn on Micronaut Test Resources in a module that uses `ComposeContainer`, because the build plugin then starts a second set of containers. [lens: code] [source: https://micronaut-projects.github.io/micronaut-test-resources/latest/guide/#quickStart]
 - Run `@Testcontainers` classes sequentially, never with JUnit parallel execution, because only sequential execution is tested. [lens: code] [source: https://java.testcontainers.org/test_framework_integration/junit_5/#limitations]
