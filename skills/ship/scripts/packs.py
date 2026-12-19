@@ -26,6 +26,11 @@ A `## ` section whose next line is `Load when code has: `s1`, `s2`` holds only w
 those strings is in the code or text searched; without --code, and with --all, every section holds.
 The tags pick the rules and are not printed; only a Note keeps them, because it can send the reader to its source.
 
+A native rule file starts with a YAML header instead: `paths:` (the globs; Claude Code loads the file natively by
+them, Copilot by the same list in `applyTo:`) and, optionally, `ship-code-has:` (the strings that hold the whole file
+back, as `Load when code has:` does). Its rules carry no tags: `## Security` and `## Observability` hold those
+lenses' rules, every other heading is the code lens, and sources live in rules/SOURCES.md.
+
 It reads the kit's rule packs and, when the folder exists, the human's company standards in
 ~/.ship/standards/*.md: the same format, kept outside every repo. A rule there needs no `[source: …]`.
 
@@ -42,6 +47,8 @@ LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
 NOTE_SECTIONS = ("Taste", "Not yet verified")
 GUARDRAILS = ("spotless", "checkstyle", "pmd", "archunit", "errorprone", "nullaway", "testlayout", "pitest", "locking", "dependency-analysis", "oasdiff", "openapi", "golden")
+HEADER_KEYS = ("paths", "applyTo", "ship-code-has")
+NOT_PACKS = ("index.md", "SOURCES.md")
 TAG = re.compile(r" ?\[(?:lens|applies|enforced|source): [^\]]*\]")
 CONDITION = re.compile(r"^(?P<tool>[a-z-]+)\s*(?P<op>>=|<|=)\s*(?P<value>[\w.|-]+)$")
 
@@ -82,10 +89,65 @@ def parse_conditions(text, where):
     return conditions
 
 
+def parse_header(text, where):
+    """The YAML header of a native rule file: `key: "a,b"` or `key:` then `  - "item"` lines, as {key: [items]}."""
+    header, key = {}, None
+    for number, line in enumerate(text.splitlines(), 2):
+        if not line.strip():
+            continue
+        item = re.match(r'^\s+-\s+"?([^"]*)"?\s*$', line)
+        pair = re.match(r'^([\w-]+):\s*(.*)$', line)
+        if item and key:
+            header[key].append(item[1])
+        elif pair:
+            key, value = pair[1], pair[2].strip().strip('"')
+            header[key] = [v.strip() for v in value.split(",") if v.strip()]
+        else:
+            raise PackError(f"{where}:{number}: cannot read header line {line!r}")
+    return header
+
+
+def parse_native(name, text):
+    """A native rule file: a `paths:` header that Claude Code reads (`applyTo:` for Copilot), rules as plain bullets.
+    `## Security` and `## Observability` hold those lenses' rules; every other heading is the code lens.
+    An optional `ship-code-has:` header holds the whole file back unless the code has one of its strings."""
+    head, _, body = text[4:].partition("\n---\n")
+    header = parse_header(head, f"{name}.md")
+    if not header.get("paths"):
+        raise PackError(f"{name}.md: the header has no paths: list")
+    unknown = set(header) - set(HEADER_KEYS)
+    if unknown:
+        raise PackError(f"{name}.md: unknown header key {sorted(unknown)[0]!r}; use {', '.join(HEADER_KEYS)}")
+    offset = text[:len(text) - len(body)].count("\n")
+    rules, h2, h3 = [], "", ""
+    for number, line in enumerate(body.splitlines(), offset + 1):
+        if line.startswith("## "):
+            h2, h3 = line[3:].strip(), ""
+        elif line.startswith("### "):
+            h3 = line[4:].strip()
+        elif line.startswith("- "):
+            if TAG.search(line):
+                raise PackError(f"{name}.md:{number}: a native rule file has no [lens/applies/enforced/source] tags; "
+                                "put the rule under ## Security or ## Observability for its lens, and its source in SOURCES.md")
+            rules.append({
+                "text": line,
+                "lens": h2.lower() if h2 in ("Security", "Observability") else "code",
+                "conditions": [],
+                "section": h2 + (f" / {h3}" if h3 else ""),
+                "note": h2 in NOTE_SECTIONS,
+                "enforced": None,
+                "needs": header.get("ship-code-has", []),
+            })
+    return name, [glob_to_regex(g) for g in header["paths"]], rules
+
+
 def parse_pack(path):
     """Return (name, globs, rules); each rule is a dict with text, lens, conditions, section, note."""
     name = os.path.basename(path)[:-3]
-    lines = read(path).splitlines()
+    text = read(path)
+    if text.startswith("---\n"):
+        return parse_native(name, text)
+    lines = text.splitlines()
     load = next((line for line in lines[:4] if line.startswith("Load when: ")), None)
     if load is None:
         raise PackError(f"{name}: no 'Load when:' line under the title")
@@ -126,7 +188,7 @@ def parse_pack(path):
 def load_packs(stack_dir=STACK_DIR, standards_dir=None):
     packs = []
     for f in sorted(os.listdir(stack_dir)):
-        if f.endswith(".md") and f != "index.md":
+        if f.endswith(".md") and f not in NOT_PACKS:
             packs.append(parse_pack(os.path.join(stack_dir, f)))
     if standards_dir and os.path.isdir(standards_dir):
         for f in sorted(os.listdir(standards_dir)):
