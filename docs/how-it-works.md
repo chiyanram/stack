@@ -67,18 +67,18 @@ passes. `checkout-guard.py` stops the job if the builder changes the repo's main
 
 ## What each agent reads
 
-Before an agent runs, `packs.py` picks the rules it needs into one small rules file:
+Rule packs live in `skills/ship/rules/`, one topic per file, each with a header that Claude Code (`paths:`) and
+Copilot (`applyTo:`) read. The installer puts them where both load them natively, so they apply in every session.
+Ship's subagents work in a worktree outside the repo, so before one runs, `packs.py` picks the rules it needs into
+one small rules file:
 
 | Input | Decides |
 |---|---|
-| the pack's file globs × the files in the change | which packs apply |
-| a section's `Load when code has:` strings × the code and design of the change | which sections of a pack apply |
-| each rule's `[lens: …]` × the reviewer's lens | which rules a reviewer reads |
-| each rule's `[applies: …]` × the profile's `stack:` line | which versions hold |
-| each rule's `[enforced: …]` × the profile's `guardrails:` line | rules the build already enforces are left out |
+| each file's `paths:` globs × the files in the change | which rule files apply |
+| a file's `ship-code-has:` strings × the code and design of the change | whether a code-gated file applies |
+| the `## Security` and `## Observability` headings × the reviewer's lens | which rules a reviewer reads |
 
-Rule packs live in `skills/ship/rules/`. Company standards saved with `/ship standard` are picked the
-same way.
+Company standards saved with `/ship standard` are picked the same way.
 
 ## Where trust comes from
 
