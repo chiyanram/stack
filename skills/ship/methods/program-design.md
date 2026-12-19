@@ -4,7 +4,7 @@
 How a design shows the shape of the code before anyone writes it: call trees, file trees, types and signatures, the
 build order and the proof of each step.
 
-Contents: Rules · Good / Bad (Show a call change as a call tree; Show every file, test files included; Write the usage, then the types with no bodies) · Review.
+Contents: Rules · Good / Bad (Show a call change as a call tree; Show every file, test files included; Write the usage, then the types with no bodies).
 
 ## Rules
 
@@ -93,17 +93,3 @@ interface ReservationQueue {
 }
 ```
 The usage comes first. The return type names the "nobody waits" case before any code exists.
-
-## Review
-
-Walk the whole design and every slice in it.
-
-Each line is a finding, a blocker unless marked (warning).
-
-- A call change told only in prose, with no `diff` call tree.
-- A file the change touches missing from the file tree, a behaviour change with no test file, or a file with no
-  purpose.
-- A new type, interface or public signature the design does not show.
-- A step that builds one layer alone (a table, a service, an endpoint or a screen), outside an expand-contract
-  refactor.
-- An internal API change that keeps the old path or a compatibility shim, outside an expand-contract refactor.
