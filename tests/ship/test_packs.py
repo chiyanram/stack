@@ -89,6 +89,16 @@ class PacksTest(unittest.TestCase):
         self.assertNotIn("Before Java 24", text)
         self.assertNotIn("version unknown", text)
 
+    def test_rules_print_without_tags_and_notes_keep_their_source(self):
+        stack = {"micronaut": "5.2.9", "java": "21", "plan": "flex", "junit": "5.14.5"}
+
+        text = packs.render(*packs.select(self.packs, ["host.json"], stack, "all", False), "all", False)
+
+        rules, notes = text.split("## Notes only, never CHANGES")
+        self.assertIn("\n- Micronaut 5 only.\n- Before Java 24.\n- Flex or premium.\n", rules)
+        self.assertNotRegex(rules, r"\[(lens|applies|enforced|source):")
+        self.assertIn("- A taste rule. [lens: code] [source: x] (demo)", notes)
+
     def test_rule_enforced_by_a_repo_guardrail_is_left_out(self):
         _, rules, _, _, built = packs.select(self.packs, ["host.json"], {}, "all", False, {"archunit"})
         self.assertEqual(built, 1)

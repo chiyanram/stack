@@ -18,6 +18,7 @@ the profile's `stack:` line. A condition on a tool
 the profile marks `unknown` skips the rule and is counted in a Note. Rules under `## Taste` or
 `## Not yet verified` are listed separately, as Notes only. A rule tagged `[enforced: tool:check]` is left out when
 the profile's `guardrails:` line names that tool: the build enforces it, so no agent reads it.
+The tags pick the rules and are not printed; only a Note keeps them, because it can send the reader to its source.
 
 It reads the kit's rule packs and, when the folder exists, the human's company standards in
 ~/.ship/standards/*.md: the same format, kept outside every repo. A rule there needs no `[source: …]`.
@@ -35,6 +36,7 @@ LENSES = ("code", "security", "observability")
 TOOLS = ("java", "micronaut", "micronaut-test", "junit", "testcontainers", "azurerm", "plan", "telemetry", "metrics-api")
 NOTE_SECTIONS = ("Taste", "Not yet verified")
 GUARDRAILS = ("spotless", "checkstyle", "pmd", "archunit", "errorprone", "nullaway", "testlayout", "pitest", "locking", "dependency-analysis", "oasdiff", "openapi", "golden")
+TAG = re.compile(r" ?\[(?:lens|applies|enforced|source): [^\]]*\]")
 CONDITION = re.compile(r"^(?P<tool>[a-z-]+)\s*(?P<op>>=|<|=)\s*(?P<value>[\w.|-]+)$")
 
 
@@ -225,7 +227,7 @@ def render(chosen, rules, notes, unknown, built, lens, stack_missing):
         if heading != section:
             out += ["", heading, ""] if section else [heading, ""]
             section = heading
-        out.append(rule["text"])
+        out.append(TAG.sub("", rule["text"]))
     if notes:
         out += ["", "## Notes only, never CHANGES", ""]
         out += [f"{rule['text']} ({name})" for name, rule in notes]
