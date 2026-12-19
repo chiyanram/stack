@@ -11,6 +11,9 @@
   job.py show  <job_dir>                                print job.json
   job.py check <job_dir> <ticket> pushed               the push gate, run before `git push`: as `to pushed`
                                                         with no PR number yet; prints READY TO PUSH (exit 0)
+  job.py tiny  <job_dir> <ticket>                       TINY: yes, or TINY: no and one `- <reason>` line each:
+                                                        more than 2 files, 50 or more lines, or a CI, Terraform,
+                                                        app-setting, auth, secret, identity or network file
 
 `to` moves only when the stage's evidence is on disk. It prints `MOVED: <who> <stage>` (exit 0), or
 `NOT MOVED: <who> <stage>` and one `- <what is missing>. <fix>` line per problem (exit 1). The evidence:
@@ -36,7 +39,7 @@
                       that the host can ask the human, and are listed in the ticket's `acceptedCheckout`
           review      no builder turn is unchecked; the last checks-N.md is RESULT: GREEN at the worktree's HEAD
           passed      as review, and the last round has review-code.md and a file for every lens in the
-                      ticket's `lenses` (and security and observability for a diff over 2 files or 50 lines),
+                      ticket's `lenses` (and security and observability for a diff that is not tiny, as `tiny` prints),
                       each `VERDICT: PASS` and `Reviewed:` at the worktree's HEAD; approval.md answers every
                       `## Decision` of the build log and the reviews
           pushed      as passed, so a CI fix is checked and reviewed again; the PR number is recorded; at
@@ -304,17 +307,50 @@ def checkout_problems(ticket, ticket_dir):
                 f"Ask the human whether the main checkout is as they left it. {run_accept}"]
     return guard_problems(ticket, state)
 
-def tiny_diff(ticket):
-    """At most 2 files and under 50 changed lines since the base; True when the base is not recorded."""
+# A file of these kinds keeps a diff from being tiny, whatever its size (tickets.md step 4). A name match is
+# deliberately broad: a false "not tiny" only adds two reviewers.
+NOT_TINY = (
+    ("a CI", re.compile(r"(^|/)\.github/|(^|/)[^/]*\.gitlab-ci\.yml$")),
+    ("a Terraform", re.compile(r"\.(tf|tfvars)$|(^|/)\.terraform\.lock\.hcl$")),
+    ("an app-setting", re.compile(r"(^|/)(application[^/]*\.(ya?ml|properties)|bootstrap[^/]*\.ya?ml|local\.settings\.json|host\.json)$")),
+    ("an auth, secret, identity or network", re.compile(r"auth|secret|credential|identity|token|security|network|firewall|cors|tls|cert", re.I)),
+)
+
+def tiny_reasons(ticket):
+    """Why the diff since the base is not tiny: more than 2 files, 50 or more changed lines, or a file of a kind
+    in NOT_TINY. Empty when it is tiny, or when the base is not recorded."""
     wt, base = ticket.get("worktree") or "", ticket.get("base")
     if not base:
-        return True
+        return []
     found = subprocess.run(["git", "-C", wt, "diff", "--numstat", f"{base}...HEAD"], capture_output=True, text=True)
     if found.returncode != 0:
-        return True
+        return []
     rows = [line.split("\t") for line in found.stdout.splitlines() if line.strip()]
     changed = sum(int(a) + int(d) for a, d, *_ in rows if a.isdigit() and d.isdigit())
-    return len(rows) <= 2 and changed < 50
+    reasons = [f"{len(rows)} files changed, at most 2 are tiny"] if len(rows) > 2 else []
+    reasons += [f"{changed} lines changed, under 50 are tiny"] if changed >= 50 else []
+    for path in (row[-1] for row in rows if len(row) >= 3):
+        kind = next((name for name, pattern in NOT_TINY if pattern.search(path)), None)
+        if kind:
+            reasons.append(f"{path} is {kind} file")
+    return reasons
+
+def tiny_diff(ticket):
+    return not tiny_reasons(ticket)
+
+def tiny(job_dir, args):
+    """job.py tiny <job_dir> <ticket>: whether the ticket's diff is tiny, with the reasons when it is not."""
+    if len(args) != 1:
+        raise SystemExit("usage: job.py tiny <job_dir> <ticket>")
+    ticket = next((t for t in load(job_dir).get("tickets", []) if t.get("id") == args[0]), None)
+    if ticket is None:
+        print(f"job.py: no ticket {args[0]!r} in job.json", file=sys.stderr)
+        return 2
+    reasons = tiny_reasons(ticket)
+    print("TINY: no" if reasons else "TINY: yes")
+    for reason in reasons:
+        print(f"- {reason}")
+    return 0
 
 def review_problems(job, ticket, ticket_dir):
     round_dir = last(ticket_dir, "round-*", r"round-(\d+)$")
@@ -542,6 +578,8 @@ def main(argv):
             sys.exit(move(where, argv[3:]))
     if cmd == "check":
         sys.exit(check(where, argv[3:]))
+    if cmd == "tiny":
+        sys.exit(tiny(where, argv[3:]))
     with locked(where):
         edit(where, cmd, argv)
 

@@ -20,7 +20,7 @@ lens passes.
 | `run` | starts the service and tries each slice's `Manual:` step | a slice has a manual step |
 
 A **tiny** diff is at most 2 files and under 50 changed lines, touches nothing one-way, and no auth, secret, identity,
-network, Terraform, app-setting or CI file. It gets the `code` lens only. Once a ticket has had all three diff lenses,
+network, Terraform, app-setting or CI file. `job.py tiny` checks all but the one-way part. It gets the `code` lens only. Once a ticket has had all three diff lenses,
 it keeps them. A repo's profile can tighten these limits.
 
 ## What counts as a finding
