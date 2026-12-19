@@ -38,7 +38,7 @@ commit. _Avoid_: phase, layer
 **Path**: The route a Job takes: normal, short, bug, prototype first, split into Tickets, or charted as a Map.
 _Avoid_: lane
 
-**Short path**: The path of a small, clear Job: no Research, no Interview, and no plan approval when nothing is to be asked.
+**Short path**: The path of a small, clear Job, or of a bug with steps to reproduce: no Research, no Interview, and no plan approval when nothing is to be asked.
 The lead agent offers it; the human accepts it. _Avoid_: oneshot
 
 **End**: Where a Job stops short of a merged change: research, design, prototype or Map. _Avoid_: mode, job type
